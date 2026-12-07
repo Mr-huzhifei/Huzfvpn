@@ -69,6 +69,23 @@ test('returns to the compact rail after unpinning', async () => {
   expect(localStorage.getItem('sidebar-pinned')).toBe('false');
 });
 
+test('uses the custom repository and donation links and omits the sponsor route', async () => {
+  const previousVersion = window.X_UI_CUR_VER;
+  window.X_UI_CUR_VER = '3.12.0';
+  const view = await renderSidebar();
+
+  const github = screen.getByRole('link', { name: 'GitHub v3.12.0' });
+  expect(github.getAttribute('href')).toBe('https://github.com/Mr-huzhifei');
+  expect(screen.queryByRole('menuitem', { name: /sponsors/i })).toBeNull();
+
+  fireEvent.mouseEnter(view.container.querySelector('.ant-sidebar')!);
+  const donate = screen.getByRole('link', { name: /donate/i });
+  expect(donate.getAttribute('href')).toBe('https://www.huzf.cn/sponsor.html');
+
+  view.unmount();
+  window.X_UI_CUR_VER = previousVersion;
+});
+
 test('labels the palette shortcut with the modifier the platform actually uses', async () => {
   const view = await renderSidebar();
   const chip = view.container.querySelector('.sidebar-command-kbd');

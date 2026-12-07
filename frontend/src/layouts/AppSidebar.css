@@ -22,8 +22,7 @@
   font-size: 16px;
 }
 
-.sider-brand,
-.drawer-brand {
+.sider-brand {
   font-weight: 600;
   font-size: 18px;
   letter-spacing: 0.5px;
@@ -36,7 +35,7 @@
   justify-content: space-between;
   gap: 8px;
   height: 58px;
-  padding: 0 16px 0 24px;
+  padding: 0 16px 0 16px;
   border-bottom: 1px solid var(--ant-color-border-secondary);
   user-select: none;
   white-space: nowrap;
@@ -48,6 +47,15 @@
   align-items: center;
   min-width: 0;
   line-height: 1.1;
+}
+
+.app-brand-logo {
+  display: block;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 7px;
+  object-fit: contain;
 }
 
 .brand-actions {

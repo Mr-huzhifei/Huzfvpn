@@ -38,14 +38,15 @@ import type { ThemeMode } from '@/hooks/useTheme';
 import { useAllSettings } from '@/api/queries/useAllSettings';
 import { useCommandPalette } from '@/components/command-palette/useCommandPalette';
 import { PANEL_ROUTES } from '@/routes/panelRoutes';
+import loginLogo from '@/assets/login-logo.png';
 import './AppSidebar.css';
 
-const DONATE_URL = 'https://donate.sanaei.dev/';
+const DONATE_URL = 'https://www.huzf.cn/sponsor.html';
 // The palette listens for Ctrl as well as Cmd, so the chip must not show a
 // Mac glyph to the Linux and Windows operators who are most of this panel's.
 const SHORTCUT_MODIFIER = /Mac|iPhone|iPad|iPod/.test(navigator.userAgent) ? '⌘' : 'Ctrl';
 const DOCS_URL = 'https://docs.sanaei.dev/';
-const REPO_URL = 'https://github.com/MHSanaei/3x-ui';
+const REPO_URL = 'https://github.com/Mr-huzhifei';
 const LOGOUT_KEY = '__logout__';
 const RAIL_WIDTH = 72;
 const SIDER_WIDTH = 220;
@@ -374,7 +375,11 @@ export default function AppSidebar() {
       >
         <div className="sider-brand">
           <div className="brand-block">
-            <span className="brand-text">{railCollapsed ? '3X' : '3X-UI'}</span>
+            <img
+              className="app-brand-logo"
+              src={loginLogo}
+              alt={`${t('pages.login.brandName')} ${t('pages.login.brandConsole')}`}
+            />
           </div>
           {!railCollapsed && (
             <div className="brand-actions">
@@ -463,7 +468,11 @@ export default function AppSidebar() {
       >
         <div className="drawer-header">
           <div className="brand-block">
-            <span className="drawer-brand">3X-UI</span>
+            <img
+              className="app-brand-logo"
+              src={loginLogo}
+              alt={`${t('pages.login.brandName')} ${t('pages.login.brandConsole')}`}
+            />
           </div>
           <div className="drawer-header-actions">
             <DocsButton ariaLabel={t('menu.docs') || 'Documentation'} />

@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Alert,
   Button,
   ConfigProvider,
   Form,
   Input,
   Layout,
-  Menu,
   Popover,
+  Select,
   Space,
   Spin,
   message,
@@ -18,8 +19,8 @@ import {
   LockOutlined,
   MoonFilled,
   MoonOutlined,
+  SettingOutlined,
   SunOutlined,
-  TranslationOutlined,
   UserOutlined,
 } from '@ant-design/icons';
 
@@ -27,12 +28,10 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { HttpUtil, LanguageManager } from '@/utils';
 import { FormField, rhfZodValidate } from '@/components/form/rhf';
 import { setMessageInstance } from '@/utils/messageBus';
-import SponsorSlot from '@/components/sponsor/SponsorSlot';
 import { pauseAnimationsUntilLeave, themeModeKey, useTheme } from '@/hooks/useTheme';
 import { LoginFormSchema, TwoFactorCodeSchema, type LoginFormValues } from '@/schemas/login';
+import loginLogo from '@/assets/login-logo.png';
 import './LoginPage.css';
-
-const HEADLINE_INTERVAL_MS = 2000;
 
 type LoginForm = LoginFormValues;
 
@@ -49,21 +48,12 @@ export default function LoginPage() {
 
   const [fetched, setFetched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [loginError, setLoginError] = useState('');
   const [twoFactorEnable, setTwoFactorEnable] = useState(false);
-  const [headlineIndex, setHeadlineIndex] = useState(0);
   const methods = useForm<LoginForm>({
     defaultValues: { username: '', password: '', twoFactorCode: '' },
   });
   const [lang, setLang] = useState<string>(() => LanguageManager.getLanguage());
-
-  const headlineWords = useMemo(() => [t('pages.login.hello'), t('pages.login.title')], [t]);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setHeadlineIndex((i) => (i + 1) % headlineWords.length);
-    }, HEADLINE_INTERVAL_MS);
-    return () => window.clearInterval(timer);
-  }, [headlineWords.length]);
 
   useEffect(() => {
     let cancelled = false;
@@ -80,9 +70,14 @@ export default function LoginPage() {
 
   const onSubmit = useCallback(async (values: LoginForm) => {
     setSubmitting(true);
+    setLoginError('');
     try {
       const msg = await HttpUtil.post('/login', values);
-      if (msg.success) window.location.href = basePath + 'panel/';
+      if (msg.success) {
+        window.location.href = basePath + 'panel/';
+      } else if (msg.msg) {
+        setLoginError(msg.msg);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -105,15 +100,15 @@ export default function LoginPage() {
     return classes.join(' ');
   }, [isDark, isUltra]);
 
-  const langMenuItems = useMemo(
+  const languageOptions = useMemo(
     () =>
       (LanguageManager.supportedLanguages as { value: string; name: string; icon: string }[]).map(
-        (l) => ({
-          key: l.value,
+        (language) => ({
+          value: language.value,
           label: (
             <Space size={8}>
-              <span aria-hidden="true">{l.icon}</span>
-              <span>{l.name}</span>
+              <span aria-hidden="true">{language.icon}</span>
+              <span>{language.name}</span>
             </Space>
           ),
         }),
@@ -132,64 +127,92 @@ export default function LoginPage() {
       <MoonFilled aria-hidden />
     );
   const themeLabel = `${t('menu.theme')}: ${t(themeModeKey(mode, isUltra))}`;
+  const brandName = t('pages.login.brandName');
+  const brandConsole = t('pages.login.brandConsole');
 
   return (
     <ConfigProvider theme={antdThemeConfig}>
       {messageContextHolder}
       <Layout className={pageClass}>
         <Layout.Content className="login-content">
-          <div className="login-toolbar">
-            <Button
-              id="login-theme-cycle"
-              shape="circle"
-              size="large"
-              className="toolbar-btn"
-              aria-label={themeLabel}
-              title={themeLabel}
-              icon={themeIcon}
-              onClick={cycleTheme}
-            />
-            <Popover
-              rootClassName={isDark ? 'dark' : 'light'}
-              placement="bottomRight"
-              trigger="click"
-              styles={{ content: { padding: 4 } }}
-              content={
-                <Menu
-                  mode="vertical"
-                  selectable
-                  selectedKeys={[lang]}
-                  items={langMenuItems}
-                  onClick={({ key }) => onLangChange(key)}
-                  style={{ border: 'none', minWidth: 160 }}
-                />
-              }
-            >
-              <Button
-                shape="circle"
-                size="large"
-                className="toolbar-btn"
-                aria-label={t('pages.settings.language')}
-                icon={<TranslationOutlined aria-hidden />}
-              />
-            </Popover>
-          </div>
+          <div className="fx-login-wrap">
+            <div className="fx-grid-layer" aria-hidden="true" />
+            <div className="fx-glow fx-glow-1" aria-hidden="true" />
+            <div className="fx-glow fx-glow-2" aria-hidden="true" />
 
-          <div className="login-wrapper">
-            {!fetched ? (
-              <div className="login-loading">
-                <Spin size="large" />
+            {fetched && (
+              <div className="fx-setting-section">
+                <Popover
+                  rootClassName={isDark ? 'dark' : 'light'}
+                  title={t('menu.settings')}
+                  placement="bottomRight"
+                  trigger="click"
+                  content={
+                    <div className="fx-settings-content">
+                      <Button
+                        id="login-theme-cycle"
+                        type="text"
+                        icon={themeIcon}
+                        title={themeLabel}
+                        aria-label={themeLabel}
+                        onClick={cycleTheme}
+                        className="fx-theme-action"
+                      >
+                        <span>{t('menu.theme')}</span>
+                        <span className="fx-theme-value">{t(themeModeKey(mode, isUltra))}</span>
+                      </Button>
+                      <label className="fx-language-label" htmlFor="login-language-select">
+                        {t('pages.settings.language')}
+                      </label>
+                      <Select
+                        id="login-language-select"
+                        className="fx-language-select"
+                        value={lang}
+                        options={languageOptions}
+                        onChange={onLangChange}
+                        aria-label={t('pages.settings.language')}
+                      />
+                    </div>
+                  }
+                >
+                  <Button
+                    shape="circle"
+                    size="large"
+                    className="fx-setting-btn"
+                    aria-label={t('menu.settings')}
+                    title={t('menu.settings')}
+                    icon={<SettingOutlined aria-hidden />}
+                  />
+                </Popover>
               </div>
-            ) : (
-              <div className="login-card">
-                <div className="brand">
-                  <span className="brand-name">3X-UI</span>
-                  <span className="brand-accent" aria-hidden="true" />
-                </div>
-                <h2 className="welcome">
-                  <b key={headlineIndex}>{headlineWords[headlineIndex]}</b>
-                </h2>
+            )}
 
+            <div id="login" className="fx-login-card">
+              <div className="fx-brand">
+                <div className="fx-brand-mark">
+                  <img
+                    className="fx-app-logo"
+                    src={loginLogo}
+                    width={52}
+                    height={52}
+                    alt={`${brandName} ${brandConsole}`}
+                  />
+                </div>
+                <div className="fx-brand-titles">
+                  <h1>
+                    {brandName} <span className="fx-accent">{brandConsole}</span>
+                  </h1>
+                  <p>{t('pages.login.brandSubtitle')}</p>
+                </div>
+              </div>
+
+              <div className="fx-divider" aria-hidden="true" />
+
+              {!fetched ? (
+                <div className="fx-spin-box">
+                  <Spin size="large" />
+                </div>
+              ) : (
                 <FormProvider {...methods}>
                   <Form
                     layout="vertical"
@@ -238,6 +261,15 @@ export default function LoginPage() {
                       </FormField>
                     )}
 
+                    {loginError && (
+                      <Alert
+                        type="error"
+                        showIcon
+                        message={loginError}
+                        className="fx-login-alert"
+                      />
+                    )}
+
                     <Form.Item className="submit-row">
                       <Button
                         type="primary"
@@ -245,15 +277,15 @@ export default function LoginPage() {
                         loading={submitting}
                         size="large"
                         block
+                        className="fx-login-btn"
                       >
                         {t('login')}
                       </Button>
                     </Form.Item>
                   </Form>
                 </FormProvider>
-                <SponsorSlot slot="login" variant="compact" className="login-sponsor" />
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </Layout.Content>
       </Layout>

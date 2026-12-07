@@ -1,5 +1,5 @@
-export const appName = '3x-ui';
-export const appTagline = 'Advanced web panel for managing Xray-core servers';
+export const appName = 'huzf';
+export const appTagline = 'Huzf web panel for managing Xray-core servers';
 
 export const docsRoute = '/docs';
 export const docsImageRoute = '/og/docs';
@@ -31,7 +31,7 @@ export const telegramChannel = 'XrayUI';
 export const telegramChannelUrl = `https://t.me/${telegramChannel}`;
 
 // Support the developer — donation page with funding goals/targets.
-export const donateUrl = 'https://donate.sanaei.dev/';
+export const donateUrl = 'https://www.huzf.cn/sponsor.html';
 
 // Public site origin, used for metadataBase / canonical URLs / OG images.
 // Defaults to the production domain, so the env var is optional. Use `||` (not

@@ -968,10 +968,11 @@ const (
 	maxXrayReleasesBytes = 32 << 20
 )
 
-// Tests point these at a local server that stands in for GitHub.
+// Tests point these at a local server that stands in for GitHub. They default to
+// the huzf fork, which publishes prebuilt cores under versioned tags.
 var (
-	xrayReleasesURL = "https://api.github.com/repos/XTLS/Xray-core/releases"
-	xrayDownloadURL = "https://github.com/XTLS/Xray-core/releases/download"
+	xrayReleasesURL = "https://api.github.com/repos/Mr-huzhifei/Xray-core/releases"
+	xrayDownloadURL = "https://github.com/Mr-huzhifei/Xray-core/releases/download"
 )
 
 func (s *ServerService) GetXrayVersions() ([]string, error) {
@@ -1025,7 +1026,11 @@ func (s *ServerService) GetXrayVersions() ([]string, error) {
 			continue
 		}
 
-		if major > 26 || (major == 26 && minor > 6) || (major == 26 && minor == 6 && patch >= 27) {
+		// Upstream tags carry the core's own 26.x line; our fork publishes its
+		// own 2.x line. Both are accepted, anything older is filtered out.
+		upstreamOK := major > 26 || (major == 26 && minor > 6) || (major == 26 && minor == 6 && patch >= 27)
+		forkOK := major == 2
+		if upstreamOK || forkOK {
 			versions = append(versions, release.TagName)
 		}
 	}

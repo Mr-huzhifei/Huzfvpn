@@ -2,16 +2,16 @@
   <a href="https://docs.sanaei.dev">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="public/logo-dark.png" />
-      <img src="public/logo-light.png" alt="3x-ui" width="180" />
+      <img src="public/logo-light.png" alt="huzf" width="180" />
     </picture>
   </a>
 </p>
 
-<h1 align="center">3x-ui Documentation</h1>
+<h1 align="center">huzf Documentation</h1>
 
 <p align="center">
-  The official documentation and product site for
-  <a href="https://github.com/MHSanaei/3x-ui"><b>3x-ui</b></a> —
+  Huzf documentation for a locally rebranded build based on
+  <a href="https://github.com/MHSanaei/3x-ui"><b>upstream 3x-ui</b></a> —
   an advanced web panel for managing Xray-core servers.
 </p>
 
@@ -39,7 +39,7 @@ browser.
 
 ## What's inside
 
-The documentation walks you through 3x-ui from first install to day-to-day operation:
+The documentation walks you through the Huzf-branded panel, based on upstream 3x-ui, from first install to day-to-day operation:
 
 - **Getting Started** — installation, first login, and updating or uninstalling the panel.
 - **Configuration** — the panel, inbounds, REALITY, transports, clients, subscriptions, and share links.

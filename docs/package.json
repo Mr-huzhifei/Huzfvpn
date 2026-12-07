@@ -1,8 +1,9 @@
 {
-  "name": "3x-ui-docs",
+  "name": "huzf-docs",
   "version": "1.0.0",
   "private": true,
   "license": "GPL-3.0-or-later",
+  "description": "huzf documentation site",
   "type": "module",
   "scripts": {
     "dev": "next dev",
