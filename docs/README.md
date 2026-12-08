@@ -1,9 +1,6 @@
 <p align="center">
   <a href="https://docs.sanaei.dev">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="public/logo-dark.png" />
-      <img src="public/logo-light.png" alt="huzf" width="180" />
-    </picture>
+    <img src="public/huzf-login-logo.png" alt="huzf" width="180" />
   </a>
 </p>
 
