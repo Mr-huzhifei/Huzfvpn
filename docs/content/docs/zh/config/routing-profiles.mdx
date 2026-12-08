@@ -1,0 +1,387 @@
+---
+title: Happ、Clash/Mihomo 与 Incy 的路由
+description: 如何编写订阅中下发的 JSON 和 YAML 路由配置——Happ 格式、Clash/Mihomo 规则和 Incy 配置——以及面板如何接收和校验它们。
+icon: GitBranch
+---
+
+面板可以交给客户端一份现成的路由配置：哪些站点和 IP 直连，哪些走代理，
+哪些被屏蔽。配置格式取决于所使用的应用：
+
+| 应用                | 配置格式                      | 在面板中的设置位置                |
+| ------------------ | ----------------------------------- | ------------------------------------------- |
+| **Happ**           | JSON（以 `happ://` 链接形式）          | 订阅设置 → **Happ** 页签        |
+| **Clash / Mihomo** | YAML（规则、分组、提供者）     | **Clash / Mihomo** 页签                      |
+| **Incy**           | JSON（以 `incy://` 链接形式）         | **Incy** 页签 → **路由（Routing）**                  |
+
+三个字段均接受**配置本身**（内联）**或一个指向文件的永久 HTTPS URL**，
+例如 raw gist。使用 URL 可以让你在不打开面板的情况下修改规则。
+
+## 面板如何处理远程 URL
+
+在 Happ 和 Clash / Mihomo 字段中，值为单个 `https://...` 行时会被视为面板
+自行抓取的远程源：
+
+- 面板会**在后台**下载它并缓存 10 分钟；订阅请求永远不会等待该源；
+- 文件会被校验；如果无效，面板会**继续提供上一个可用值**并记录一条警告；
+- 仅允许 `https://`，URL 中不得包含凭据，且主机必须是公网地址（本地和内网
+  地址会被阻止）；
+- 会跟随重定向（最多 5 次），但必须始终停留在 `https://`；
+- 限制：Clash 为 2 MiB；Happ 下载限制为 16 KiB、Base64 编码后的值限制为 8 KiB
+  （约 6 KiB JSON）；请求超时 6 秒。
+
+Incy 字段不同：面板从不下载 Incy URL。它只检查该 URL 是否为不带凭据的
+`https://`，然后将其交给应用，由应用自行抓取和刷新配置（见下文 Incy 部分）。
+
+请使用 **raw** 链接（`gist.githubusercontent.com/.../raw/...`），而不是 gist
+页面。
+
+---
+
+## Happ
+
+### 在哪里填写
+
+**Settings → Subscription → Happ → Routing & rules**：
+
+1. 打开 **Enable routing**（发送 `Routing-Enable: true`）；
+2. 在 **Routing rules** 中填入以下内容之一：
+   - 现成的 `happ://routing/onadd/<base64>` 链接；
+   - 指向 **JSON** 或包含 `happ://` 链接的文件的永久 HTTPS URL；
+   - `happ://routing/off` 用于在客户端上关闭路由。
+
+面板通过 `Routing` 响应头将该值发送给客户端。如果 HTTPS 文件包含纯 JSON，
+面板会自行将其转换为 `happ://routing/onadd/<base64>`。源也可以响应一个到
+`happ://...` 的重定向，这同样被接受（routing.help 等服务正是这样发布配置的）。
+
+如果该字段为空，但设置了 **JSON 订阅路由配置**（`subJsonRoutingRules`），
+该配置会自动作为 `Routing` 响应头发送。
+
+最快上手的方式是使用**路由预设**（Iran Bypass、China Direct、Global、
+LAN bypass，可叠加广告拦截）或**可视化规则编辑器**，后者会载入当前配置，
+并允许你编辑列表或完整 JSON。
+
+### JSON 格式
+
+一份配置是一个 JSON 对象。Happ 将布尔值写为字符串（`"true"`、`"false"`），
+列表则写为字符串数组。
+
+```json
+{
+  "Name": "My Routing",
+  "GlobalProxy": "true",
+  "RouteOrder": "block-proxy-direct",
+
+  "RemoteDNSType": "DoH",
+  "RemoteDNSDomain": "https://cloudflare-dns.com/dns-query",
+  "RemoteDNSIP": "1.1.1.1",
+  "DomesticDNSType": "DoH",
+  "DomesticDNSDomain": "https://dns.alidns.com/dns-query",
+  "DomesticDNSIP": "223.5.5.5",
+  "DnsHosts": {
+    "cloudflare-dns.com": "1.1.1.1",
+    "dns.alidns.com": "223.5.5.5"
+  },
+
+  "DirectSites": ["geosite:private", "geosite:cn", "domain:example.cn"],
+  "DirectIp": ["geoip:cn", "geoip:private", "192.168.0.0/16"],
+  "ProxySites": [],
+  "ProxyIp": [],
+  "BlockSites": ["geosite:category-ads-all"],
+  "BlockIp": [],
+
+  "DomainStrategy": "IPIfNonMatch",
+  "FakeDNS": "false",
+  "UseChunkFiles": "true"
+}
+```
+
+| 字段 | 类型 | 含义 |
+| ----- | ---- | ------- |
+| `Name` | string | 显示在应用中的配置名称。 |
+| `GlobalProxy` | `"true"`/`"false"` | 全局模式：任何未被规则匹配的流量都走代理。 |
+| `RouteOrder` | string | 以连字符连接的分组检查顺序：`block-proxy-direct`、`block-direct-proxy`、……**最先**匹配的分组生效。允许的单词：`block`、`proxy`、`direct`；重复项会被忽略。 |
+| `DirectSites` / `ProxySites` / `BlockSites` | 字符串数组 | 域名：直连 / 走代理 / 屏蔽。 |
+| `DirectIp` / `ProxyIp` / `BlockIp` | 字符串数组 | IP 和子网，同样三组。 |
+| `RemoteDNSDomain`、`RemoteDNSIP`、`RemoteDNSType` | string | 用于代理流量的 DNS（`DoH` 以及 `https://.../dns-query` 地址）。 |
+| `DomesticDNSDomain`、`DomesticDNSIP`、`DomesticDNSType` | string | 用于“直连”域名的 DNS。 |
+| `DnsHosts` | 名称 → IP 的对象 | 静态记录，使 DoH 主机无需通过 DNS 解析自身。 |
+| `DomainStrategy` | string | Xray 策略：`AsIs`、`IPIfNonMatch`、`IPOnDemand`。 |
+| `FakeDNS`、`UseChunkFiles` | `"true"`/`"false"` | Happ 扩展；面板原样传递给客户端。 |
+
+未知字段**不会丢失**：面板和编辑器会保留它们并传递给 Happ。
+
+### 列表条目语法
+
+条目使用 Xray 路由语法：
+
+| 条目 | 匹配内容 |
+| ----- | ------- |
+| `geosite:category-ads-all` | `geosite.dat` 中的一个分类。 |
+| `geosite:private`、`geoip:private` | 本地/私有地址。 |
+| `geoip:ir`、`geoip:cn` | `geoip.dat` 中的一个国家/地区。 |
+| `domain:example.com` | 该域名及其所有子域名。 |
+| `full:www.example.com` | 恰好这个域名。 |
+| `keyword:ads` | 任何包含该子串的域名。 |
+| `regexp:\\.ru$` | 一个正则表达式。 |
+| `10.0.0.0/8`、`1.2.3.4` | 一个 CIDR 子网或单个 IP。 |
+
+不带前缀的条目是域名子串；为了精确请写成 `domain:`。`geosite:`/`geoip:`
+分类必须存在于客户端的 `.dat` 文件中；面板会在 `Routing` 响应头中发送它们，
+以便 Happ 获取正确的地理数据文件。
+
+### 手工构建 `happ://` 链接
+
+链接由前缀加 Base64（UTF-8）编码的 JSON 组成：
+
+```text
+happ://routing/onadd/<base64 of the JSON>
+```
+
+`onadd` 会添加配置并激活它；`add` 只添加。面板接受标准 Base64 和 URL-safe
+Base64，带不带 `=` 均可。在 PowerShell 中：
+
+```powershell
+$json = Get-Content .\routing.json -Raw -Encoding UTF8
+$b64  = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($json))
+"happ://routing/onadd/$b64"
+```
+
+最终值必须保持在 8 KiB 以内，且为单行。
+
+### 面板在 JSON 订阅中如何处理这份 JSON
+
+对于从 JSON 订阅正文读取配置的客户端，该配置会被**烘焙进** `dns` 和
+`routing` 段：
+
+- 分组顺序来自 `RouteOrder`，默认为 `block`、`direct`、`proxy`；
+- 空列表会被跳过，末尾总会追加一条“其余全部 → `proxy`”的规则；
+- `DomainStrategy` 默认为 `IPIfNonMatch`；
+- DNS：为 `DirectSites` 添加一个国内服务器（`DomesticDNS*`，默认
+  `https://77.88.8.8/dns-query`），其余全部使用 `RemoteDNS*`（默认
+  `https://8.8.8.8/dns-query`）；`DnsHosts` 复制到 `dns.hosts`。
+
+类型必须精确：字符串就是字符串，列表是字符串数组，`DnsHosts` 是字符串 →
+字符串的对象。否则该配置会被丢弃，订阅以默认路由下发并记录一条警告。
+
+---
+
+## Clash / Mihomo
+
+### 在哪里填写
+
+**Settings → Subscription → Clash / Mihomo**：
+
+1. 打开 **Enable routing**；
+2. 在 **Global routing rules** 中填写，可内联填写，也可提供一个指向 YAML
+   的 HTTPS URL。
+
+这些规则适用于 `subClashPath` 和 `/mihomo/<sub-id>` 下的配置。
+`/clash-legacy/` 端点（Clash for Windows）始终下发最简配置并**忽略**这些
+设置。
+
+### 配置中已包含的内容
+
+面板会自行构建基础部分：
+
+```yaml
+proxies:            # all your nodes, named by their remarks
+  - { name: "node-1", type: vless, ... }
+proxy-groups:
+  - name: PROXY     # select: all nodes + DIRECT
+    type: select
+    proxies: [node-1, DIRECT]
+rules:
+  - MATCH,PROXY
+```
+
+将你的规则指向 **`PROXY`** 分组、`DIRECT`、`REJECT`，或任何你自己声明的
+分组。
+
+### 方式一：内联值
+
+接受三种形式。
+
+**A) 纯规则行**（允许 `#` 注释）：
+
+```text
+# block ads
+GEOSITE,category-ads-all,REJECT
+DOMAIN-SUFFIX,example.com,DIRECT
+GEOIP,RU,DIRECT,no-resolve
+```
+
+**B) YAML 列表：**
+
+```yaml
+- GEOSITE,category-ads-all,REJECT
+- DOMAIN-SUFFIX,example.com,DIRECT
+- GEOIP,RU,DIRECT,no-resolve
+```
+
+**C) YAML 映射。** `rules` 键与基础规则合并；任何其他键
+（`proxy-groups`、`rule-providers`、`dns`、`sniffer`、……）会**完全替换**
+配置中同名的键：
+
+```yaml
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies: [DIRECT]        # careful: replaces the whole PROXY group
+rule-providers:
+  ads:
+    type: http
+    behavior: domain
+    format: yaml
+    url: https://example.com/ads.yaml
+    path: ./ruleset/ads.yaml
+    interval: 86400
+rules:
+  - RULE-SET,ads,REJECT
+  - GEOIP,RU,DIRECT
+```
+
+规则的合并方式：
+
+- 如果你的规则中**不含** `MATCH`，它们会被放在基础规则
+  `MATCH,PROXY` **之前**，因此其余流量都走代理；
+- 如果存在 `MATCH`，你的列表会**完全替换**基础规则。
+
+内联校验较轻：映射内容按原样复制，因此分组名写错只会在客户端显现出来。
+
+### 方式二：指向 YAML 的 HTTPS URL
+
+这里面板更严格：它会先**校验**文件再使用。文档中只取三个键：
+
+| 键 | 作用 |
+| --- | ------ |
+| `rules` | 规则，按与上文相同的逻辑合并。 |
+| `proxy-groups` | 分组：同名者替换基础分组，其他基础分组保留。 |
+| `rule-providers` | 规则提供者。 |
+
+`dns` 和 `sniffer` **只有在** **DNS from remote rules**
+（`subClashRemoteDNS`）开关打开时才会被采用。只对你信任的模板启用它，
+因为它会改变客户端的 DNS。所有其他键（`proxies`、`proxy-providers`、
+`port`、……）都会被忽略；节点永远是你的。
+
+一个可用的示例文件：
+
+```yaml
+proxy-groups:
+  - name: Streaming
+    type: select
+    proxies: [PROXY, DIRECT]
+  - name: Auto
+    type: url-test
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    proxies: [PROXY]
+
+rule-providers:
+  ru-direct:
+    type: http
+    behavior: domain
+    format: yaml
+    url: https://example.com/ru-direct.yaml
+    path: ./ruleset/ru-direct.yaml
+    interval: 86400
+
+rules:
+  - RULE-SET,ru-direct,DIRECT
+  - DOMAIN-SUFFIX,netflix.com,Streaming
+  - GEOIP,PRIVATE,DIRECT,no-resolve
+  - MATCH,PROXY
+```
+
+检查项如下（不通过的文件会被拒绝，并保留上一个可用版本）：
+
+- 文档必须是一个 YAML 映射，且至少包含 `rules`、`proxy-groups`、
+  `rule-providers` 之一；
+- 每个分组都是具有非空 `name` 和 `type` 的映射，且名称**唯一**；
+- 分组**不能**使用 `use:`（不支持代理提供者）；
+- 分组 `proxies:` 中的每个条目、每条规则目标以及提供者的 `proxy:` 都必须
+  指向同一文件中声明的分组、`PROXY`，或内置的 `DIRECT`、`REJECT`、
+  `REJECT-DROP`、`REJECT-TINYGIF`、`PASS`、`GLOBAL`。远程文件单独校验，
+  因此使用你某个节点的名称会导致校验失败；
+- `RULE-SET,<name>,<target>` 需要在 `rule-providers` 中有一个同名提供者；
+- 每条规则都是非空字符串 `TYPE,value,target`；目标之后可以跟 `no-resolve`
+  和 `src` 标志；
+- 大小限制：响应 2 MiB，另有对嵌套深度以及 YAML 别名展开后大小的限制。
+
+节点名称取决于客户端备注，因此最可靠的目标是**`PROXY`**分组，它包含所有
+节点。
+
+---
+
+## Incy
+
+### 在哪里填写
+
+**Settings → Subscription → Incy → Routing**：
+
+1. 打开 **Enable routing**；
+2. 在 **Routing rules** 中填写：
+   - 现成的 `incy://routing/onadd/<base64>` 链接，JSON 与 Happ 相同，
+     经 Base64 编码；
+   - **或一个指向 JSON 文件的 HTTPS URL**。面板会将其转换为
+     `incy://autorouting/onadd/<url>`，由应用**自行刷新配置**。
+
+Incy 配置作为一行出现在订阅的**正文**中（仅当 User-Agent 为 INCY 时）。
+此时面板不会向 Incy 发送 `Routing` 响应头，因此它无法覆盖正文中的配置。
+
+### JSON 格式
+
+Incy 的配置格式与 Happ 一致——使用相同的字段（`Name`、`RouteOrder`、
+`DirectSites`、`DirectIp`、`ProxySites`、`BlockSites`、`DomainStrategy`、
+……，见上表）：
+
+```json
+{
+  "Name": "RU bypass",
+  "GlobalProxy": "true",
+  "RouteOrder": "block-proxy-direct",
+  "DirectSites": ["geosite:private", "domain:ru", "geosite:category-ru"],
+  "DirectIp": ["geoip:ru", "geoip:private"],
+  "ProxySites": [],
+  "ProxyIp": [],
+  "BlockSites": ["geosite:category-ads-all"],
+  "BlockIp": [],
+  "DomainStrategy": "IPIfNonMatch"
+}
+```
+
+编码形式：`incy://routing/onadd/<base64 of the JSON>`（按 Happ 示例的方式
+编码）。
+
+> 如果 Incy 字段为空，Incy 会收到共享的 **JSON 订阅**配置
+> （`subJsonRoutingRules`）。Incy 不会读取 Happ 字段。
+
+### 其他 Incy 页签
+
+**App**、**Banners**、**Privacy** 和 **Network** 页签不属于路由：它们设置
+应用管理响应头（配置描述、横幅、隐藏 URL、分片、……），且仅在 **Incy 响应头
+自动检测（Incy header auto-detection）** 开启时才会发送。
+
+---
+
+## 该用哪种格式
+
+| 你的需求 | 做法 |
+| -------- | ------- |
+| 为 Happ 和 Incy 使用同一套规则 | 一份 JSON：在 Happ 中粘贴为 `happ://...`，在 Incy 中粘贴为 `incy://...`，或给两者同一个指向该 JSON 的 HTTPS URL。 |
+| Clash/Mihomo 的规则 | 单独的 YAML；JSON 与 YAML 不会互相转换。 |
+| 不打开面板就修改规则 | 在相应字段中放一个永久的 raw URL（gist、仓库）。 |
+| 检查结果 | 用客户端 User-Agent 请求订阅（`curl -A "Happ/1.0"`、`-A "INCY/1.0"`、`-A "clash.meta"`）并检查 `Routing` 响应头 / 响应正文。 |
+
+## 常见问题
+
+- **规则未生效，日志显示“Remote happ routing refresh from … failed”**
+  （或 `clash`；对于 JSON 订阅配置则显示“remote source unavailable”）。
+  URL 尚未被抓取（首次抓取在后台运行；一分钟后刷新订阅）或源返回了无效
+  文件。
+- **文件因大小被拒绝。** Happ 允许 Base64 编码后 8 KiB，约 6 KiB JSON；
+  将长列表移入 `geosite`/`geoip` 分类，或对 Clash 移入 `rule-providers`。
+- **`references unknown proxy or group` 错误。** 某条规则或分组指向了配置中
+  不存在的名称。使用 `PROXY`、`DIRECT`、`REJECT`，或在同一文件中声明该分组。
+- **gist 页面 URL 不起作用。** 使用 `raw` URL。
+- **Clash for Windows 忽略规则。** `/clash-legacy/` 不支持自定义路由；请使用
+  `/mihomo/`。

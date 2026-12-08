@@ -26,7 +26,7 @@
 - **多协议入站** — VLESS、VMess、Trojan、Shadowsocks、WireGuard、AmneziaWG、TUIC v5、Hysteria2、MTProto、HTTP、SOCKS (Mixed)、Dokodemo-door / Tunnel 和 TUN。
 - **现代传输与安全** — TCP (Raw)、mKCP、WebSocket、gRPC、HTTPUpgrade 和 XHTTP，并通过 TLS、XTLS 和 REALITY 加密。
 - **内置 AmneziaWG** — 抗 DPI 的 WireGuard 直接在面板内的用户态网络栈上运行，无需内核模块、DKMS 或额外软件包。
-- **内置 TUIC v5** — 基于 QUIC 的高性能代理，支持原生 UDP 中继流量统计、0-RTT 握手和 BBR 拥塞控制。
+- **内置 TUIC v5** — 进程内 Go QUIC 服务器，接入 Xray 路由并按客户端统计流量；服务端支持 BBR 与 New Reno。
 - **MTProto 代理** — 按客户端配置 FakeTLS 密钥、广告标签和配额，实时生效且不会断开已有连接。
 - **回落 (Fallback)** — 通过 Xray 的 fallback 功能在单个端口上提供多种协议（例如在 443 端口上同时使用 VLESS 和 Trojan）。
 - **按客户端管理** — 流量配额、到期日期、可豁免受信任地址的 IP 限制、HWID 设备数限制、定时续期周期、实时在线状态，以及一键分享链接、二维码和订阅。
@@ -48,31 +48,35 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./media/01-overview-dark.png">
-  <img alt="Overview" src="./media/01-overview-light.png">
+  <img alt="总览" src="./media/01-overview-light.png">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./media/02-add-inbound-dark.png">
-  <img alt="Inbounds" src="./media/02-add-inbound-light.png">
+  <img alt="添加入站" src="./media/02-add-inbound-light.png">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./media/03-add-client-dark.png">
-  <img alt="Add client" src="./media/03-add-client-light.png">
+  <img alt="添加客户端" src="./media/03-add-client-light.png">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./media/05-add-nodes-dark.png">
-  <img alt="Configs" src="./media/05-add-nodes-light.png">
+  <img alt="配置" src="./media/05-add-nodes-light.png">
 </picture>
 
 </details>
 
 ## 快速开始
 
+一行命令安装：
+
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
+
+安装完成后会生成随机用户名、密码和访问路径。默认端口为 **2053**；若使用面板自签证书的 HTTPS 模式，请以安装脚本输出为准。运行 `huzf` 打开管理菜单，可查看/重置登录凭据、管理 SSL 证书、启停服务等。
 
 若要安装特定版本，请在命令后附加对应的标签（例如 `v2.0.0`）：
 
@@ -90,12 +94,12 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 每个发布资源都会在其旁边附带一个 `.sha256` 校验和。`install.sh` 和更新程序都会据此校验压缩包，不匹配时中止。
 
-完整文档（安装、配置、运维以及完整的 API 参考）请访问 **[上游 docs.sanaei.dev](https://docs.sanaei.dev/zh)**。
+完整文档（安装、配置、运维以及完整的 API 参考）请访问本仓库的 **[中文文档站](docs/)**；上游文档位于 [docs.sanaei.dev](https://docs.sanaei.dev/zh)。
 
 ### 无人值守安装
 
 安装程序也可以**非交互式**运行，适用于 cloud-init。
-设置 `HUZF_NONINTERACTIVE=1`（或在无 TTY 的情况下通过管道传入），它就会全程
+设置 `XUI_NONINTERACTIVE=1`（或在无 TTY 的情况下通过管道传入），它就会全程
 零提示地完成端到端安装，生成随机凭据并写入
 `/etc/huzf/install-result.env`。请参阅 [`deploy/`](deploy/)：
 
@@ -155,14 +159,14 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mr-huzhifei/huzf
 | `HUZF_DB_TYPE` | 数据库后端：`sqlite` 或 `postgres` | `sqlite` |
 | `HUZF_DB_DSN` | PostgreSQL 连接字符串（当 `HUZF_DB_TYPE=postgres` 时） | — |
 | `HUZF_DB_FOLDER` | SQLite 数据库文件所在目录 | `/etc/huzf` |
-| `HUZF_DB_MAX_OPEN_CONNS` | 最大打开连接数（PostgreSQL 连接池） | — |
-| `HUZF_DB_MAX_IDLE_CONNS` | 最大空闲连接数（PostgreSQL 连接池） | — |
+| `HUZF_DB_MAX_OPEN_CONNS` | 最大打开连接数（PostgreSQL 连接池；SQLite 默认 8，PostgreSQL 默认 25） | — |
+| `HUZF_DB_MAX_IDLE_CONNS` | 最大空闲连接数（PostgreSQL 连接池；SQLite 默认 4，PostgreSQL 默认 25） | — |
 | `HUZF_INIT_WEB_BASE_PATH` | Web 面板的初始 URI 路径 | `/` |
 | `HUZF_ENABLE_FAIL2BAN` | 启用基于 Fail2ban 的 IP 限制 | `true` |
-| `HUZF_LOG_LEVEL` | 日志级别（`debug`、`info`、`warning`、`error`） | `info` |
+| `HUZF_LOG_LEVEL` | 日志级别（`debug`、`info`、`notice`、`warning`、`error`） | `info` |
 | `HUZF_DEBUG` | 启用调试模式 | `false` |
-| `HUZF_TUNNEL_HEALTH_MONITOR` | 启用隧道健康监控（探测某个 URL，在连续多次失败后重启 xray；重启会断开所有客户端） | `false` |
-| `HUZF_TUNNEL_HEALTH_PROXY` | 探测请求所经过的代理；将其指向本地 xray 入站，使探测能够测试隧道（例如 `socks5://127.0.0.1:1080`）。留空表示探测仅检查主机连通性 | — |
+| `HUZF_TUNNEL_HEALTH_MONITOR` | 启用隧道健康监控（探测某个 URL，在连续多次失败后重启 Xray；重启会断开所有客户端）。该组变量目前仅读取 `XUI_TUNNEL_HEALTH_*` 形式 | `false` |
+| `HUZF_TUNNEL_HEALTH_PROXY` | 探测请求所经过的代理；将其指向本地 Xray 入站，使探测能够测试隧道（例如 `socks5://127.0.0.1:1080`）。留空表示探测仅检查主机连通性 | — |
 | `HUZF_TUNNEL_HEALTH_URL` | 用于检测隧道健康状况的探测 URL | `https://www.cloudflare.com/cdn-cgi/trace` |
 | `HUZF_TUNNEL_HEALTH_INTERVAL` | 两次探测之间的间隔 | `30s` |
 | `HUZF_TUNNEL_HEALTH_TIMEOUT` | 单次探测的超时时间 | `10s` |
@@ -170,9 +174,15 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mr-huzhifei/huzf
 | `HUZF_TUNNEL_HEALTH_COOLDOWN` | 两次连续重启之间的最小间隔 | `5m` |
 | `NODE_TOKEN_ENCRYPTION` | 节点 API 令牌的静态加密：`off`、`migration` 或 `required`（注意：无 `HUZF_` 前缀） | `off` |
 | `HUZF_NODE_TOKEN_KEY_FILE` | JSON 密钥环（权限 `0600`），包含活动密钥 ID 及其 base64 编码的 32 字节密钥 | `/etc/huzf/node_token_key.json` |
-| `HUZF_NODE_TOKEN_KEY` | 单个 base64 编码的 32 字节密钥，仅在无法加载密钥文件时使用 | — |
+| `HUZF_NODE_TOKEN_KEY` | 单个 base64 编码的 32 字节密钥，在未设置 `HUZF_NODE_TOKEN_KEY_FILE` 时使用 | — |
 
-完整列表请参阅[环境变量参考](https://docs.sanaei.dev/zh/docs/reference/env-vars)。
+完整列表请参阅本仓库的[环境变量参考](docs/content/docs/zh/reference/env-vars.mdx)，上游参考见 [docs.sanaei.dev](https://docs.sanaei.dev/zh/docs/reference/env-vars)。
+
+## 从上游 3x-ui / x-ui 迁移
+
+安装脚本会自动识别旧的 `/etc/x-ui`、`x-ui.db`、`/var/log/x-ui` 与旧环境文件，
+继续使用原有数据，不会新建空库；`XUI_*` 环境变量仍作为兼容回退保留，新配置推荐使用
+`HUZF_*`。
 
 ## 支持的语言
 
@@ -195,7 +205,7 @@ English · فارسی · العربية · 中文（简体） · 中文（繁體
 
 ## 社区工具
 
-社区围绕 3x-ui 构建的工具和集成。
+社区围绕 Huzf 上游 3x-ui 生态构建的工具和集成。
 
 - [terraform-provider-3x-ui](https://github.com/batonogov/terraform-provider-threexui) (许可证: **MIT**): _使用 Terraform / OpenTofu 通过代码管理入站、客户端、面板设置和 Xray 配置。_
 - [3X-UI Manager](https://github.com/yukh975/3X-UI-Manager) (许可证: **MIT**): _3x-ui 的原生 Android 客户端 — 仪表板、入站、带二维码分享的客户端、节点以及多面板管理。可在 F-Droid 获取。_
@@ -206,15 +216,17 @@ English · فارسی · العربية · 中文（简体） · 中文（繁體
 **如果这个项目对您有帮助，您可以给它一个**:star2:
 
 <a href="https://www.huzf.cn/sponsor.html" target="_blank">
-<img src="./media/default-yellow.png" alt="Buy Me A Coffee" style="height: 70px !important;width: 277px !important;" >
+<img src="./media/default-yellow.png" alt="支持 Huzf" style="height: 70px !important;width: 277px !important;" >
 </a>
 
 </br>
 <a href="https://www.huzf.cn/sponsor.html" target="_blank" rel="noreferrer noopener">
-   <img src="./media/donation-button-black.svg" alt="Crypto donation button by NOWPayments">
+   <img src="./media/donation-button-black.svg" alt="支持 Huzf">
 </a>
 
 ## 星标历史
+
+以下展示的是上游 [3x-ui](https://github.com/MHSanaei/3x-ui) 仓库的历史数据，供参考本项目所基于的生态。
 
 <a href="https://www.star-history.com/?repos=mhsanaei%2F3x-ui&type=date&legend=top-left">
  <picture>

@@ -1,6 +1,6 @@
 ---
 title: 备份与恢复
-description: 手动或通过 Telegram 机器人备份并恢复你的 3x-ui 数据库与证书。
+description: 手动或通过 Telegram 机器人备份并恢复你的 Huzf 数据库与证书。
 icon: DatabaseBackup
 ---
 
@@ -18,7 +18,7 @@ icon: DatabaseBackup
 你可以从面板的概览页下载备份，也可以直接从服务器上复制数据库文件：
 
 ```bash title="copy the SQLite database"
-cp /etc/huzf/huzf.db /root/x-ui-backup-$(date +%F).db
+cp /etc/huzf/huzf.db /root/huzf-backup-$(date +%F).db
 ```
 
 要恢复时，先停止面板，把数据库文件放回原位，然后重新启动面板。
@@ -38,8 +38,8 @@ cp /etc/huzf/huzf.db /root/x-ui-backup-$(date +%F).db
 （便于检查，或在不同机器之间转移）：
 
 ```bash
-huzf migrate-db --dump /root/x-ui.sql       # SQLite -> SQL text
-huzf migrate-db --restore /root/x-ui.sql     # SQL text -> SQLite
+huzf migrate-db --dump /root/huzf.sql       # SQLite -> SQL text
+huzf migrate-db --restore /root/huzf.sql     # SQL text -> SQLite
 ```
 
 若想改用 PostgreSQL，请参阅[数据库](/docs/reference/database)。

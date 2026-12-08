@@ -1,0 +1,145 @@
+---
+title: TUIC
+description: 在 Huzf 中配置 TUIC 入站——QUIC 拥塞控制、0-RTT 握手以及多用户认证。
+icon: Zap
+---
+
+**TUIC**（v5）是一个直接构建在 **QUIC**（HTTP/3）传输层之上的代理协议。它使用
+0-RTT 握手、无队头阻塞的连接多路复用，以及自定义拥塞控制算法，在高丢包或
+不稳定的网络上维持稳定连接。
+
+<Callout type="info">
+  TUIC 在 Huzf 内作为一个**进程内原生 Go 服务器**运行。解密后的流量通过回环
+  SOCKS5 隧道桥接到 Xray-core，从而支持完整的 Xray 路由规则、级联出站
+  （例如 TUIC → VLESS / WARP）、按客户端流量配额（`totalGB`）以及内存中的
+  客户端管理。
+</Callout>
+
+## 关键设置
+
+### 服务器、QUIC 与客户端配置参数
+
+| 字段 | 说明 |
+| --- | --- |
+| **端口（Port）** | 接收客户端 QUIC 连接的 UDP 端口。 |
+| **证书与密钥（Certificate & Key）** | 完整的 TLS 证书链和私钥。QUIC 强制要求 TLS 加密；支持自签名证书或有效的 Let's Encrypt / ACME 证书。 |
+| **SNI** | 客户端配置中的服务器名称指示。将其设为服务器证书所覆盖的域名；此字段不会配置监听器证书。 |
+| **拥塞控制（Congestion Control）** | 服务器设置中使用并导出到客户端配置的 QUIC 拥塞控制算法：`bbr`、`cubic` 或 `new_reno`。服务器运行 BBR 或 New Reno；当选择 CUBIC 时，客户端配置保留 CUBIC，而本服务器当前会回退到 New Reno。 |
+| **ALPN** | 应用层协议协商令牌（默认：`h3`）。 |
+| **UDP 中继模式（UDP Relay Mode）** | 客户端配置的数据包模式：`native`（QUIC 数据报）或 `quic`（单向流）。无论导出哪种偏好，服务器两种模式都接受。 |
+| **0-RTT 握手（Zero-RTT Handshake）** | 启用 0-RTT 连接恢复，为回访客户端省去初始握手往返。 |
+| **认证超时（Authentication Timeout）** | 断开连接前允许客户端认证的最长时间（秒）（默认：`3s`）。 |
+| **最大空闲时间（Max Idle Time）** | 关闭空闲 QUIC 连接前的无活动超时（秒）（默认：`15s`）。 |
+| **最大数据包大小（Max Packet Size）** | UDP 中继数据包的最大字节数（默认：`1500`）。 |
+
+## 在面板中配置
+
+<Steps>
+
+<Step>
+### 添加入站
+
+新建入站并选择协议 **TUIC**。分配一个 UDP 端口（例如 `8443` 或 `443`）。
+</Step>
+
+<Step>
+### 选择 TLS 证书
+
+提供证书文件路径和私钥文件路径（或粘贴其内容）。确保配置的 SNI 与证书域名
+匹配。
+</Step>
+
+<Step>
+### 配置 QUIC 选项
+
+面板会填入推荐的默认值（`bbr`、`h3`、`native` UDP 中继）。如需可调整超时或
+启用 **Zero-RTT Handshake**。
+</Step>
+
+<Step>
+### 添加客户端
+
+每个客户端需要一个 **Email** 标识、一个 **UUID**（令牌）和一个 **Password**。
+TUIC 的 email 标识必须包含 1–255 个 UTF-8 字节。标识无效的现有客户端会被排除
+在 TUIC 服务之外并发出警告；缩短其标识即可恢复访问。面板在创建客户端时会
+自动生成安全的随机凭据。
+</Step>
+
+<Step>
+### 导出并连接
+
+复制客户端的分享链接（`tuic://…`）或打开 **QR 弹窗**，下载一份开箱即用的
+**Clash / Mihomo YAML** 配置。
+</Step>
+
+</Steps>
+
+## 客户端支持与配置
+
+TUIC v5 受现代代理客户端支持，包括 **Clash Verge Rev**、**Mihomo**、
+**Flclash**、**sing-box** 和 **v2rayN**。
+
+### Clash / Mihomo 配置
+
+面板在客户端的 QR 弹窗中提供 Clash/Mihomo 的自动 YAML 导出：
+
+```yaml title="clash-tuic.yaml"
+proxies:
+  - name: "huzf-tuic"
+    type: tuic
+    server: vpn.example.com
+    port: 8443
+    uuid: 8a47f2b1-5e8c-4a3d-9b1e-7f6c5d4a3b2a
+    password: secure-random-password
+    alpn:
+      - h3
+    sni: vpn.example.com
+    congestion-controller: bbr
+    udp-relay-mode: native
+    reduce-rtt: false
+    skip-cert-verify: false
+```
+
+### 分享链接格式
+
+TUIC 分享链接使用标准 URI 格式：
+
+```text
+tuic://<uuid>:<password>@<host>:<port>?congestion_control=bbr&alpn=h3&sni=vpn.example.com&udp_relay_mode=native&allow_insecure=0#Remark
+```
+
+## 架构与特性
+
+<Callout type="info">
+  - **原生进程内 Go 引擎**：TUIC v5 在 Huzf 进程内以 100% 原生 Go 运行。
+    无需下载或维护任何外部二进制文件或 sidecar。
+  - **完整的 Xray 路由与级联**：解密后的流量直接通过 Xray 的路由引擎。
+    客户端的 **Email** 会保留，供 TCP 和两种 UDP 模式下的 `user` 规则使用。
+    支持入站标签（`in-<port>-udp`）、域名/IP 规则，以及级联到任意出站代理
+    （VLESS、Shadowsocks、WARP 等）。请将具体的 `inboundTag` + `user` 规则
+    放在更宽泛的 `user` 规则之前；Xray 使用第一条匹配的规则。
+  - **按客户端流量限制与到期**：每个客户端的独立流量配额（`totalGB`）和到期
+    时间戳（`expiryTime`）都会被跟踪并强制执行。
+  - **实时速率与流量总量**：原生 TUIC 客户端计数器每 10 秒采样一次并发送到
+    面板，用于按客户端的实时速率。Xray 通过回环中继计量入站总量。单独的中继
+    策略会禁用 Xray 的按用户流量和回环在线 IP 计数器；原生 TUIC 仍是客户端
+    计费、速率与活跃状态的来源。
+  - **UDP 资源边界**：每个 QUIC 连接最多可容纳 256 个活跃 UDP 关联。空闲关联
+    在五分钟后关闭。这是按连接的限制，而非节点范围的关联上限。TUIC 使用
+    `64001–65000` 中保留的回环 SOCKS 中继端口；Huzf 会将其与受管入站端口和
+    中继端口进行核对。
+  - **客户端更新**：原生 TUIC 强制执行客户端的启用/禁用、配额和到期；重置
+    配额无需重启 Xray 即可恢复访问。添加、删除或重命名客户端只会替换该入站
+    自身的内部 SOCKS 中继。账户在替换前会被校验，替换后还会再次与运行中的
+    中继核对。更新失败会恢复之前的中继并安排重试。故障被隔离在相关中继上：
+    健康的 TUIC 入站和独立的 Xray 更新会继续生效。依赖失败标签变更的路由
+    变更会等待该中继恢复。相关的客户端和入站变更同样会等待；新的 TUIC 会话
+    只有在其路由策略应用后才被接纳。在替换或回滚进行期间，新中继连接最多等待
+    10 秒；现有的 TCP 流和 UDP 关联继续运行。新的 UDP 关联使用有界的数据包
+    队列，因此不会阻塞同一 QUIC 连接上的现有流。断开连接时会取消等待。队列
+    溢出或中继不可用仍可能拒绝新请求；其他协议不受影响。TUIC 仅密码变更和
+    客户端配置编辑不会改变中继账户。
+  - **部署**：TUIC 入站可以在子节点上创建或克隆到子节点。TUIC 服务器由节点
+    自身的面板运行，因此节点必须运行面板 v3.8.0 或更新版本；主控会拒绝较旧
+    的节点。
+</Callout>
