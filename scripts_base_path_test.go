@@ -107,8 +107,8 @@ func runScriptConfig(t *testing.T, script, path string, defaults bool, mode stri
 	}
 	for name, value := range map[string]string{
 		"path": path, "username": username, "password": password,
-		"default": fmt.Sprint(defaults), "port": "54321", "x-ui": settingsCLIMock,
-		"writes": "", "path-writes": "", "restarts": "", "lifecycle": "", "x-ui.service": "test unit",
+		"default": fmt.Sprint(defaults), "port": "54321", "huzf": settingsCLIMock,
+		"writes": "", "path-writes": "", "restarts": "", "lifecycle": "", "huzf.service": "test unit",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(value), 0o700); err != nil {
 			t.Fatal(err)
@@ -154,9 +154,9 @@ fail2ban_mode=install
 		}
 	}
 	if continueSetup {
-		parent := "update_x-ui"
+		parent := "update_huzf"
 		if script == "install.sh" {
-			parent = "install_x-ui"
+			parent = "install_huzf"
 		}
 		body := scriptFunction(t, script, parent)
 		startCall := function
@@ -236,7 +236,7 @@ func TestScriptConfigPreservesCustomBasePaths(t *testing.T) {
 					}
 					wantRestarts := ""
 					if initialize && script == "update.sh" {
-						wantRestarts = "restart x-ui\n"
+						wantRestarts = "restart huzf\n"
 					}
 					if actual := readScriptState(t, dir, "restarts"); actual != wantRestarts {
 						t.Errorf("path-related restarts = %q, want %q", actual, wantRestarts)
@@ -291,9 +291,9 @@ func TestScriptConfigReadFailureKeepsServiceSetup(t *testing.T) {
 			if err != nil || !strings.Contains(out, "Unable to read webBasePath") {
 				t.Errorf("service setup should continue after the settings warning: %v\n%s", err, out)
 			}
-			wantLifecycle, wantServices := "migrate\nfail2ban\nunit\n", "daemon-reload\nenable x-ui\nstart x-ui\n"
+			wantLifecycle, wantServices := "migrate\nfail2ban\nunit\n", "daemon-reload\nenable huzf\nstart huzf\n"
 			if script == "install.sh" {
-				wantServices = "daemon-reload\nenable x-ui\nrestart x-ui\n"
+				wantServices = "daemon-reload\nenable huzf\nrestart huzf\n"
 			}
 			for name, want := range map[string]string{
 				"path": "/a/", "username": "admin", "password": "admin", "writes": "",
@@ -316,7 +316,7 @@ func TestInstallerSSLFailureKeepsServiceSetup(t *testing.T) {
 		t.Fatalf("SSL setup was not attempted: %v\n%s", err, out)
 	}
 	for name, want := range map[string]string{
-		"lifecycle": "ssl\nmigrate\nfail2ban\nunit\n", "restarts": "daemon-reload\nenable x-ui\nrestart x-ui\n",
+		"lifecycle": "ssl\nmigrate\nfail2ban\nunit\n", "restarts": "daemon-reload\nenable huzf\nrestart huzf\n",
 	} {
 		if actual := readScriptState(t, dir, name); actual != want {
 			t.Errorf("%s after a failed certificate = %q, want %q: the panel must still be installed and started", name, actual, want)
@@ -348,12 +348,12 @@ func TestUpdateMigrationFailureKeepsServiceUnitForRetry(t *testing.T) {
 	for _, distro := range []struct {
 		name, unit, stopped, started string
 	}{
-		{"ubuntu", "systemd/x-ui.service", "systemctl stop x-ui\nsystemctl disable x-ui\n", "systemctl daemon-reload\nsystemctl enable x-ui\nsystemctl start x-ui\n"},
-		{"alpine", "init.d/x-ui", "rc-service x-ui stop\nrc-update del x-ui\n", "rc-update add x-ui\nrc-service x-ui start\n"},
+		{"ubuntu", "systemd/x-ui.service", "systemctl stop x-ui\nsystemctl disable x-ui\n", "systemctl daemon-reload\nsystemctl enable huzf\nsystemctl start huzf\n"},
+		{"alpine", "init.d/x-ui", "rc-service x-ui stop\nrc-update del x-ui\n", "rc-update add huzf\nrc-service huzf start\n"},
 	} {
 		t.Run(distro.name, func(t *testing.T) {
 			dir := t.TempDir()
-			for _, folder := range []string{"x-ui", "systemd", "init.d", "release/x-ui", "bin"} {
+			for _, folder := range []string{"x-ui", "systemd", "init.d", "release/huzf", "bin"} {
 				if err := os.MkdirAll(filepath.Join(dir, folder), 0o700); err != nil {
 					t.Fatal(err)
 				}
@@ -367,8 +367,8 @@ else
 fi
 `
 			for name, value := range map[string]string{
-				distro.unit: "old unit\n", "x-ui/x-ui": binary, "release/x-ui/x-ui": binary,
-				"release/x-ui/x-ui.sh": "#!/bin/bash\n", "release/x-ui/x-ui.service": "new unit\n",
+				distro.unit: "old unit\n", "x-ui/x-ui": binary, "release/huzf/huzf": binary,
+				"release/huzf/huzf.sh": "#!/bin/bash\n", "release/huzf/huzf.service": "new unit\n",
 			} {
 				if err := os.WriteFile(filepath.Join(dir, name), []byte(value), 0o700); err != nil {
 					t.Fatal(err)
@@ -393,18 +393,18 @@ rc-update() { printf 'rc-update %s\n' "$*" >> "$TEST_ROOT/events"; }
 fake_curl() {
     case "$*" in
         *.sha256) printf 404 ;;
-        */x-ui.rc) printf 'new unit\n' > "$2" ;;
-        *) tar -czf "$2" -C "$TEST_ROOT/release" x-ui ;;
+        */huzf.rc) printf 'new unit\n' > "$2" ;;
+        *) tar -czf "$2" -C "$TEST_ROOT/release" huzf ;;
     esac
 }
 `
 			driver += scriptFunction(t, "update.sh", "_fail") + scriptFunction(t, "update.sh", "_install_xui_service_unit")
 			driver += strings.NewReplacer(
 				"/etc/init.d/x-ui", "$TEST_ROOT/init.d/x-ui",
-				"/usr/bin/x-ui", "$TEST_ROOT/bin/x-ui",
-				"/var/log/x-ui", "$TEST_ROOT/log",
-			).Replace(scriptFunction(t, "update.sh", "update_x-ui"))
-			driver += "update_x-ui\n"
+				"/usr/bin/huzf", "$TEST_ROOT/bin/huzf",
+				"/var/log/huzf", "$TEST_ROOT/log",
+			).Replace(scriptFunction(t, "update.sh", "update_huzf"))
+			driver += "update_huzf\n"
 
 			run := func(failMigration string) (string, error) {
 				t.Helper()

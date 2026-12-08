@@ -58,15 +58,15 @@ x-ui
 | `x-ui start` / `stop` / `restart` | کنترل سرویس                                   |
 | `x-ui restart-xray`        | بارگذاری مجدد فقط Xray-core                         |
 | `x-ui status`              | نمایش وضعیت                                          |
-| `x-ui settings`            | نمایش تنظیمات فعلی                                   |
+| `huzf settings`            | نمایش تنظیمات فعلی                                   |
 | `x-ui enable` / `disable`  | فعال/غیرفعال‌کردن اجرای خودکار در زمان بوت           |
-| `x-ui log`                 | دنبال‌کردن لاگ دیباگ                                 |
+| `huzf log`                 | دنبال‌کردن لاگ دیباگ                                 |
 | `x-ui banlog`              | نمایش لاگ مسدودسازی Fail2ban                         |
 | `x-ui update`              | به‌روزرسانی به آخرین نسخهٔ پایدار                     |
 | `x-ui update-dev`          | به‌روزرسانی به بیلد غلتان `dev-latest`               |
 | `x-ui legacy`              | نصب یک نسخهٔ قدیمی مشخص (می‌پرسد)                     |
 | `x-ui update-all-geofiles` | به‌روزرسانی همهٔ فایل‌های geo و راه‌اندازی مجدد در صورت تغییر |
-| `x-ui migrate-db --dsn …`  | مهاجرت SQLite ← PostgreSQL (نگاه کنید به [پایگاه‌داده](/docs/reference/database)) |
+| `huzf migrate-db --dsn …`  | مهاجرت SQLite ← PostgreSQL (نگاه کنید به [پایگاه‌داده](/docs/reference/database)) |
 | `x-ui install` / `uninstall` | نصب / حذف                                          |
 
 ## به‌روزرسانی
@@ -94,6 +94,6 @@ x-ui
 جداگانه و برگشت‌ناپذیر).
 
 <Callout type="warn">
-  حذف، پایگاه‌داده (`/etc/x-ui/x-ui.db`) و پیکربندی شما را پاک می‌کند. اگر ممکن است
+  حذف، پایگاه‌داده (`/etc/huzf/huzf.db`) و پیکربندی شما را پاک می‌کند. اگر ممکن است
   بعداً به آن نیاز داشته باشید، ابتدا [پشتیبان بگیرید](/docs/operations/backup-restore).
 </Callout>

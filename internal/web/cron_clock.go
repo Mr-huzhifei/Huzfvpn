@@ -7,7 +7,7 @@ import (
 
 	"github.com/robfig/cron/v3"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/logger"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/logger"
 )
 
 const (

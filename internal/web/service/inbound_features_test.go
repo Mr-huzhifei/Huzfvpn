@@ -6,10 +6,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/runtime"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/dbtest"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/model"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/runtime"
 )
 
 func initInboundFeaturesTestDB(t *testing.T) {

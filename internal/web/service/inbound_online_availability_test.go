@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/testpg"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/testpg"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/xray"
 )
 
 func TestInboundOnlineAvailabilityDistinguishesEmptyFromMissing(t *testing.T) {

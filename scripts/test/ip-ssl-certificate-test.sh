@@ -321,7 +321,7 @@ printf "Le_Alt='no'\n" > "$legacy/$ipv4/$ipv4.conf"
 [[ "$(grep -cx 'arg=--listen-v4' "$ACME_LOG")" == 1 && "$(grep -cx 'arg=--listen-v6' "$ACME_LOG")" == 1 ]] || fail 'dual-stack flags absent'
 [[ "$(grep -cx "arg=$ipv6" "$ACME_LOG")" == 1 ]] || fail 'IPv6 SAN duplicated or missing'
 grep -Fq '/unrelated-cron' "$CRON_FILE" || fail 'crontab lost an unrelated entry'
-[[ "$(grep -c 'x-ui managed IP certificate' "$CRON_FILE")" == 1 ]] || fail 'persistent cron missing or duplicated'
+[[ "$(grep -c 'huzf managed IP certificate' "$CRON_FILE")" == 1 ]] || fail 'persistent cron missing or duplicated'
 cmp "$TEMP/account.conf" "${acme%/*}/account.conf" || fail 'global account config changed'
 grep -qx 'unrelated certificate' "$legacy/example.net_ecc/marker"
 export RELOAD_FAIL=0 RENEW_MODE=skip
@@ -443,7 +443,7 @@ source_function() {
 export HOME="$TEMP/home"
 mkdir -p "$HOME/.acme.sh" "$TEMP/panel" "$TEMP/mockbin"
 cp "$acme" "$HOME/.acme.sh/acme.sh"
-cat > "$TEMP/panel/x-ui" <<'PANEL'
+cat > "$TEMP/panel/huzf" <<'PANEL'
 #!/usr/bin/env bash
 if [[ "$1" == setting ]]; then printf 'webBasePath: /test/\nport: 2053\n'; else printf 'configured\n' >> "$RELOAD_LOG.panel"; fi
 PANEL
@@ -451,7 +451,7 @@ cat > "$TEMP/mockbin/systemctl" <<'SERVICE'
 #!/usr/bin/env bash
 printf 'reloaded\n' >> "$RELOAD_LOG"
 SERVICE
-chmod +x "$TEMP/panel/x-ui" "$TEMP/mockbin/systemctl"
+chmod +x "$TEMP/panel/huzf" "$TEMP/mockbin/systemctl"
 export PATH="$TEMP/mockbin:$PATH"
 export xui_folder="$TEMP/panel" release=ubuntu
 export red='' green='' yellow='' blue='' plain=''
@@ -467,8 +467,8 @@ ip() {
     printf '2: eth0 inet6 2001:4860::1/64 scope global valid_lft forever preferred_lft forever\n'
 }
 fixture new
-source_function "$ROOT/x-ui.sh" confirm
-source_function "$ROOT/x-ui.sh" ssl_cert_issue_for_ip
+source_function "$ROOT/huzf.sh" confirm
+source_function "$ROOT/huzf.sh" ssl_cert_issue_for_ip
 if ! ssl_cert_issue_for_ip "$TEMP/menu-cert" <<< "$(printf 'y\ny\n%s\ny\n' "$port")" > "$TEMP/menu-output" 2>&1; then
     cat "$TEMP/menu-output"; fail 'management menu issuance failed'
 fi

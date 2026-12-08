@@ -5,13 +5,13 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/amneziawg"
-	"github.com/mhsanaei/3x-ui/v3/internal/amneziawgkern"
-	"github.com/mhsanaei/3x-ui/v3/internal/amneziawgnet"
-	"github.com/mhsanaei/3x-ui/v3/internal/database"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/amneziawg"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/amneziawgkern"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/amneziawgnet"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/model"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/service"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/xray"
 )
 
 type kernelTrafficTestManager struct {

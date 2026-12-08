@@ -24,8 +24,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/model"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/xray"
 )
 
 // TestPairedDisposableNodeLoad creates a fresh disposable PostgreSQL database per panel.
@@ -188,7 +188,7 @@ func runPairedLoad(t *testing.T, binary string) []loadMeasurement {
 			mu.Lock()
 			before := len(samples)
 			mu.Unlock()
-			logPath := filepath.Join(m.dir, "log", "3xui.log")
+			logPath := filepath.Join(m.dir, "log", "huzf.log")
 			logsBefore, _ := os.ReadFile(logPath)
 			var foreground []int
 			for j := range 64 {

@@ -24,7 +24,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/xray"
 )
 
 func TestMoveInboundThroughAllHostsWithoutRestartingXray(t *testing.T) {

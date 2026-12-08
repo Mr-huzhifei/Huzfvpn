@@ -58,15 +58,15 @@ x-ui
 | `x-ui start` / `stop` / `restart` | 控制服务                                     |
 | `x-ui restart-xray`        | 仅重新加载 Xray-core                               |
 | `x-ui status`              | 显示状态                                           |
-| `x-ui settings`            | 显示当前设置                                       |
+| `huzf settings`            | 显示当前设置                                       |
 | `x-ui enable` / `disable`  | 开关开机自启                                       |
-| `x-ui log`                 | 跟踪查看调试日志                                   |
+| `huzf log`                 | 跟踪查看调试日志                                   |
 | `x-ui banlog`              | 显示 Fail2ban 封禁日志                             |
 | `x-ui update`              | 更新到最新的稳定版                                 |
 | `x-ui update-dev`          | 更新到滚动的 `dev-latest` 构建                     |
 | `x-ui legacy`              | 安装指定的旧版本（带提示）                         |
 | `x-ui update-all-geofiles` | 更新所有 geo 文件，如有变化则重启                  |
-| `x-ui migrate-db --dsn …`  | 将 SQLite → PostgreSQL 迁移（见 [数据库](/docs/reference/database)） |
+| `huzf migrate-db --dsn …`  | 将 SQLite → PostgreSQL 迁移（见 [数据库](/docs/reference/database)） |
 | `x-ui install` / `uninstall` | 安装 / 卸载                                       |
 
 ## 更新
@@ -93,6 +93,6 @@ x-ui
 它还会询问是否一并清除（这是一次单独的、不可逆的确认）。
 
 <Callout type="warn">
-  卸载会删除数据库（`/etc/x-ui/x-ui.db`）和你的配置。
+  卸载会删除数据库（`/etc/huzf/huzf.db`）和你的配置。
   如果以后可能还需要，请先[备份](/docs/operations/backup-restore)。
 </Callout>

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/inboundmove"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/inboundmove"
 )
 
 func TestParticipantActionReplayRequiresEvidenceAndPreservesReservation(t *testing.T) {

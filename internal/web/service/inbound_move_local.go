@@ -4,10 +4,10 @@ import (
 	"context"
 	"errors"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/inboundmove"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/inboundmove"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/model"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/xray"
 )
 
 // QuiesceLocalInboundMoveSource stops new connections after the coordinator

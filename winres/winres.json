@@ -41,9 +41,9 @@
             "CompanyName": "huzf",
             "FileDescription": "huzf web panel for Xray-core",
             "FileVersion": "",
-            "InternalName": "3x-ui",
-            "LegalCopyright": "3X-UI contributors, licensed under GPL-3.0",
-            "OriginalFilename": "3x-ui.exe",
+            "InternalName": "huzf",
+            "LegalCopyright": "Huzf contributors, licensed under GPL-3.0",
+            "OriginalFilename": "huzf.exe",
             "ProductName": "huzf",
             "ProductVersion": ""
           }

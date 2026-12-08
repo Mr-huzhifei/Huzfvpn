@@ -10,11 +10,11 @@ import (
 	"github.com/op/go-logging"
 	"gorm.io/gorm"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	xuilogger "github.com/mhsanaei/3x-ui/v3/internal/logger"
-	"github.com/mhsanaei/3x-ui/v3/internal/testpg"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/model"
+	xuilogger "github.com/Mr-huzhifei/Huzfvpn/v3/internal/logger"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/testpg"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/service"
 )
 
 func TestClientIpWritersPreserveCanonicalBytes(t *testing.T) {

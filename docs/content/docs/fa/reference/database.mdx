@@ -9,7 +9,7 @@ icon: Database
 
 ## SQLite (پیش‌فرض)
 
-یک فایل واحد در مسیر `/etc/x-ui/x-ui.db`. بدون نیاز به هیچ راه‌اندازی، ایده‌آل برای
+یک فایل واحد در مسیر `/etc/huzf/huzf.db`. بدون نیاز به هیچ راه‌اندازی، ایده‌آل برای
 استقرارهای کوچک و متوسط. این پوشه با
 [`XUI_DB_FOLDER`](/docs/reference/env-vars#database) قابل تنظیم است (در ویندوز به‌طور
 پیش‌فرض کنار فایل اجرایی قرار می‌گیرد).
@@ -44,14 +44,14 @@ docker compose --profile postgres up -d
 یک نصب موجود SQLite را با دستور داخلی به PostgreSQL منتقل کنید:
 
 ```bash
-x-ui migrate-db --dsn "postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable"
+huzf migrate-db --dsn "postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable"
 ```
 
 سپس `XUI_DB_TYPE` و `XUI_DB_DSN` را در `/etc/default/x-ui` تنظیم کرده و سرویس را مجدداً
 راه‌اندازی کنید:
 
 ```bash
-systemctl restart x-ui
+systemctl restart huzf
 ```
 
 <Callout type="info">

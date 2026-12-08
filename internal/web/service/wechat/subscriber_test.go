@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/eventbus"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/eventbus"
 )
 
 func TestSubscriberFiltersEventsAndUsesIndependentWechatThresholds(t *testing.T) {

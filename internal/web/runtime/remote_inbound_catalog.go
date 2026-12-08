@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/util/json_util"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/util/json_util"
 )
 
 type inboundCatalogFlight struct {

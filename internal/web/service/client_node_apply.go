@@ -6,7 +6,7 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/web/runtime"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/runtime"
 )
 
 type ClientNodeApplyOutcome struct {

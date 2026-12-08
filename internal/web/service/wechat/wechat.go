@@ -14,9 +14,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/util/netsafe"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/locale"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/util/netsafe"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/locale"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/service"
 )
 
 var (
@@ -115,9 +115,9 @@ func (s *Service) send(ctx context.Context, kind, event, text string, occurredAt
 	}
 	hostname, _ := os.Hostname()
 	if hostname == "" {
-		hostname = "3x-ui"
+		hostname = "Huzf"
 	}
-	text = "3x-ui · " + plain(hostname) + "\n" + text
+	text = "Huzf · " + plain(hostname) + "\n" + text
 	if !utf8.ValidString(text) || len(text) > 20480 {
 		return ErrTooLong
 	}

@@ -17,11 +17,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/config"
-	"github.com/mhsanaei/3x-ui/v3/internal/logger"
-	"github.com/mhsanaei/3x-ui/v3/internal/util/version"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/global"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/config"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/logger"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/util/version"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/global"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/service"
 )
 
 // PanelService provides business logic for panel management operations.
@@ -42,7 +42,7 @@ type PanelUpdateInfo struct {
 
 const (
 	// panelRepo is the GitHub repository the panel checks and updates itself from.
-	panelRepo            = "Mr-huzhifei/vpn"
+	panelRepo            = "Mr-huzhifei/Huzfvpn"
 	panelUpdaterURL      = "https://raw.githubusercontent.com/" + panelRepo + "/main/update.sh"
 	maxPanelUpdaterBytes = 2 << 20
 	maxPanelReleaseBytes = 2 << 20
@@ -258,7 +258,7 @@ func (s *PanelService) startUpdate(useDev bool) (int64, error) {
 	proxyEnv := updateProxyEnvVars()
 
 	if systemdRun, err := exec.LookPath("systemd-run"); err == nil {
-		unitName := fmt.Sprintf("x-ui-web-update-%d", time.Now().Unix())
+		unitName := fmt.Sprintf("huzf-web-update-%d", time.Now().Unix())
 		args := []string{
 			"--unit", unitName,
 			"--setenv", "XUI_MAIN_FOLDER=" + mainFolder,
@@ -395,7 +395,7 @@ func downloadPanelUpdater() (string, error) {
 		return "", fmt.Errorf("download panel updater: unexpected HTTP %d", resp.StatusCode)
 	}
 
-	file, err := os.CreateTemp("", "3x-ui-update-*.sh")
+	file, err := os.CreateTemp("", "huzf-update-*.sh")
 	if err != nil {
 		return "", err
 	}

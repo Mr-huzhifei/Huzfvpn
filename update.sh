@@ -6,8 +6,28 @@ blue='\033[0;34m'
 yellow='\033[0;33m'
 plain='\033[0m'
 
-xui_folder="${XUI_MAIN_FOLDER:=/usr/local/x-ui}"
-xui_service="${XUI_SERVICE:=/etc/systemd/system}"
+# Prefer HUZF_* settings while keeping existing XUI_* deployments compatible.
+while IFS= read -r env_name; do
+    case "$env_name" in
+        HUZF_*)
+            if [[ -n "${!env_name}" ]]; then
+                legacy_name="XUI_${env_name#HUZF_}"
+                printf -v "$legacy_name" '%s' "${!env_name}"
+                export "$legacy_name"
+            fi
+            ;;
+    esac
+done < <(compgen -e)
+
+xui_folder="${HUZF_MAIN_FOLDER:-${XUI_MAIN_FOLDER:-}}"
+if [[ -z "$xui_folder" ]]; then
+    if [[ -d /usr/local/x-ui && ! -e /usr/local/huzf ]]; then
+        xui_folder=/usr/local/x-ui
+    else
+        xui_folder=/usr/local/huzf
+    fi
+fi
+xui_service="${HUZF_SERVICE:-${XUI_SERVICE:-/etc/systemd/system}}"
 
 # Don't edit this config
 b_source="${BASH_SOURCE[0]}"
@@ -39,7 +59,12 @@ _fail() {
 # calls that don't go through _fail.
 xui_update_run_id="${XUI_UPDATE_RUN_ID:-0}"
 [[ "${xui_update_run_id}" =~ ^[0-9]+$ ]] || xui_update_run_id="0"
-xui_update_status_file="${XUI_UPDATE_STATUS_FILE:-/etc/x-ui/update-status.json}"
+xui_update_status_file="${HUZF_UPDATE_STATUS_FILE:-${XUI_UPDATE_STATUS_FILE:-}}"
+if [[ -z "$xui_update_status_file" ]]; then
+    if [[ -d /etc/x-ui && ! -d /etc/huzf ]]; then xui_update_status_file=/etc/x-ui/update-status.json
+    else xui_update_status_file=/etc/huzf/update-status.json
+    fi
+fi
 
 _write_update_status() {
     local state="$1"
@@ -112,17 +137,16 @@ gen_random_string() {
 }
 
 xui_env_file_path() {
+    local legacy_env new_env
     case "${release}" in
-        ubuntu | debian | armbian)
-            echo "/etc/default/x-ui"
-            ;;
-        arch | manjaro | parch | alpine)
-            echo "/etc/conf.d/x-ui"
-            ;;
-        *)
-            echo "/etc/sysconfig/x-ui"
-            ;;
+        ubuntu | debian | armbian) legacy_env=/etc/default/x-ui; new_env=/etc/default/huzf ;;
+        arch | manjaro | parch | alpine) legacy_env=/etc/conf.d/x-ui; new_env=/etc/conf.d/huzf ;;
+        *) legacy_env=/etc/sysconfig/x-ui; new_env=/etc/sysconfig/huzf ;;
     esac
+    if [[ -f "$new_env" ]]; then echo "$new_env"
+    elif [[ -f "$legacy_env" && "$xui_folder" == /usr/local/x-ui ]]; then echo "$legacy_env"
+    else echo "$new_env"
+    fi
 }
 
 load_xui_env() {
@@ -133,6 +157,9 @@ load_xui_env() {
         # shellcheck disable=SC1090
         source "$env_file"
         set +a
+        for env_name in $(compgen -e); do
+            case "$env_name" in HUZF_*) if [[ -n "${!env_name}" ]]; then legacy_name="XUI_${env_name#HUZF_}"; printf -v "$legacy_name" '%s' "${!env_name}"; export "$legacy_name"; fi ;; esac
+        done
     fi
 }
 
@@ -170,13 +197,13 @@ install_base() {
 config_after_update() {
     local panel_needs_restart=0
 
-    echo -e "${yellow}x-ui settings:${plain}"
-    ${xui_folder}/x-ui setting -show true
+    echo -e "${yellow}huzf settings:${plain}"
+    ${xui_folder}/huzf setting -show true
 
     # Properly detect empty cert by checking if cert: line exists and has content after it
-    local existing_cert=$(${xui_folder}/x-ui setting -getCert true 2> /dev/null | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
+    local existing_cert=$(${xui_folder}/huzf setting -getCert true 2> /dev/null | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
     local settings existing_webBasePath
-    if ! settings=$("${xui_folder}/x-ui" setting -show true) ||
+    if ! settings=$("${xui_folder}/huzf" setting -show true) ||
         ! existing_webBasePath=$(printf '%s\n' "$settings" | awk '
             /^get .* failed, error info:/ { failed = 1 }
             /^hasDefaultCredential: (true|false)$/ { credentials++ }
@@ -222,14 +249,14 @@ config_after_update() {
     if [[ -z "$existing_webBasePath" ]]; then
         echo -e "${yellow}WebBasePath is missing or set to root. Generating a new one...${plain}"
         local config_webBasePath=$(gen_random_string 18)
-        ${xui_folder}/x-ui setting -webBasePath "${config_webBasePath}"
+        ${xui_folder}/huzf setting -webBasePath "${config_webBasePath}"
         existing_webBasePath="${config_webBasePath}"
         panel_needs_restart=1
         echo -e "${green}New WebBasePath: ${config_webBasePath}${plain}"
     fi
 
     # An update only updates the panel: TLS stays exactly as configured. Set it up
-    # explicitly from the x-ui menu (SSL Certificate Management).
+    # explicitly from the Huzf menu (SSL Certificate Management).
     local access_scheme="http" access_host="${server_ip}"
     if [[ -n "$existing_cert" ]]; then
         access_scheme="https"
@@ -243,22 +270,22 @@ config_after_update() {
     echo -e "${green}═══════════════════════════════════════════${plain}"
     if [[ -z "$existing_cert" ]]; then
         echo -e "${yellow}No SSL certificate is configured; the panel is served over HTTP.${plain}"
-        echo -e "${yellow}Run 'x-ui' and choose SSL Certificate Management to set one up.${plain}"
+        echo -e "${yellow}Run 'huzf' and choose SSL Certificate Management to set one up.${plain}"
     fi
 
     if [[ "$panel_needs_restart" -eq 1 ]]; then
         echo -e "${yellow}Restarting panel to apply the new web base path...${plain}"
-        systemctl restart x-ui 2> /dev/null || rc-service x-ui restart 2> /dev/null
+        systemctl restart huzf 2> /dev/null || rc-service huzf restart 2> /dev/null
     fi
 }
 
 # Delegate only to releases that can honor and persist the administrator's choice.
 setup_fail2ban() {
-    if [[ ! -x /usr/bin/x-ui ]] || ! grep -Fq 'setup_fail2ban_for_lifecycle()' /usr/bin/x-ui; then
+    if [[ ! -x /usr/bin/huzf ]] || ! grep -Fq 'setup_fail2ban_for_lifecycle()' /usr/bin/huzf; then
         echo -e "${yellow}This release does not support the persistent IP Limit setup policy. Skipping automatic setup.${plain}"
         return 0
     fi
-    if ! /usr/bin/x-ui setup-fail2ban update; then
+    if ! /usr/bin/huzf setup-fail2ban update; then
         echo -e "${yellow}Fail2ban setup did not finish. Use the IP Limit menu to check its configuration.${plain}"
     fi
     return 0
@@ -269,17 +296,17 @@ setup_fail2ban() {
 # transient systemd-run unit; when systemd-run is unavailable it starts this
 # script as a plain child instead, and that child inherits the sandbox and then
 # cannot write anything this update needs. Say so once, up front, instead of
-# dying partway through with "Failed to download x-ui".
+# dying partway through with "Failed to download Huzf".
 require_writable_update_paths() {
     local dir probe
     for dir in "${xui_folder%/*}" "/usr/bin"; do
         [[ -n "$dir" && -d "$dir" ]] || continue
-        probe="${dir}/.x-ui-write-test.$$"
+        probe="${dir}/.huzf-write-test.$$"
         # A real write test rather than [[ -w ]]: this runs as root, where a
         # permission bit means little and the test only reflects the file mode
         # and the mount flags, not an immutable attribute or a full filesystem.
         if ! : > "$probe" 2> /dev/null; then
-            _fail "ERROR: ${dir} is not writable for this process (read-only mount, attribute or full filesystem). The panel's fallback updater cannot run inside the hardened systemd sandbox; update from the panel UI (which uses systemd-run) or run 'x-ui update' in a shell."
+            _fail "ERROR: ${dir} is not writable for this process (read-only mount, attribute or full filesystem). The panel's fallback updater cannot run inside the hardened systemd sandbox; update from the panel UI (which uses systemd-run) or run 'huzf update' in a shell."
         fi
         rm -f "$probe"
     done
@@ -321,7 +348,7 @@ _xui_warn_unsupported_hardening() {
         fi
     done
     [[ -n "$missing" ]] || return 0
-    echo -e "${yellow}Note: systemd ${version} ignores part of the hardening in x-ui.service; the panel still starts.${plain}"
+    echo -e "${yellow}Note: systemd ${version} ignores part of the hardening in huzf.service; the panel still starts.${plain}"
     echo "      Not applied, needs a newer systemd: ${missing}."
     if [[ "$version" -lt 231 ]]; then
         echo "      The panel's folders stay writable through ReadWriteDirectories=, the alias this script installs."
@@ -365,12 +392,16 @@ _xui_service_write_paths_dropin() {
     # XUI_* wins over the script's own default: the unit hands that same env
     # file to the panel through EnvironmentFile=, so these are the folders it
     # will actually use.
-    main_folder="${XUI_MAIN_FOLDER:-${xui_folder}}"
-    db_folder="${XUI_DB_FOLDER:-/etc/x-ui}"
-    log_folder="${XUI_LOG_FOLDER:-/var/log/x-ui}"
-    # An empty XUI_BIN_FOLDER resolves to "bin" relative to the panel's working
-    # directory, which the unit sets to the main folder.
-    bin_folder="${XUI_BIN_FOLDER:-bin}"
+    main_folder="${HUZF_MAIN_FOLDER:-${XUI_MAIN_FOLDER:-${xui_folder}}}"
+    db_folder="${HUZF_DB_FOLDER:-${XUI_DB_FOLDER:-}}"
+    log_folder="${HUZF_LOG_FOLDER:-${XUI_LOG_FOLDER:-}}"
+    if [[ -z "$db_folder" ]]; then
+        if [[ -f /etc/x-ui/x-ui.db && ! -f /etc/huzf/huzf.db ]]; then db_folder=/etc/x-ui; else db_folder=/etc/huzf; fi
+    fi
+    if [[ -z "$log_folder" ]]; then
+        if [[ -d /var/log/x-ui && ! -d /var/log/huzf ]]; then log_folder=/var/log/x-ui; else log_folder=/var/log/huzf; fi
+    fi
+    bin_folder="${HUZF_BIN_FOLDER:-${XUI_BIN_FOLDER:-bin}}"
     if [[ "$bin_folder" != /* ]]; then
         bin_folder="${main_folder%/}/${bin_folder#./}"
     fi
@@ -403,25 +434,30 @@ _xui_service_write_paths_dropin() {
     line="${line# }"
     [[ -n "$line" ]] || return 1
 
-    dropin_dir="${xui_service}/x-ui.service.d"
+    dropin_dir="${xui_service}/huzf.service.d"
     dropin="${dropin_dir}/10-xui-sandbox.conf"
     temp_file="${dropin}.tmp.$$"
 
     mkdir -p "$dropin_dir" || return 1
     cat > "$temp_file" << EOF
 # Regenerated by install.sh/update.sh on every install and update: edits here
-# are lost, and the list only reflects the XUI_* variables read from
+# are lost, and the list only reflects the HUZF_*/XUI_* variables read from
 # ${env_file} at that moment. Re-run install/update after moving a store.
 # It lists the folders the panel writes to. Put local additions in their own
-# drop-in, for example 20-x-ui-local.conf, which nothing here touches.
+# drop-in, for example 20-huzf-local.conf, which nothing here touches.
 [Service]
+EnvironmentFile=
+EnvironmentFile=-${env_file:-$(xui_env_file_path)}
+WorkingDirectory=${main_folder}
+ExecStart=
+ExecStart=${main_folder%/}/huzf
 ReadWritePaths=${line}
 ReadWriteDirectories=${line}
 EOF
     if [[ "$(_xui_systemd_major_version)" -ge 239 ]]; then
         cat >> "$temp_file" << 'EOF'
 # @system-service needs systemd >= 239; on older versions the unknown group
-# would leave the panel with a filter it cannot start under (x-ui.service.*).
+# would leave the panel with a filter it cannot start under (huzf.service.*).
 SystemCallFilter=@system-service
 SystemCallErrorNumber=EPERM
 EOF
@@ -438,16 +474,16 @@ EOF
     return 0
 }
 
-# Lands a systemd unit file at ${xui_service}/x-ui.service via a temp file +
+# Lands a systemd unit file at ${xui_service}/huzf.service via a temp file +
 # atomic mv, so a failed cp/curl or an interrupted mv never leaves a
 # truncated unit file at the live path -- systemd would then fail to parse
 # it on the next daemon-reload/start. Same pattern already used for
-# /usr/bin/x-ui elsewhere in this script. source_is_url picks cp (from a
+# /usr/bin/huzf elsewhere in this script. source_is_url picks cp (from a
 # file already extracted from the release tarball) vs curl (GitHub fallback).
 _install_xui_service_unit() {
     local source="$1"
     local source_is_url="$2"
-    local dest="${xui_service}/x-ui.service"
+    local dest="${xui_service}/huzf.service"
     local temp_file="${dest}.tmp.$$"
 
     rm -f "$temp_file"
@@ -470,14 +506,14 @@ _install_xui_service_unit() {
         return 1
     fi
     if ! _xui_service_write_paths_dropin; then
-        echo -e "${yellow}Warning: could not refresh ${xui_service}/x-ui.service.d/10-xui-sandbox.conf.${plain}"
+        echo -e "${yellow}Warning: could not refresh ${xui_service}/huzf.service.d/10-xui-sandbox.conf.${plain}"
         echo -e "${yellow}If XUI_DB_FOLDER or XUI_LOG_FOLDER points outside /etc/x-ui and /var/log/x-ui, the panel may not be able to write to it under ProtectSystem=full.${plain}"
     fi
     _xui_warn_unsupported_hardening
     return 0
 }
 
-# Older tags predate some of these files (x-ui.rc arrived in v2.8.4). Serving
+# Older tags predate some of these files (huzf.rc arrived in v2.8.4). Serving
 # main's copy against an old binary is the mismatch this pinning exists to
 # prevent, so probe before the old install is removed and refuse the tag.
 require_repo_files() {
@@ -485,26 +521,29 @@ require_repo_files() {
     shift
     [[ "${ref}" == "main" ]] && return 0
     for name in "$@"; do
-        status=$(${curl_bin} -sIL --retry 3 --connect-timeout 15 -o /dev/null -w '%{http_code}' "https://raw.githubusercontent.com/MHSanaei/3x-ui/${ref}/${name}")
+        status=$(${curl_bin} -sIL --retry 3 --connect-timeout 15 -o /dev/null -w '%{http_code}' "https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/${ref}/${name}")
         if [[ "${status}" != "200" ]]; then
             _fail "ERROR: ${name} is not available for ${ref} (HTTP ${status}). Update to a release that ships it, or to 'dev-latest'. The current installation is untouched."
         fi
     done
 }
 
-update_x-ui() {
-    cd ${xui_folder%/x-ui}/
+update_huzf() {
+    cd "$(dirname "$xui_folder")/"
 
     load_xui_env
 
-    if [ -f "${xui_folder}/x-ui" ]; then
-        current_xui_version=$(${xui_folder}/x-ui -v)
-        echo -e "${green}Current x-ui version: ${current_xui_version}${plain}"
+    if [[ -f "${xui_folder}/huzf" ]]; then
+        current_xui_version=$("${xui_folder}/huzf" -v)
+        echo -e "${green}Current Huzf version: ${current_xui_version}${plain}"
+    elif [[ -f "${xui_folder}/x-ui" ]]; then
+        current_xui_version=$("${xui_folder}/x-ui" -v)
+        echo -e "${green}Current legacy Huzf version: ${current_xui_version}${plain}"
     else
-        _fail "ERROR: Current x-ui version: unknown"
+        _fail "ERROR: Current Huzf version: unknown"
     fi
 
-    echo -e "${green}Downloading new x-ui version...${plain}"
+    echo -e "${green}Downloading new Huzf version...${plain}"
 
     # XUI_UPDATE_TAG lets the panel target a specific release tag (e.g. the
     # rolling dev-latest pre-release). Empty keeps the default latest-stable flow.
@@ -512,35 +551,35 @@ update_x-ui() {
         tag_version="${XUI_UPDATE_TAG}"
         echo -e "${green}Using update tag: ${tag_version}${plain}"
     else
-        tag_version=$(${curl_bin} -Ls "https://api.github.com/repos/MHSanaei/3x-ui/releases/latest" 2> /dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+        tag_version=$(${curl_bin} -Ls "https://api.github.com/repos/Mr-huzhifei/Huzfvpn/releases/latest" 2> /dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
         if [[ ! -n "$tag_version" ]]; then
-            _fail "ERROR: Failed to fetch x-ui version, it may be due to GitHub API restrictions, please try it later"
+            _fail "ERROR: Failed to fetch Huzf version, it may be due to GitHub API restrictions, please try it later"
         fi
     fi
-    echo -e "Got x-ui latest version: ${tag_version}, beginning the installation..."
-    # x-ui.rc and the unit files must come from the binary's own release; only the
-    # rolling dev build tracks main. x-ui.sh ships in the archive and needs no GitHub check.
+    echo -e "Got Huzf latest version: ${tag_version}, beginning the installation..."
+    # huzf.rc and the unit files must come from the binary's own release; only the
+    # rolling dev build tracks main. huzf.sh ships in the archive and needs no GitHub check.
     script_ref="${tag_version}"
     if [[ "${tag_version}" == "dev-latest" ]]; then
         script_ref="main"
     fi
     # The unit files are only fetched when the release tarball lacks them, so
     # they are checked at that point instead of here.
-    [[ $release == "alpine" ]] && require_repo_files "${script_ref}" "x-ui.rc"
-    ${curl_bin} -fLRo ${xui_folder}-linux-$(arch).tar.gz https://github.com/MHSanaei/3x-ui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz 2> /dev/null
+    [[ $release == "alpine" ]] && require_repo_files "${script_ref}" "huzf.rc"
+    ${curl_bin} -fLRo huzf-linux-$(arch).tar.gz https://github.com/Mr-huzhifei/Huzfvpn/releases/download/${tag_version}/huzf-linux-$(arch).tar.gz 2> /dev/null
     if [[ $? -ne 0 ]]; then
-        _fail "ERROR: Failed to download x-ui, please be sure that your server can access GitHub"
+        _fail "ERROR: Failed to download Huzf, please be sure that your server can access GitHub"
     fi
-    if [[ ! -s ${xui_folder}-linux-$(arch).tar.gz ]]; then
-        rm ${xui_folder}-linux-$(arch).tar.gz -f > /dev/null 2>&1
-        _fail "ERROR: Downloaded x-ui release archive is empty, please be sure that your server can access GitHub"
+    if [[ ! -s huzf-linux-$(arch).tar.gz ]]; then
+        rm huzf-linux-$(arch).tar.gz -f > /dev/null 2>&1
+        _fail "ERROR: Downloaded Huzf release archive is empty, please be sure that your server can access GitHub"
     fi
     # Releases publish <asset>.sha256 next to each archive. A mismatch or a
     # failed sidecar download aborts the update; only a 404 (releases
     # predating the sidecar) is tolerated with a warning.
-    archive="${xui_folder}-linux-$(arch).tar.gz"
+    archive="huzf-linux-$(arch).tar.gz"
     rm -f "${archive}.sha256"
-    sidecar_code=$(${curl_bin} -sL --retry 3 --retry-delay 3 --connect-timeout 15 --max-time 60 -o "${archive}.sha256" -w '%{http_code}' "https://github.com/MHSanaei/3x-ui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz.sha256" 2> /dev/null)
+    sidecar_code=$(${curl_bin} -sL --retry 3 --retry-delay 3 --connect-timeout 15 --max-time 60 -o "${archive}.sha256" -w '%{http_code}' "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/${tag_version}/huzf-linux-$(arch).tar.gz.sha256" 2> /dev/null)
     if [[ "${sidecar_code}" == "200" ]]; then
         expected_sha256=$(awk 'NR == 1 {print $1}' "${archive}.sha256")
         actual_sha256=$(sha256sum "${archive}" | awk '{print $1}')
@@ -555,63 +594,71 @@ update_x-ui() {
         echo -e "${yellow}No checksum published for this release, skipping verification${plain}"
     else
         rm -f "${archive}.sha256" "${archive}"
-        _fail "ERROR: Failed to download the checksum for x-ui-linux-$(arch).tar.gz (HTTP ${sidecar_code})"
+        _fail "ERROR: Failed to download the checksum for huzf-linux-$(arch).tar.gz (HTTP ${sidecar_code})"
     fi
 
-    # Download everything before x-ui stops, because its Xray and any panel egress bridge
+    # Download everything before huzf stops, because its Xray and any panel egress bridge
     # stop with it. Alpine's init script is the only file the archive lacks.
     if [[ $release == "alpine" ]]; then
-        echo -e "${green}Downloading startup unit x-ui.rc...${plain}"
-        xui_rc_temp="/etc/init.d/x-ui.tmp.$$"
+        echo -e "${green}Downloading startup unit huzf.rc...${plain}"
+        xui_rc_temp="/etc/init.d/huzf.tmp.$$"
         rm -f "${xui_rc_temp}"
-        ${curl_bin} -fLRo "${xui_rc_temp}" "https://raw.githubusercontent.com/MHSanaei/3x-ui/${script_ref}/x-ui.rc" > /dev/null 2>&1
+        ${curl_bin} -fLRo "${xui_rc_temp}" "https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/${script_ref}/huzf.rc" > /dev/null 2>&1
         if [[ $? -ne 0 ]]; then
             rm -f "${xui_rc_temp}" "${archive}"
-            _fail "ERROR: Failed to download startup unit x-ui.rc, please be sure that your server can access GitHub"
+            _fail "ERROR: Failed to download startup unit huzf.rc, please be sure that your server can access GitHub"
         fi
         if [[ ! -s "${xui_rc_temp}" ]]; then
             rm -f "${xui_rc_temp}" "${archive}"
-            _fail "ERROR: Downloaded startup unit x-ui.rc is empty, please be sure that your server can access GitHub"
+            _fail "ERROR: Downloaded startup unit huzf.rc is empty, please be sure that your server can access GitHub"
         fi
     fi
 
     if [[ -e ${xui_folder}/ ]]; then
-        echo -e "${green}Stopping x-ui...${plain}"
+        echo -e "${green}Stopping Huzf...${plain}"
         # Keep the stopped, disabled unit in place so an update can be retried
         # if migration fails before the replacement unit is installed.
         if [[ $release == "alpine" ]]; then
-            if [ -f "/etc/init.d/x-ui" ]; then
-                rc-service x-ui stop > /dev/null 2>&1
+            if [[ -f /etc/init.d/huzf ]]; then
+                rc-service huzf stop > /dev/null 2>&1
+                rc-update del huzf > /dev/null 2>&1
+            elif [[ -f /etc/init.d/x-ui ]]; then
+                rc-service huzf stop > /dev/null 2>&1
                 rc-update del x-ui > /dev/null 2>&1
+                rm -f /etc/init.d/x-ui
             else
-                rm x-ui-linux-$(arch).tar.gz -f > /dev/null 2>&1
-                _fail "ERROR: x-ui service unit not installed."
+                rm huzf-linux-$(arch).tar.gz -f > /dev/null 2>&1
+                _fail "ERROR: Huzf service unit not installed."
             fi
         else
-            if [ -f "${xui_service}/x-ui.service" ]; then
+            if [[ -f "${xui_service}/huzf.service" ]]; then
+                systemctl stop huzf > /dev/null 2>&1
+                systemctl disable huzf > /dev/null 2>&1
+            elif [[ -f "${xui_service}/x-ui.service" ]]; then
                 systemctl stop x-ui > /dev/null 2>&1
                 systemctl disable x-ui > /dev/null 2>&1
+                rm -f "${xui_service}/x-ui.service"
             else
-                rm x-ui-linux-$(arch).tar.gz -f > /dev/null 2>&1
-                _fail "ERROR: x-ui systemd unit not installed."
+                rm huzf-linux-$(arch).tar.gz -f > /dev/null 2>&1
+                _fail "ERROR: Huzf systemd unit not installed."
             fi
         fi
-        # Kill any leftover mtg (MTProto) sidecars. x-ui runs them outside its own
+        # Kill any leftover mtg (MTProto) sidecars. Huzf runs them outside its own
         # lifecycle, so on Linux a stale one can survive the stop and keep holding
         # an inbound port with an outdated secret, silently breaking new clients.
         # The new panel respawns a clean mtg per inbound on next start.
         pkill -f 'mtg-linux-[^ ]* run ' > /dev/null 2>&1 || true
         pkill -f 'tuic-server.*-c .*bin/tuic/tuic_[0-9]+\.json' > /dev/null 2>&1 || true
-        echo -e "${green}Removing old x-ui version...${plain}"
+        echo -e "${green}Removing old Huzf version...${plain}"
         rm ${xui_folder} -f > /dev/null 2>&1
         local template
-        for template in x-ui.service x-ui.service.debian x-ui.service.arch x-ui.service.rhel; do
-            if [[ ! "${xui_folder}/${template}" -ef "${xui_service}/x-ui.service" ]]; then
+        for template in huzf.service huzf.service.debian huzf.service.arch huzf.service.rhel; do
+            if [[ ! "${xui_folder}/${template}" -ef "${xui_service}/huzf.service" ]]; then
                 rm -f "${xui_folder}/${template}" > /dev/null 2>&1
             fi
         done
-        rm ${xui_folder}/x-ui -f > /dev/null 2>&1
-        rm ${xui_folder}/x-ui.sh -f > /dev/null 2>&1
+        rm ${xui_folder}/huzf -f > /dev/null 2>&1
+        rm ${xui_folder}/huzf.sh -f > /dev/null 2>&1
         echo -e "${green}Removing old mtg version...${plain}"
         rm ${xui_folder}/bin/mtg-linux-$(arch) -f > /dev/null 2>&1
         echo -e "${green}Removing old xray version...${plain}"
@@ -622,22 +669,27 @@ update_x-ui() {
         rm ${xui_folder}/bin/tuic-server -f > /dev/null 2>&1
         rm ${xui_folder}/bin/tuic -rf > /dev/null 2>&1
     else
-        rm x-ui-linux-$(arch).tar.gz -f > /dev/null 2>&1
-        _fail "ERROR: x-ui not installed."
+        rm huzf-linux-$(arch).tar.gz -f > /dev/null 2>&1
+        _fail "ERROR: Huzf not installed."
     fi
 
-    echo -e "${green}Installing new x-ui version...${plain}"
-    tar zxvf x-ui-linux-$(arch).tar.gz > /dev/null 2>&1
-    if [[ $? -ne 0 ]]; then
-        rm x-ui-linux-$(arch).tar.gz -f > /dev/null 2>&1
-        _fail "ERROR: Failed to extract the x-ui release archive -- the previous installation has already been removed, so the panel will not start until this is fixed; try running the update again"
+    local extract_dir="$(dirname "$xui_folder")/.huzf-extract.$$"
+    rm -rf "$extract_dir"
+    mkdir -p "$extract_dir"
+    tar zxf huzf-linux-$(arch).tar.gz -C "$extract_dir" > /dev/null 2>&1
+    if [[ $? -ne 0 || ! -d "$extract_dir/huzf" ]]; then
+        rm -rf "$extract_dir"
+        rm huzf-linux-$(arch).tar.gz -f > /dev/null 2>&1
+        _fail "ERROR: Failed to extract the Huzf release archive"
     fi
-    rm x-ui-linux-$(arch).tar.gz -f > /dev/null 2>&1
-    cd x-ui > /dev/null 2>&1
-    if [[ $? -ne 0 || ! -s x-ui ]]; then
-        _fail "ERROR: Extracted x-ui archive is missing the x-ui binary -- the previous installation has already been removed, so the panel will not start until this is fixed; try running the update again"
+    rm huzf-linux-$(arch).tar.gz -f > /dev/null 2>&1
+    mv "$extract_dir/huzf" "$xui_folder" || { rm -rf "$extract_dir"; _fail "ERROR: failed to place the extracted panel"; }
+    rmdir "$extract_dir" 2>/dev/null || true
+    cd "$xui_folder" > /dev/null 2>&1
+    if [[ $? -ne 0 || ! -s huzf ]]; then
+        _fail "ERROR: Extracted Huzf archive is missing the Huzf binary -- the previous installation has already been removed, so the panel will not start until this is fixed; try running the update again"
     fi
-    chmod +x x-ui > /dev/null 2>&1
+    chmod +x huzf > /dev/null 2>&1
 
     # Check the system's architecture and rename the file accordingly.
     # The panel binary maps GOARCH=arm to "arm32" (internal/xray/process.go),
@@ -651,24 +703,24 @@ update_x-ui() {
         fi
     fi
 
-    chmod +x x-ui bin/xray-linux-$(arch) > /dev/null 2>&1
+    chmod +x huzf bin/xray-linux-$(arch) > /dev/null 2>&1
     if [[ -f bin/mtg-linux-arm ]]; then
         chmod +x bin/mtg-linux-arm > /dev/null 2>&1
     elif [[ -f bin/mtg-linux-$(arch) ]]; then
         chmod +x bin/mtg-linux-$(arch) > /dev/null 2>&1
     fi
 
-    # The archive's x-ui.sh is built from the same commit as the binary.
-    echo -e "${green}Installing x-ui.sh script...${plain}"
-    local xui_script_temp="/usr/bin/x-ui-temp.$$"
-    if ! cp -f x-ui.sh "${xui_script_temp}" || ! mv -f "${xui_script_temp}" /usr/bin/x-ui; then
+    # The archive's huzf.sh is built from the same commit as the binary.
+    echo -e "${green}Installing huzf.sh script...${plain}"
+    local xui_script_temp="/usr/bin/huzf-temp.$$"
+    if ! cp -f huzf.sh "${xui_script_temp}" || ! mv -f "${xui_script_temp}" /usr/bin/huzf; then
         rm -f "${xui_script_temp}"
-        _fail "ERROR: Failed to install x-ui.sh script"
+        _fail "ERROR: Failed to install huzf.sh script"
     fi
 
-    chmod +x ${xui_folder}/x-ui.sh > /dev/null 2>&1
-    chmod +x /usr/bin/x-ui > /dev/null 2>&1
-    mkdir -p /var/log/x-ui > /dev/null 2>&1
+    chmod +x ${xui_folder}/huzf.sh > /dev/null 2>&1
+    chmod +x /usr/bin/huzf > /dev/null 2>&1
+    mkdir -p /var/log/huzf > /dev/null 2>&1
 
     echo -e "${green}Changing owner...${plain}"
     chown -R root:root ${xui_folder} > /dev/null 2>&1
@@ -680,55 +732,55 @@ update_x-ui() {
 
     # Finish the schema/data migrations before the service starts.
     echo -e "${green}Migrating database...${plain}"
-    if ! "${xui_folder}/x-ui" migrate; then
+    if ! "${xui_folder}/huzf" migrate; then
         if [[ $release == "alpine" ]]; then
             rm -f "${xui_rc_temp}"
         fi
-        _fail "ERROR: Database migration failed; x-ui was not started. Fix the migration error and rerun the update."
+        _fail "ERROR: Database migration failed; Huzf was not started. Fix the migration error and rerun the update."
     fi
     setup_fail2ban
 
     if [[ $release == "alpine" ]]; then
-        echo -e "${green}Installing startup unit x-ui.rc...${plain}"
-        mv -f "${xui_rc_temp}" /etc/init.d/x-ui
+        echo -e "${green}Installing startup unit huzf.rc...${plain}"
+        mv -f "${xui_rc_temp}" /etc/init.d/huzf
         if [[ $? -ne 0 ]]; then
             rm -f "${xui_rc_temp}"
-            _fail "ERROR: Failed to install startup unit x-ui.rc"
+            _fail "ERROR: Failed to install startup unit huzf.rc"
         fi
-        chmod +x /etc/init.d/x-ui > /dev/null 2>&1
-        chown root:root /etc/init.d/x-ui > /dev/null 2>&1
-        rc-update add x-ui > /dev/null 2>&1
-        rc-service x-ui start > /dev/null 2>&1
+        chmod +x /etc/init.d/huzf > /dev/null 2>&1
+        chown root:root /etc/init.d/huzf > /dev/null 2>&1
+        rc-update add huzf > /dev/null 2>&1
+        rc-service huzf start > /dev/null 2>&1
     else
-        if [ -f "x-ui.service" ]; then
+        if [ -f "huzf.service" ]; then
             echo -e "${green}Installing systemd unit...${plain}"
-            if ! _install_xui_service_unit "x-ui.service" "false"; then
-                echo -e "${red}Failed to copy x-ui.service${plain}"
+            if ! _install_xui_service_unit "huzf.service" "false"; then
+                echo -e "${red}Failed to copy huzf.service${plain}"
                 exit 1
             fi
         else
             service_installed=false
             case "${release}" in
                 ubuntu | debian | armbian)
-                    if [ -f "x-ui.service.debian" ]; then
+                    if [ -f "huzf.service.debian" ]; then
                         echo -e "${green}Installing debian-like systemd unit...${plain}"
-                        if _install_xui_service_unit "x-ui.service.debian" "false"; then
+                        if _install_xui_service_unit "huzf.service.debian" "false"; then
                             service_installed=true
                         fi
                     fi
                     ;;
                 arch | manjaro | parch)
-                    if [ -f "x-ui.service.arch" ]; then
+                    if [ -f "huzf.service.arch" ]; then
                         echo -e "${green}Installing arch-like systemd unit...${plain}"
-                        if _install_xui_service_unit "x-ui.service.arch" "false"; then
+                        if _install_xui_service_unit "huzf.service.arch" "false"; then
                             service_installed=true
                         fi
                     fi
                     ;;
                 *)
-                    if [ -f "x-ui.service.rhel" ]; then
+                    if [ -f "huzf.service.rhel" ]; then
                         echo -e "${green}Installing rhel-like systemd unit...${plain}"
-                        if _install_xui_service_unit "x-ui.service.rhel" "false"; then
+                        if _install_xui_service_unit "huzf.service.rhel" "false"; then
                             service_installed=true
                         fi
                     fi
@@ -740,54 +792,54 @@ update_x-ui() {
                 echo -e "${yellow}Service files not found in tar.gz, downloading from GitHub...${plain}"
                 case "${release}" in
                     ubuntu | debian | armbian)
-                        service_unit_url="https://raw.githubusercontent.com/MHSanaei/3x-ui/${script_ref}/x-ui.service.debian"
+                        service_unit_url="https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/${script_ref}/huzf.service.debian"
                         ;;
                     arch | manjaro | parch)
-                        service_unit_url="https://raw.githubusercontent.com/MHSanaei/3x-ui/${script_ref}/x-ui.service.arch"
+                        service_unit_url="https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/${script_ref}/huzf.service.arch"
                         ;;
                     *)
-                        service_unit_url="https://raw.githubusercontent.com/MHSanaei/3x-ui/${script_ref}/x-ui.service.rhel"
+                        service_unit_url="https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/${script_ref}/huzf.service.rhel"
                         ;;
                 esac
 
                 if ! _install_xui_service_unit "$service_unit_url" "true"; then
-                    echo -e "${red}Failed to install x-ui.service from GitHub (${script_ref}) -- the release tarball did not ship one either${plain}"
+                    echo -e "${red}Failed to install huzf.service from GitHub (${script_ref}) -- the release tarball did not ship one either${plain}"
                     exit 1
                 fi
             fi
         fi
-        chown root:root ${xui_service}/x-ui.service > /dev/null 2>&1
-        chmod 644 ${xui_service}/x-ui.service > /dev/null 2>&1
+        chown root:root ${xui_service}/huzf.service > /dev/null 2>&1
+        chmod 644 ${xui_service}/huzf.service > /dev/null 2>&1
         systemctl daemon-reload > /dev/null 2>&1
-        systemctl enable x-ui > /dev/null 2>&1
-        systemctl start x-ui > /dev/null 2>&1
+        systemctl enable huzf > /dev/null 2>&1
+        systemctl start huzf > /dev/null 2>&1
     fi
 
     config_after_update
 
-    echo -e "${green}x-ui ${tag_version}${plain} updating finished, it is running now..."
+    echo -e "${green}huzf ${tag_version}${plain} updating finished, it is running now..."
     echo -e ""
     echo -e "┌───────────────────────────────────────────────────────┐
-│  ${blue}x-ui control menu usages (subcommands):${plain}              │
+│  ${blue}huzf control menu usages (subcommands):${plain}              │
 │                                                       │
-│  ${blue}x-ui${plain}              - Admin Management Script          │
-│  ${blue}x-ui start${plain}        - Start                            │
-│  ${blue}x-ui stop${plain}         - Stop                             │
-│  ${blue}x-ui restart${plain}      - Restart                          │
-│  ${blue}x-ui status${plain}       - Current Status                   │
-│  ${blue}x-ui settings${plain}     - Current Settings                 │
-│  ${blue}x-ui enable${plain}       - Enable Autostart on OS Startup   │
-│  ${blue}x-ui disable${plain}      - Disable Autostart on OS Startup  │
-│  ${blue}x-ui log${plain}          - Check logs                       │
-│  ${blue}x-ui banlog${plain}       - Check Fail2ban ban logs          │
-│  ${blue}x-ui update${plain}       - Update                           │
-│  ${blue}x-ui legacy${plain}       - Legacy version                   │
-│  ${blue}x-ui install${plain}      - Install                          │
-│  ${blue}x-ui uninstall${plain}    - Uninstall                        │
+│  ${blue}huzf${plain}              - Admin Management Script          │
+│  ${blue}huzf start${plain}        - Start                            │
+│  ${blue}huzf stop${plain}         - Stop                             │
+│  ${blue}huzf restart${plain}      - Restart                          │
+│  ${blue}huzf status${plain}       - Current Status                   │
+│  ${blue}huzf settings${plain}     - Current Settings                 │
+│  ${blue}huzf enable${plain}       - Enable Autostart on OS Startup   │
+│  ${blue}huzf disable${plain}      - Disable Autostart on OS Startup  │
+│  ${blue}huzf log${plain}          - Check logs                       │
+│  ${blue}huzf banlog${plain}       - Check Fail2ban ban logs          │
+│  ${blue}huzf update${plain}       - Update                           │
+│  ${blue}huzf legacy${plain}       - Legacy version                   │
+│  ${blue}huzf install${plain}      - Install                          │
+│  ${blue}huzf uninstall${plain}    - Uninstall                        │
 └───────────────────────────────────────────────────────┘"
 }
 
 echo -e "${green}Running...${plain}"
 require_writable_update_paths
 install_base
-update_x-ui $1
+update_huzf $1

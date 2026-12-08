@@ -6,5 +6,6 @@ db
 cert
 pgdata
 x-ui/
+huzf/
 *.db
 *.dump

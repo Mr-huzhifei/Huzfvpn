@@ -3123,14 +3123,14 @@
   },
   "wechat": {
     "test": {
-      "title": "3x-ui WeChat Notification Test",
-      "body": "This is a test notification from 3x-ui. No database or configuration files are included."
+      "title": "Huzf WeChat Notification Test",
+      "body": "This is a test notification from Huzf. No database or configuration files are included."
     },
     "report": {
-      "title": "3x-ui Status Report",
+      "title": "Huzf Status Report",
       "counts": "Total: {{ .Total }} | Disabled: {{ .Disabled }} | Expired: {{ .Expired }} | Depleted: {{ .Depleted }}",
-      "trafficUsed": "3x-ui used traffic",
-      "trafficRemaining": "3x-ui remaining traffic",
+      "trafficUsed": "Huzf used traffic",
+      "trafficRemaining": "Huzf remaining traffic",
       "trafficQuotaUnset": "Quota not configured"
     }
   }

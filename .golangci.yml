@@ -46,7 +46,7 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/mhsanaei/3x-ui
+        - github.com/Mr-huzhifei/Huzfvpn/v3
   exclusions:
     paths:
       - frontend

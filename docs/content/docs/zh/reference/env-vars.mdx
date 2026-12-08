@@ -8,7 +8,7 @@ icon: Variable
 这些变量写入服务环境文件（`/etc/default/x-ui`，或视发行版而定的
 `/etc/conf.d/x-ui` / `/etc/sysconfig/x-ui`）；使用 Docker 时，则在
 `docker-compose.yml` 或 `docker run -e` 中设置。默认值已足够合理——只需设置
-你需要更改的项，然后重启即可：`systemctl restart x-ui`。
+你需要更改的项，然后重启即可：`systemctl restart huzf`。
 
 ## 数据库
 
@@ -20,7 +20,7 @@ icon: Variable
 | `XUI_DB_MAX_OPEN_CONNS`  | —           | PostgreSQL 连接池中的最大打开连接数。                               |
 | `XUI_DB_MAX_IDLE_CONNS`  | —           | PostgreSQL 连接池中的最大空闲连接数。                               |
 
-默认的 SQLite 数据库路径为 `/etc/x-ui/x-ui.db`。有关 SQLite ↔ PostgreSQL 的
+默认的 SQLite 数据库路径为 `/etc/huzf/huzf.db`。有关 SQLite ↔ PostgreSQL 的
 细节，参见 [数据库](/docs/reference/database)。
 
 ## 面板

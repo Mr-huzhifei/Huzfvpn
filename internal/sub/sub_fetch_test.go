@@ -7,10 +7,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database"
-	"github.com/mhsanaei/3x-ui/v3/internal/testpg"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/testpg"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/service"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/xray"
 )
 
 func TestRecordSubscriptionFetch(t *testing.T) {

@@ -52,9 +52,14 @@ if [ -z "$MTG_MULTI_VER" ]; then
 fi
 mkdir -p build/bin
 cd build/bin
-curl -sfLRO "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/Xray-linux-${XRAY_ZIP}.zip"
-unzip "Xray-linux-${XRAY_ZIP}.zip"
-rm -f "Xray-linux-${XRAY_ZIP}.zip" geoip.dat geosite.dat
+XRAY_ASSET="Xray-linux-${XRAY_ZIP}.zip"
+if ! curl -sfL -o "${XRAY_ASSET}" "https://github.com/Mr-huzhifei/HuzfXray/releases/download/v26.11.9/${XRAY_ASSET}"; then
+    # HuzfXray currently publishes amd64 assets; use the identical upstream
+    # v26.11.9 asset until the remaining architectures are mirrored.
+    curl -sfL -o "${XRAY_ASSET}" "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/${XRAY_ASSET}"
+fi
+unzip "${XRAY_ASSET}"
+rm -f "${XRAY_ASSET}" geoip.dat geosite.dat
 mv xray "${XRAY_BIN}"
 # mtg-multi (MTProto sidecar) ships prebuilt release binaries for every target
 # we package, so download and unpack the matching one instead of compiling.

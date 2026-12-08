@@ -9,8 +9,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/model"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/xray"
 )
 
 func TestServingSnapshotMembershipTokensAndFallback(t *testing.T) {

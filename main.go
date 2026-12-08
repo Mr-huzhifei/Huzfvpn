@@ -1,4 +1,4 @@
-// Package main is the entry point for the 3x-ui web panel application.
+// Package main is the entry point for the Huzf web panel application.
 // It initializes the database, web server, and handles command-line operations for managing the panel.
 package main
 
@@ -14,24 +14,25 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"syscall"
 	"time"
 	_ "unsafe"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/config"
-	"github.com/mhsanaei/3x-ui/v3/internal/crypto/nodetoken"
-	"github.com/mhsanaei/3x-ui/v3/internal/database"
-	"github.com/mhsanaei/3x-ui/v3/internal/logger"
-	"github.com/mhsanaei/3x-ui/v3/internal/sub"
-	"github.com/mhsanaei/3x-ui/v3/internal/tunnelmonitor"
-	"github.com/mhsanaei/3x-ui/v3/internal/util/sys"
-	"github.com/mhsanaei/3x-ui/v3/internal/web"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/global"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/service/panel"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/service/tgbot"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/config"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/crypto/nodetoken"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/logger"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/sub"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/tunnelmonitor"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/util/sys"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/global"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/service"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/service/panel"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/service/tgbot"
 
 	"github.com/joho/godotenv"
 	"github.com/op/go-logging"
@@ -75,9 +76,11 @@ func initNodeTokenCrypto() error {
 	return nil
 }
 
-// runWebServer initializes and starts the web server for the 3x-ui panel.
+// runWebServer initializes and starts the Huzf panel web server.
 func runWebServer() {
 	log.Printf("Starting %v %v", config.GetName(), config.GetPanelVersion())
+	_ = godotenv.Load()
+	config.ApplyEnvAliases()
 
 	switch config.GetLogLevel() {
 	case config.Debug:
@@ -94,13 +97,11 @@ func runWebServer() {
 		log.Fatalf("Unknown log level: %v", config.GetLogLevel())
 	}
 
-	_ = godotenv.Load()
-
 	for _, line := range sys.ApplyMemoryTuning() {
 		logger.Info(line)
 	}
 
-	if os.Getenv("XUI_PPROF") == "true" {
+	if config.Getenv("XUI_PPROF") == "true" {
 		go func() {
 			logger.Info("pprof profiling server listening on 127.0.0.1:6060")
 			if err := http.ListenAndServe("127.0.0.1:6060", nil); err != nil {
@@ -573,7 +574,7 @@ func GetApiToken(getApiToken bool, tokenName, tokenScope string) {
 	fmt.Println("apiToken:", created.Token)
 }
 
-// migrateDb performs database migration operations for the 3x-ui panel.
+// migrateDb performs database migration operations for the Huzf panel.
 func migrateDb() {
 	inboundService := service.InboundService{}
 
@@ -598,7 +599,7 @@ func migrateDb() {
 }
 
 // loadServiceEnvFile loads the systemd EnvironmentFile so CLI subcommands like
-// "x-ui setting" hit the same database backend as the panel. godotenv.Load does
+// "huzf setting" hit the same database backend as the panel. godotenv.Load does
 // not override variables already in the environment, so it is a no-op for the
 // systemd-managed service.
 func loadServiceEnvFile() {
@@ -606,14 +607,20 @@ func loadServiceEnvFile() {
 		if _, err := os.Stat(path); err != nil {
 			continue
 		}
-		if err := godotenv.Load(path); err != nil {
+		var err error
+		if strings.Contains(filepath.ToSlash(path), "/huzf") {
+			err = godotenv.Overload(path)
+		} else {
+			err = godotenv.Load(path)
+		}
+		if err != nil {
 			log.Printf("warning: failed to load env file %s: %v", path, err)
 		}
-		return
 	}
+	config.ApplyEnvAliases()
 }
 
-// main is the entry point of the 3x-ui application.
+// main is the entry point of the Huzf application.
 // It parses command-line arguments to run the web server, migrate database, or update settings.
 func main() {
 	loadServiceEnvFile()
@@ -815,7 +822,7 @@ func commandHelp() string {
 	return `
 Commands:
     run            run web panel
-    migrate        migrate from other/old x-ui
+    migrate        migrate from another panel or legacy installation
     migrate-db     SQLite <-> .dump (--dump/--restore) or copy into PostgreSQL (--dsn)
     encrypt-tokens encrypt node bearer tokens with the configured active key
     setting        set settings
@@ -838,7 +845,7 @@ func installAmneziaWGKernelModule() {
 	if os.Geteuid() != 0 {
 		exe, err := os.Executable()
 		if err != nil || exe == "" {
-			exe = "/usr/local/x-ui/x-ui"
+			exe = "/usr/local/huzf/huzf"
 		}
 		fmt.Println("run as root: sudo " + exe + " install-awg-kernel")
 		return

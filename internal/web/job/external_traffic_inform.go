@@ -15,10 +15,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/logger"
-	"github.com/mhsanaei/3x-ui/v3/internal/util/netsafe"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/logger"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/util/netsafe"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/service"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/xray"
 )
 
 const externalInformTimeout = 3 * time.Second

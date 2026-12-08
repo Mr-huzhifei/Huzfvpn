@@ -14,8 +14,8 @@ import (
 	"time"
 	"unicode/utf16"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/web/locale"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/locale"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/service"
 )
 
 const (
@@ -278,7 +278,7 @@ func (s *DiscordService) SendTest(ctx context.Context) error {
 	now := time.Now().UTC().Format(time.RFC3339)
 	hostname, _ := os.Hostname()
 	if hostname == "" {
-		hostname = "3x-ui"
+		hostname = "Huzf"
 	}
 	embed := Embed{
 		Title:       tr("discord.test.title"),

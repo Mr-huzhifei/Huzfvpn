@@ -59,15 +59,15 @@ x-ui
 | `x-ui start` / `stop` / `restart` | Управление службой                           |
 | `x-ui restart-xray`        | Перезапустить только Xray-core                      |
 | `x-ui status`              | Показать статус                                     |
-| `x-ui settings`            | Показать текущие настройки                          |
+| `huzf settings`            | Показать текущие настройки                          |
 | `x-ui enable` / `disable`  | Включить/выключить автозапуск при загрузке         |
-| `x-ui log`                 | Вывести отладочный лог в реальном времени           |
+| `huzf log`                 | Вывести отладочный лог в реальном времени           |
 | `x-ui banlog`              | Показать лог блокировок Fail2ban                    |
 | `x-ui update`              | Обновить до последнего стабильного релиза           |
 | `x-ui update-dev`          | Обновить до скользящей сборки `dev-latest`          |
 | `x-ui legacy`              | Установить конкретную старую версию (с запросом)    |
 | `x-ui update-all-geofiles` | Обновить все geo-файлы, перезапустить при изменениях |
-| `x-ui migrate-db --dsn …`  | Миграция SQLite → PostgreSQL (см. [База данных](/docs/reference/database)) |
+| `huzf migrate-db --dsn …`  | Миграция SQLite → PostgreSQL (см. [База данных](/docs/reference/database)) |
 | `x-ui install` / `uninstall` | Установка / удаление                              |
 
 ## Обновление
@@ -95,7 +95,7 @@ x-ui
 (отдельное необратимое подтверждение).
 
 <Callout type="warn">
-  Удаление стирает базу данных (`/etc/x-ui/x-ui.db`) и вашу конфигурацию.
+  Удаление стирает базу данных (`/etc/huzf/huzf.db`) и вашу конфигурацию.
   Сначала сделайте [резервную копию](/docs/operations/backup-restore), если она
   может вам понадобиться.
 </Callout>

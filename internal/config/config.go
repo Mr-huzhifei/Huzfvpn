@@ -1,11 +1,10 @@
-// Package config provides configuration management utilities for the 3x-ui panel,
+// Package config provides configuration management utilities for the huzf panel,
 // including version information, logging levels, database paths, and environment variable handling.
 package config
 
 import (
 	_ "embed"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -28,6 +27,43 @@ var (
 	buildCommit string
 	buildDate   string
 )
+
+// Getenv returns the new HUZF_* value first, falling back to the legacy XUI_* name.
+// Non-XUI names are passed through unchanged.
+func Getenv(name string) string {
+	if strings.HasPrefix(name, "XUI_") {
+		if value, ok := os.LookupEnv("HUZF_" + strings.TrimPrefix(name, "XUI_")); ok && value != "" {
+			return value
+		}
+	}
+	return os.Getenv(name)
+}
+
+// LookupEnv follows Getenv's HUZF-first precedence while preserving the set bit.
+func LookupEnv(name string) (string, bool) {
+	if strings.HasPrefix(name, "XUI_") {
+		if value, ok := os.LookupEnv("HUZF_" + strings.TrimPrefix(name, "XUI_")); ok && value != "" {
+			return value, true
+		}
+	}
+	return os.LookupEnv(name)
+}
+
+// ApplyEnvAliases mirrors HUZF_* values into legacy XUI_* names for packages
+// and existing integrations that still read the old variables directly.
+func ApplyEnvAliases() {
+	for _, entry := range os.Environ() {
+		key, value, ok := strings.Cut(entry, "=")
+		if !ok || !strings.HasPrefix(key, "HUZF_") || value == "" {
+			continue
+		}
+		legacy := "XUI_" + strings.TrimPrefix(key, "HUZF_")
+		if err := os.Setenv(legacy, value); err != nil {
+			// Environment mirroring is best-effort; Getenv still honors HUZF_*.
+			continue
+		}
+	}
+}
 
 // LogLevel represents the logging level for the application.
 type LogLevel string
@@ -92,7 +128,7 @@ func GetLogLevel() LogLevel {
 	if IsDebug() {
 		return Debug
 	}
-	logLevel := os.Getenv("XUI_LOG_LEVEL")
+	logLevel := Getenv("XUI_LOG_LEVEL")
 	if logLevel == "" {
 		return Info
 	}
@@ -101,16 +137,16 @@ func GetLogLevel() LogLevel {
 
 // IsDebug returns true if debug mode is enabled via the XUI_DEBUG environment variable.
 func IsDebug() bool {
-	return os.Getenv("XUI_DEBUG") == "true"
+	return Getenv("XUI_DEBUG") == "true"
 }
 
 // IsSkipHSTS returns true if skipping HSTS mode is enabled via the XUI_SKIP_HSTS environment variable.
 func IsSkipHSTS() bool {
-	return os.Getenv("XUI_SKIP_HSTS") == "true"
+	return Getenv("XUI_SKIP_HSTS") == "true"
 }
 
 func GetPortOverride() (port int, configured bool, err error) {
-	value, ok := os.LookupEnv("XUI_PORT")
+	value, ok := LookupEnv("XUI_PORT")
 	if !ok || strings.TrimSpace(value) == "" {
 		return 0, false, nil
 	}
@@ -128,7 +164,7 @@ func GetPortOverride() (port int, configured bool, err error) {
 
 // GetBinFolderPath returns the path to the binary folder, defaulting to "bin" if not set via XUI_BIN_FOLDER.
 func GetBinFolderPath() string {
-	binFolderPath := os.Getenv("XUI_BIN_FOLDER")
+	binFolderPath := Getenv("XUI_BIN_FOLDER")
 	if binFolderPath == "" {
 		binFolderPath = "bin"
 	}
@@ -154,19 +190,34 @@ func getBaseDir() string {
 
 // GetDBFolderPath returns the path to the database folder based on environment variables or platform defaults.
 func GetDBFolderPath() string {
-	dbFolderPath := os.Getenv("XUI_DB_FOLDER")
+	dbFolderPath := Getenv("XUI_DB_FOLDER")
 	if dbFolderPath != "" {
 		return dbFolderPath
 	}
 	if runtime.GOOS == "windows" {
 		return getBaseDir()
 	}
-	return "/etc/x-ui"
+	if _, err := os.Stat("/etc/huzf/huzf.db"); err == nil {
+		return "/etc/huzf"
+	}
+	if _, err := os.Stat("/etc/x-ui/x-ui.db"); err == nil {
+		return "/etc/x-ui"
+	}
+	return "/etc/huzf"
 }
 
 // GetDBPath returns the full path to the database file.
 func GetDBPath() string {
-	return fmt.Sprintf("%s/%s.db", GetDBFolderPath(), GetName())
+	folder := GetDBFolderPath()
+	newPath := filepath.Join(folder, GetName()+".db")
+	if _, err := os.Stat(newPath); err == nil {
+		return newPath
+	}
+	legacyPath := filepath.Join(folder, "x-ui.db")
+	if _, err := os.Stat(legacyPath); err == nil {
+		return legacyPath
+	}
+	return newPath
 }
 
 // GetUpdateStatusFilePath returns the path to the panel self-update status
@@ -179,7 +230,7 @@ func GetUpdateStatusFilePath() string {
 
 // GetDBKind returns the configured database backend: "sqlite" (default) or "postgres".
 func GetDBKind() string {
-	v := strings.ToLower(strings.TrimSpace(os.Getenv("XUI_DB_TYPE")))
+	v := strings.ToLower(strings.TrimSpace(Getenv("XUI_DB_TYPE")))
 	switch v {
 	case "postgres", "postgresql", "pg":
 		return "postgres"
@@ -190,7 +241,7 @@ func GetDBKind() string {
 
 // GetDBDSN returns the PostgreSQL DSN from XUI_DB_DSN. Empty for sqlite.
 func GetDBDSN() string {
-	return strings.TrimSpace(os.Getenv("XUI_DB_DSN"))
+	return strings.TrimSpace(Getenv("XUI_DB_DSN"))
 }
 
 // GetNodeTokenEncryptionMode returns off, migration, or required. Explicit
@@ -202,16 +253,28 @@ func GetNodeTokenEncryptionMode() string {
 // GetNodeTokenKeyFile returns the mode-0600 keyring path, configurable through
 // XUI_NODE_TOKEN_KEY_FILE.
 func GetNodeTokenKeyFile() string {
-	if p := strings.TrimSpace(os.Getenv("XUI_NODE_TOKEN_KEY_FILE")); p != "" {
+	if p := strings.TrimSpace(Getenv("XUI_NODE_TOKEN_KEY_FILE")); p != "" {
 		return p
 	}
-	return "/etc/x-ui/node_token_key.json"
+	if _, err := os.Stat("/etc/huzf/node_token_key.json"); err == nil {
+		return "/etc/huzf/node_token_key.json"
+	}
+	if _, err := os.Stat("/etc/x-ui/node_token_key.json"); err == nil {
+		return "/etc/x-ui/node_token_key.json"
+	}
+	return "/etc/huzf/node_token_key.json"
 }
 
 // GetNodeTokenKeyEnv returns the name of the env var holding a single base64
 // 32-byte node-token key (secondary to the key file). Empty value => unused.
 func GetNodeTokenKeyEnv() string {
-	return "XUI_NODE_TOKEN_KEY"
+	if _, ok := os.LookupEnv("HUZF_NODE_TOKEN_KEY"); ok {
+		return "HUZF_NODE_TOKEN_KEY"
+	}
+	if _, ok := os.LookupEnv("XUI_NODE_TOKEN_KEY"); ok {
+		return "XUI_NODE_TOKEN_KEY"
+	}
+	return "HUZF_NODE_TOKEN_KEY"
 }
 
 // GetEnvFilePaths returns the candidate service environment file paths (the file
@@ -221,6 +284,9 @@ func GetEnvFilePaths() []string {
 		return nil
 	}
 	return []string{
+		"/etc/default/huzf",
+		"/etc/conf.d/huzf",
+		"/etc/sysconfig/huzf",
 		"/etc/default/x-ui",
 		"/etc/conf.d/x-ui",
 		"/etc/sysconfig/x-ui",
@@ -229,61 +295,21 @@ func GetEnvFilePaths() []string {
 
 // GetLogFolder returns the path to the log folder based on environment variables or platform defaults.
 func GetLogFolder() string {
-	logFolderPath := os.Getenv("XUI_LOG_FOLDER")
+	logFolderPath := Getenv("XUI_LOG_FOLDER")
 	if logFolderPath != "" {
 		return logFolderPath
 	}
-	// Under `go test` the Windows default below is CWD-relative ("./log"), which
-	// scatters a log/ directory through the source tree (one per tested package).
-	// Redirect test runs to a shared temp folder so the source tree stays clean.
 	if testing.Testing() {
-		return filepath.Join(os.TempDir(), "3x-ui-test-log")
+		return filepath.Join(os.TempDir(), "huzf-test-log")
 	}
 	if runtime.GOOS == "windows" {
-		return filepath.Join(".", "log")
+		return filepath.Join(getBaseDir(), "log")
 	}
-	return "/var/log/x-ui"
-}
-
-func copyFile(src, dst string) error {
-	in, err := os.Open(src)
-	if err != nil {
-		return err
+	if _, err := os.Stat("/var/log/huzf"); err == nil {
+		return "/var/log/huzf"
 	}
-	defer in.Close()
-
-	out, err := os.Create(dst)
-	if err != nil {
-		return err
+	if _, err := os.Stat("/var/log/x-ui"); err == nil {
+		return "/var/log/x-ui"
 	}
-	defer out.Close()
-
-	_, err = io.Copy(out, in)
-	if err != nil {
-		return err
-	}
-
-	return out.Sync()
-}
-
-func init() {
-	if runtime.GOOS != "windows" {
-		return
-	}
-	if os.Getenv("XUI_DB_FOLDER") != "" {
-		return
-	}
-	oldDBFolder := "/etc/x-ui"
-	oldDBPath := fmt.Sprintf("%s/%s.db", oldDBFolder, GetName())
-	newDBFolder := GetDBFolderPath()
-	newDBPath := fmt.Sprintf("%s/%s.db", newDBFolder, GetName())
-	_, err := os.Stat(newDBPath)
-	if err == nil {
-		return // new exists
-	}
-	_, err = os.Stat(oldDBPath)
-	if os.IsNotExist(err) {
-		return // old does not exist
-	}
-	_ = copyFile(oldDBPath, newDBPath) // ignore error
+	return "/var/log/huzf"
 }

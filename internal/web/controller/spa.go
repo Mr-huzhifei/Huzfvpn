@@ -5,9 +5,9 @@ import (
 	"path"
 	"strings"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/web/entity"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/middleware"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/session"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/entity"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/middleware"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/session"
 
 	"github.com/gin-gonic/gin"
 )

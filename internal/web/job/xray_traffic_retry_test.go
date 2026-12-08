@@ -20,15 +20,15 @@ import (
 	"google.golang.org/grpc"
 	"gorm.io/gorm"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/inboundmove"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	"github.com/mhsanaei/3x-ui/v3/internal/testpg"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/global"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/websocket"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/dbtest"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/inboundmove"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/model"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/testpg"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/global"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/service"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/websocket"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/xray"
 )
 
 type trafficRetryStats struct {

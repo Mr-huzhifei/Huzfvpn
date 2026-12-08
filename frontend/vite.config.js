@@ -8,18 +8,28 @@ const outDir = path.resolve(import.meta.dirname, '../internal/web/dist');
 const BACKEND_TARGET = 'http://localhost:2053';
 
 function resolveDBPath() {
-  const envFolder = process.env.XUI_DB_FOLDER;
+  const envFolder = process.env.HUZF_DB_FOLDER || process.env.XUI_DB_FOLDER;
   if (envFolder) {
     const abs = path.isAbsolute(envFolder)
       ? envFolder
       : path.resolve(import.meta.dirname, '..', envFolder);
-    return path.join(abs, 'x-ui.db');
+    const huzfDB = path.join(abs, 'huzf.db');
+    if (fs.existsSync(huzfDB)) return huzfDB;
+    const legacyDB = path.join(abs, 'x-ui.db');
+    if (fs.existsSync(legacyDB)) return legacyDB;
+    return huzfDB;
   }
-  const repoSubDB = path.resolve(import.meta.dirname, '..', 'x-ui', 'x-ui.db');
-  if (fs.existsSync(repoSubDB)) return repoSubDB;
-  const repoDB = path.resolve(import.meta.dirname, '..', 'x-ui.db');
-  if (fs.existsSync(repoDB)) return repoDB;
-  return '/etc/x-ui/x-ui.db';
+  const repoHuzfDB = path.resolve(import.meta.dirname, '..', 'huzf', 'huzf.db');
+  if (fs.existsSync(repoHuzfDB)) return repoHuzfDB;
+  const repoLegacyDB = path.resolve(import.meta.dirname, '..', 'x-ui', 'x-ui.db');
+  if (fs.existsSync(repoLegacyDB)) return repoLegacyDB;
+  const rootHuzfDB = path.resolve(import.meta.dirname, '..', 'huzf.db');
+  if (fs.existsSync(rootHuzfDB)) return rootHuzfDB;
+  const rootLegacyDB = path.resolve(import.meta.dirname, '..', 'x-ui.db');
+  if (fs.existsSync(rootLegacyDB)) return rootLegacyDB;
+  if (fs.existsSync('/etc/huzf/huzf.db')) return '/etc/huzf/huzf.db';
+  if (fs.existsSync('/etc/x-ui/x-ui.db')) return '/etc/x-ui/x-ui.db';
+  return '/etc/huzf/huzf.db';
 }
 
 const PANEL_API_PREFIXES = ['panel/api/', 'panel/csrf-token'];

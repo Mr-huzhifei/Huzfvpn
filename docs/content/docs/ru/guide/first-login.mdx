@@ -38,11 +38,11 @@ XUI_DB_TYPE=sqlite
 
 ```bash
 x-ui              # menu → 11 (View Current Settings)
-x-ui settings     # or the one-shot form
+huzf settings     # or the one-shot form
 ```
 
 В случае **Docker** прочитайте сгенерированные учётные данные из логов
-контейнера или выполните `docker exec -it <container> x-ui setting -show`.
+контейнера или выполните `docker exec -it <container> huzf setting -show`.
 
 <Callout type="warn">
   Если ваша панель всё ещё использует учётные данные по умолчанию `admin` /
@@ -69,7 +69,7 @@ x-ui settings     # or the one-shot form
 Authenticator, Aegis и т. п.). Включите её в разделе **Panel Settings** — после
 включения страница входа будет запрашивать 6-значный код в дополнение к паролю,
 а её активация заставит всех войти заново. Отключить 2FA можно через пункт меню
-**Reset Username & Password** или командой `x-ui setting -resetTwoFactor`.
+**Reset Username & Password** или командой `huzf setting -resetTwoFactor`.
 
 ## Встроенная защита входа
 

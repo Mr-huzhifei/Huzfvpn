@@ -12,12 +12,13 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
-	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/dbtest"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/model"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/xray"
 )
 
 // fakeXrayCore handles only the command lines the panel uses to run a core. It exits 99
@@ -77,9 +78,60 @@ func xrayReleaseServer(t *testing.T, version string, asset []byte) {
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 
-	releases, download := xrayReleasesURL, xrayDownloadURL
-	xrayReleasesURL, xrayDownloadURL = srv.URL+"/releases", srv.URL+"/download"
-	t.Cleanup(func() { xrayReleasesURL, xrayDownloadURL = releases, download })
+	releases, download, fallback := xrayReleasesURL, xrayDownloadURL, xrayFallbackDownloadURL
+	xrayReleasesURL, xrayDownloadURL, xrayFallbackDownloadURL = srv.URL+"/releases", srv.URL+"/download", srv.URL+"/download"
+	t.Cleanup(func() { xrayReleasesURL, xrayDownloadURL, xrayFallbackDownloadURL = releases, download, fallback })
+}
+
+func TestXrayDownloadURLsPreferHuzfThenUpstream(t *testing.T) {
+	releases, download, fallback := xrayReleasesURL, xrayDownloadURL, xrayFallbackDownloadURL
+	xrayDownloadURL = "https://github.com/Mr-huzhifei/HuzfXray/releases/download"
+	xrayFallbackDownloadURL = "https://github.com/XTLS/Xray-core/releases/download"
+	t.Cleanup(func() { xrayReleasesURL, xrayDownloadURL, xrayFallbackDownloadURL = releases, download, fallback })
+
+	got := xrayDownloadURLs("v26.11.9", "Xray-linux-arm64-v8a.zip")
+	want := []string{
+		"https://github.com/Mr-huzhifei/HuzfXray/releases/download/v26.11.9/Xray-linux-arm64-v8a.zip",
+		"https://github.com/XTLS/Xray-core/releases/download/v26.11.9/Xray-linux-arm64-v8a.zip",
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("xrayDownloadURLs() = %v, want %v", got, want)
+	}
+}
+
+func TestDownloadXrayFallsBackToUpstreamAssetAndDigest(t *testing.T) {
+	asset := xrayReleaseZip(t, "fallback-core")
+	sum := sha256.Sum256(asset)
+	fallback := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasSuffix(r.URL.Path, ".zip.dgst"):
+			fmt.Fprintf(w, "SHA2-256= %s\n", hex.EncodeToString(sum[:]))
+		case strings.HasSuffix(r.URL.Path, ".zip"):
+			_, _ = w.Write(asset)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer fallback.Close()
+	primary := httptest.NewServer(http.NotFoundHandler())
+	defer primary.Close()
+
+	downloader, upstream := xrayDownloadURL, xrayFallbackDownloadURL
+	xrayDownloadURL, xrayFallbackDownloadURL = primary.URL, fallback.URL
+	t.Cleanup(func() { xrayDownloadURL, xrayFallbackDownloadURL = downloader, upstream })
+
+	path, err := (&ServerService{}).downloadXRay("v26.11.9")
+	if err != nil {
+		t.Fatalf("downloadXRay() fallback: %v", err)
+	}
+	defer os.Remove(path)
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, asset) {
+		t.Fatal("downloadXRay() did not return the upstream fallback asset")
+	}
 }
 
 // startFakeCore runs the installed core on the panel's own config, as RestartXray

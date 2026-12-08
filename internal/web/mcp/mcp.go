@@ -17,9 +17,9 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/config"
-	"github.com/mhsanaei/3x-ui/v3/internal/logger"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/session"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/config"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/logger"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/session"
 )
 
 // Path is the MCP endpoint relative to the panel API group.
@@ -49,7 +49,7 @@ func NewHandler(router http.Handler) http.Handler {
 		if err != nil {
 			return nil
 		}
-		s := sdk.NewServer(&sdk.Implementation{Name: "3x-ui", Version: config.GetPanelVersion()},
+		s := sdk.NewServer(&sdk.Implementation{Name: "huzf", Version: config.GetPanelVersion()},
 			&sdk.ServerOptions{SchemaCache: schemaCache})
 		registerTools(s, newDispatcher(router, r), names)
 		return s

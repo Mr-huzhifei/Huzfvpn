@@ -2,6 +2,7 @@ package config
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -50,6 +51,7 @@ func TestGetPortOverride(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("HUZF_PORT", "")
 			if tt.set {
 				t.Setenv("XUI_PORT", tt.value)
 			} else {
@@ -77,5 +79,60 @@ func TestGetPortOverride(t *testing.T) {
 				t.Errorf("error = %v, wantErr %t", err, tt.wantErr)
 			}
 		})
+	}
+}
+
+func TestHUZFEnvironmentOverridesLegacyXUI(t *testing.T) {
+	t.Setenv("XUI_PORT", "2053")
+	t.Setenv("HUZF_PORT", "3150")
+	if got := Getenv("XUI_PORT"); got != "3150" {
+		t.Fatalf("Getenv(XUI_PORT) = %q, want HUZF_PORT value", got)
+	}
+	port, configured, err := GetPortOverride()
+	if err != nil || !configured || port != 3150 {
+		t.Fatalf("GetPortOverride() = (%d, %t, %v), want (3150, true, nil)", port, configured, err)
+	}
+}
+
+func TestLegacyXUIEnvironmentRemainsSupported(t *testing.T) {
+	t.Setenv("XUI_PORT", "2053")
+	t.Setenv("HUZF_PORT", "")
+	if got := Getenv("XUI_PORT"); got != "2053" {
+		t.Fatalf("Getenv(XUI_PORT) = %q, want legacy fallback", got)
+	}
+	port, configured, err := GetPortOverride()
+	if err != nil || !configured || port != 2053 {
+		t.Fatalf("GetPortOverride() = (%d, %t, %v), want (2053, true, nil)", port, configured, err)
+	}
+}
+
+func TestApplyEnvAliasesDoesNotEraseLegacyValueWithEmptyHUZF(t *testing.T) {
+	t.Setenv("XUI_PORT", "2053")
+	t.Setenv("HUZF_PORT", "")
+	ApplyEnvAliases()
+	if got := os.Getenv("XUI_PORT"); got != "2053" {
+		t.Fatalf("XUI_PORT = %q after ApplyEnvAliases(), want legacy value", got)
+	}
+}
+
+func TestGetDBPathPrefersHuzfAndFallsBackToLegacyFilename(t *testing.T) {
+	folder := t.TempDir()
+	t.Setenv("HUZF_DB_FOLDER", folder)
+	t.Setenv("XUI_DB_FOLDER", "")
+
+	legacyPath := filepath.Join(folder, "x-ui.db")
+	if err := os.WriteFile(legacyPath, []byte("legacy"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := GetDBPath(); got != legacyPath {
+		t.Fatalf("GetDBPath() = %q, want existing legacy path %q", got, legacyPath)
+	}
+
+	newPath := filepath.Join(folder, "huzf.db")
+	if err := os.WriteFile(newPath, []byte("new"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := GetDBPath(); got != newPath {
+		t.Fatalf("GetDBPath() = %q, want new path %q", got, newPath)
 	}
 }
