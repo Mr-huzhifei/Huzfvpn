@@ -61,6 +61,9 @@ fi
 unzip "${XRAY_ASSET}"
 rm -f "${XRAY_ASSET}" geoip.dat geosite.dat
 mv xray "${XRAY_BIN}"
+# HuzfXray's Linux assets are packaged on Windows, so the ZIP carries no
+# exec bit — chmod before the image ships, or the panel cannot launch Xray.
+chmod +x "${XRAY_BIN}"
 # mtg-multi (MTProto sidecar) ships prebuilt release binaries for every target
 # we package, so download and unpack the matching one instead of compiling.
 MTG_PKG="mtg-multi-${MTG_MULTI_VER#v}-linux-${PLATFORM}"
