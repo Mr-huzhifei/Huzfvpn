@@ -623,7 +623,7 @@ update_huzf() {
                 rc-service huzf stop > /dev/null 2>&1
                 rc-update del huzf > /dev/null 2>&1
             elif [[ -f /etc/init.d/x-ui ]]; then
-                rc-service huzf stop > /dev/null 2>&1
+                rc-service x-ui stop > /dev/null 2>&1
                 rc-update del x-ui > /dev/null 2>&1
                 rm -f /etc/init.d/x-ui
             else
@@ -683,8 +683,14 @@ update_huzf() {
         _fail "ERROR: Failed to extract the Huzf release archive"
     fi
     rm huzf-linux-$(arch).tar.gz -f > /dev/null 2>&1
-    mv "$extract_dir/huzf" "$xui_folder" || { rm -rf "$extract_dir"; _fail "ERROR: failed to place the extracted panel"; }
-    rmdir "$extract_dir" 2>/dev/null || true
+    # Merge the release contents into the existing install directory. Moving
+    # the extracted directory itself would nest it as $xui_folder/huzf because
+    # the stopped installation directory is intentionally kept for user files.
+    if ! cp -a "$extract_dir/huzf/." "$xui_folder/"; then
+        rm -rf "$extract_dir"
+        _fail "ERROR: failed to place the extracted panel contents"
+    fi
+    rm -rf "$extract_dir"
     cd "$xui_folder" > /dev/null 2>&1
     if [[ $? -ne 0 || ! -s huzf ]]; then
         _fail "ERROR: Extracted Huzf archive is missing the Huzf binary -- the previous installation has already been removed, so the panel will not start until this is fixed; try running the update again"

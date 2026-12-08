@@ -353,7 +353,7 @@ func TestUpdateMigrationFailureKeepsServiceUnitForRetry(t *testing.T) {
 	} {
 		t.Run(distro.name, func(t *testing.T) {
 			dir := t.TempDir()
-			for _, folder := range []string{"x-ui", "systemd", "init.d", "release/huzf", "bin"} {
+			for _, folder := range []string{"x-ui", "x-ui/bin", "systemd", "init.d", "release/huzf", "release/huzf/bin", "bin"} {
 				if err := os.MkdirAll(filepath.Join(dir, folder), 0o700); err != nil {
 					t.Fatal(err)
 				}
@@ -367,8 +367,10 @@ else
 fi
 `
 			for name, value := range map[string]string{
-				distro.unit: "old unit\n", "x-ui/x-ui": binary, "release/huzf/huzf": binary,
-				"release/huzf/huzf.sh": "#!/bin/bash\n", "release/huzf/huzf.service": "new unit\n",
+				distro.unit: "old unit\n", "x-ui/x-ui": binary, "x-ui/bin/custom.dat": "keep custom data\n",
+				"release/huzf/huzf": binary, "release/huzf/huzf.sh": "#!/bin/bash\n",
+				"release/huzf/huzf.service": "new unit\n", "release/huzf/bin/xray-linux-amd64": "new xray\n",
+				"release/huzf/bin/geoip.dat": "new geodata\n",
 			} {
 				if err := os.WriteFile(filepath.Join(dir, name), []byte(value), 0o700); err != nil {
 					t.Fatal(err)
@@ -428,6 +430,18 @@ fake_curl() {
 			}
 			if unit := readScriptState(t, dir, distro.unit); unit != "new unit\n" {
 				t.Fatalf("retry did not install the replacement unit: %q", unit)
+			}
+			if got := readScriptState(t, dir, "x-ui/huzf"); got != binary {
+				t.Fatalf("retry did not place the Huzf binary at the install root")
+			}
+			if _, err := os.Stat(filepath.Join(dir, "x-ui", "huzf", "huzf")); !os.IsNotExist(err) {
+				t.Fatalf("release was nested inside the install directory: %v", err)
+			}
+			if got := readScriptState(t, dir, "x-ui/bin/custom.dat"); got != "keep custom data\n" {
+				t.Fatalf("update did not preserve an unrelated custom bin file: %q", got)
+			}
+			if got := readScriptState(t, dir, "x-ui/bin/geoip.dat"); got != "new geodata\n" {
+				t.Fatalf("release bin contents were not merged into the install directory: %q", got)
 			}
 			if got := readScriptState(t, dir, "events"); got != strings.Repeat(distro.stopped+"migrate\n", 2)+distro.started {
 				t.Fatalf("retry service actions: %q", got)
