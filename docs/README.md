@@ -1,42 +1,36 @@
 <p align="center">
-  <a href="https://docs.sanaei.dev">
-    <img src="public/huzf-login-logo.png" alt="huzf" width="180" />
-  </a>
+  <img src="public/huzf-login-logo.png" alt="Huzf" width="180" />
 </p>
 
-<h1 align="center">huzf Documentation</h1>
+<h1 align="center">Huzf 文档站</h1>
 
 <p align="center">
-  Huzf documentation for a locally rebranded build based on
-  <a href="https://github.com/MHSanaei/3x-ui"><b>upstream 3x-ui</b></a> —
-  an advanced web panel for managing Xray-core servers.
+  Huzf 的安装、配置与运维指南，以及可在浏览器中使用的配置工具。
 </p>
 
 <p align="center">
-  <a href="https://docs.sanaei.dev"><img src="https://img.shields.io/badge/docs-docs.sanaei.dev-22d3ee?style=flat-square" alt="Live site" /></a>
-  <a href="https://github.com/MHSanaei/3x-ui/actions/workflows/docs-ci.yml"><img src="https://github.com/MHSanaei/3x-ui/actions/workflows/docs-ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/tree/main/docs/content/docs"><img src="https://img.shields.io/badge/文档-GitHub-181717?style=flat-square&logo=github" alt="文档源码" /></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/docs-ci.yml"><img src="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/docs-ci.yml/badge.svg" alt="文档 CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License: GPL-3.0" /></a>
   <img src="https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js" alt="Next.js 16" />
   <img src="https://img.shields.io/badge/Fumadocs-16-0ea5e9?style=flat-square" alt="Fumadocs 16" />
 </p>
 
 <p align="center">
-  <a href="https://docs.sanaei.dev"><b>Read the docs →</b></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/tree/main/docs/content/docs/zh"><b>浏览中文文档源码 →</b></a>
 </p>
 
 ---
 
 ## Overview
 
-This directory (`docs/` in the [3x-ui](https://github.com/MHSanaei/3x-ui) monorepo) contains
-the source for [docs.sanaei.dev](https://docs.sanaei.dev) — a static-first documentation and
-marketing site built with [Fumadocs](https://fumadocs.dev) on Next.js. It has **no backend,
-no database, and no auth**: every page is prerendered and every tool runs entirely in the
-browser.
+This directory contains the source for the Huzf documentation site — a static-first
+documentation and product site built with [Fumadocs](https://fumadocs.dev) on Next.js.
+Pages are prerendered, and interactive configuration tools run entirely in the browser.
 
 ## What's inside
 
-The documentation walks you through the Huzf-branded panel, based on upstream 3x-ui, from first install to day-to-day operation:
+The documentation covers Huzf from initial installation through day-to-day operation:
 
 - **Getting Started** — installation, first login, and updating or uninstalling the panel.
 - **Configuration** — the panel, inbounds, REALITY, transports, clients, subscriptions, and share links.

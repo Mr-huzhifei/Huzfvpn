@@ -1,52 +1,53 @@
 ---
 title: Huzf 文档
-description: Huzf 官方文档 —— 用于管理 Xray-core 服务器、代理、客户端与订阅的高级 Web 面板。
+description: Huzf 自托管面板的安装、配置与运维指南，涵盖协议、客户端、订阅、多节点和 API。
 icon: House
 ---
 
-**Huzf** 是上游 [3x-ui](https://github.com/MHSanaei/3x-ui) 的本地品牌化版本，
-一个用于部署和管理
-[Xray-core](https://github.com/XTLS/Xray-core) 服务器的开源 Web 面板。它为入站、协议、客户端、流量统计、订阅
-等提供了现代化的控制台 —— 无需在命令行手动编辑 Xray JSON。
+**Huzf** 是一个面向自托管环境的 Web 管理面板，用于配置和运维代理服务、客户端与多台服务器。它把日常操作集中在浏览器中，减少手动维护配置文件的工作。
 
-本站点是官方文档，同时提供一套**交互式、在浏览器内运行的工具**（配置生成器），它们完全运行在你的设备上 —— 任何数据都不会离开页面。
+本站包含安装与运维指南、API 参考，以及可在浏览器中使用的配置工具。配置生成器在本地页面运行，输入内容不会提交到 Huzf 服务器。
 
-## 从这里开始
+## 开始使用
 
 <Cards>
   <Card
-    title="什么是 Huzf？"
+    title="认识 Huzf"
     href="/docs/guide"
-    description="全景概览：Xray-core、面板，以及它适合谁使用。"
+    description="了解面板、服务进程与客户端之间如何协作。"
   />
   <Card
     title="安装"
     href="/docs/guide/installation"
-    description="通过脚本、Docker 或手动方式安装。"
+    description="使用安装脚本、Docker 或手动方式部署。"
   />
   <Card
-    title="首次登录"
+    title="首次登录与安全"
     href="/docs/guide/first-login"
-    description="访问面板，并在进行其他操作之前对其进行加固。"
+    description="找到登录凭据，并在开放服务前完成基础加固。"
   />
   <Card
-    title="REALITY"
+    title="配置 REALITY"
     href="/docs/config/reality"
-    description="搭配 XTLS-Vision 配置 VLESS + REALITY。"
+    description="从 VLESS + REALITY 入站开始配置。"
   />
 </Cards>
 
-## 亮点
+## 能做什么
 
-- **覆盖所有主流协议** —— VLESS、VMess、Trojan、Shadowsocks、WireGuard、
-  AmneziaWG、TUIC v5、Hysteria2、SOCKS、HTTP 以及 Dokodemo-door。
-- **REALITY 与 XTLS-Vision** —— 现代化、抗审查的传输方式。
-- **细粒度的客户端管理** —— 流量配额、到期日期、IP 限制、分享
-  链接以及 QR 码。
-- **订阅** —— 支持 VLESS、Clash/Mihomo 以及 JSON 格式。
-- **运维能力** —— 多节点管理、Telegram 和 Discord 机器人、备份以及 REST API。
+- **配置代理服务**：管理 VLESS、VMess、Trojan、Shadowsocks、WireGuard、AmneziaWG、TUIC、Hysteria2、MTProto 等协议。
+- **管理客户端**：设置流量额度、到期时间、IP 与设备限制，并生成分享链接、二维码和订阅。
+- **运维多台服务器**：集中管理节点、出站、路由和流量统计。
+- **自动化集成**：使用 REST API、Telegram / Discord 机器人和备份功能。
+- **按需部署**：使用 SQLite 或 PostgreSQL，并可通过 Docker 运行。
+
+## 推荐阅读顺序
+
+1. 阅读[认识 Huzf](/docs/guide)，了解面板与代理服务的关系。
+2. 按[安装指南](/docs/guide/installation)部署。
+3. 按[首次登录指南](/docs/guide/first-login)确认凭据并加固访问。
+4. 创建入站、添加客户端，再按需配置[订阅](/docs/config/subscription)或[多节点](/docs/operations/multi-node)。
 
 <Callout type="info">
-  初次接触 Xray？请先阅读 [什么是 Huzf？](/docs/guide) —— 它解释了面板、Xray-core 与
-  你的客户端应用如何协同工作。
+  配置工具在浏览器中本地生成内容。分享链接和订阅地址通常包含敏感凭据；请勿公开粘贴到 issue、截图或第三方网站。
 </Callout>

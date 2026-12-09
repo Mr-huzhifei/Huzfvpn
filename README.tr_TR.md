@@ -11,7 +11,7 @@
   <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases/latest"><img src="https://img.shields.io/github/downloads/mr-huzhifei/huzfvpn/total.svg" alt="Downloads"></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true" alt="License"></a>
   <a href="https://pkg.go.dev/github.com/Mr-huzhifei/Huzfvpn/v3"><img src="https://pkg.go.dev/badge/github.com/Mr-huzhifei/Huzfvpn/v3.svg" alt="Go Reference"></a>
-  <a href="https://docs.sanaei.dev"><img src="https://img.shields.io/badge/docs-docs.sanaei.dev-22d3ee" alt="Upstream documentation"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/wiki"><img src="https://img.shields.io/badge/docs-Huzf%20Wiki-22d3ee" alt="Huzf Wiki"></a>
 </p>
 
 **huzf**, [Xray-core](https://github.com/XTLS/Xray-core) sunucularını yönetmek için açık kaynaklı 3X-UI web panelinin yerel markalı sürümüdür. Tek bir VPS'den çok düğümlü dağıtımlara kadar çeşitli proxy ve VPN protokollerini kurmak, yapılandırmak ve izlemek için çok dilli bir arayüz sağlar.
@@ -90,7 +90,7 @@ Kurulum sırasında rastgele bir kullanıcı adı, şifre ve erişim yolu oluşt
 
 Her yayın dosyası, yanında bir `.sha256` sağlama toplamıyla birlikte yayımlanır. Hem `install.sh` hem de güncelleyici, arşivi bu toplama karşı doğrular ve uyuşmazlık halinde işlemi durdurur.
 
-Tam dokümantasyon — kurulum, yapılandırma, işletim ve eksiksiz API referansı — için **[upstream docs.sanaei.dev](https://docs.sanaei.dev)** adresini ziyaret edin.
+Kurulum, yapılandırma ve işletim kılavuzları ile API başvurusu için [Huzf Wiki'ye](https://github.com/Mr-huzhifei/Huzfvpn/wiki) bakın.
 
 ### Etkileşimsiz kurulum
 
@@ -170,7 +170,7 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mr-huzhifei/huzf
 | `HUZF_NODE_TOKEN_KEY_FILE` | Etkin anahtar kimliğini ve base64 kodlu 32 baytlık anahtarlarını içeren JSON anahtarlığı (mod `0600`) | `/etc/huzf/node_token_key.json` |
 | `HUZF_NODE_TOKEN_KEY` | Tek bir base64 kodlu 32 baytlık anahtar; yalnızca anahtar dosyası yüklenemediğinde kullanılır | — |
 
-Tam liste [ortam değişkenleri referansında](https://docs.sanaei.dev/docs/reference/env-vars) yer alır.
+Tam liste için [Huzf ortam değişkenleri başvurusuna](https://github.com/Mr-huzhifei/Huzfvpn/wiki) bakın.
 
 ## Desteklenen Diller
 

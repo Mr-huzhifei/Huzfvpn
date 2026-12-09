@@ -1,95 +1,97 @@
 ---
 title: Installation
-description: Install 3x-ui via the official script (stable, pinned, or dev-latest), unattended/cloud-init, or Docker — and choose SQLite or PostgreSQL.
+description: Install Huzf with the official script, Docker, or a manual setup; choose a release and configure SQLite or PostgreSQL.
 icon: Download
 ---
 
-3x-ui runs on a wide range of Linux distributions — Ubuntu, Debian, Armbian,
-Fedora, CentOS, RHEL, AlmaLinux, Rocky Linux, Oracle Linux, Amazon Linux,
-Virtuozzo, Arch, Manjaro, openSUSE (Tumbleweed/Leap), Alpine — and Windows,
-across `amd64`, `386`, `arm64`, `armv7`, `armv6`, `armv5`, and `s390x`.
+Huzf runs on many Linux distributions — including Ubuntu, Debian, Fedora, CentOS,
+RHEL, Arch, Alpine, and others — as well as Windows. Supported architectures
+include `amd64`, `386`, `arm64`, `armv7`, `armv6`, `armv5`, and `s390x`.
 
 <Callout type="warn">
-  Run the script installer as **root** (or with `sudo`). It installs a service,
-  sets up the `x-ui` management command, and enables the panel on boot.
+  Run the Linux script installer as **root** (or with `sudo`). It installs the
+  service, configures the `huzf` management command, and enables the panel at boot.
 </Callout>
 
 <Tabs items={['Script', 'Docker', 'Manual']}>
 
 <Tab value="Script">
 
-The official script is the recommended path. During installation it generates a
-**random** username, password, and access (web base) path, sets up the service,
-and installs the `x-ui` management command.
+The official script is the recommended installation method. It generates
+**random** login credentials, a panel port, and a web base path, configures the
+service, and installs the `huzf` management command. Save the values printed at
+the end of installation.
 
 ```bash title="latest stable"
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
-Install a **specific version** by appending its tag:
+Install a **specific release** by appending its tag:
 
-```bash title="pinned version"
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh) v3.4.0
+```bash title="pinned release"
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) v2.0.0
 ```
 
-Install the rolling **dev** build (the latest per-commit pre-release from `main`
-— not a stable release) by passing `dev-latest`:
+To install the rolling **dev** build (a per-commit pre-release from `main`, not a
+stable release), pass `dev-latest`:
 
 ```bash title="rolling dev build"
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh) dev-latest
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) dev-latest
 ```
 
-When it finishes, note the printed login details and run `x-ui` to open the
-[management menu](/docs/guide/update-uninstall#the-x-ui-management-menu), then
-continue to [First login](/docs/guide/first-login).
+After installation, run `huzf` to open the
+[management menu](/docs/guide/update-uninstall#management-menu), then continue
+to [First login](/docs/guide/first-login).
 
 </Tab>
 
 <Tab value="Docker">
 
-The default Compose setup uses SQLite. Clone the repo (or copy its
-`docker-compose.yml` and `Dockerfile`) and start it:
+The repository's Compose configuration uses SQLite by default. From the Huzf
+repository, start the service with:
 
 ```bash
 docker compose up -d
 ```
 
-To run with the bundled **PostgreSQL** service, uncomment the two `XUI_DB_*`
-lines in `docker-compose.yml` and start with the profile:
+To use the bundled **PostgreSQL** service, uncomment the two `HUZF_DB_*` lines in
+`docker-compose.yml` and start the profile:
 
 ```bash
 docker compose --profile postgres up -d
 ```
 
-Prefer the prebuilt image? It's published to the GitHub Container Registry. The
-image bundles Fail2ban (for [IP limits](/docs/operations/security)), which bans
-with `iptables` and therefore needs `NET_ADMIN` (and `NET_RAW` for IPv6) —
-otherwise bans are logged but never applied:
+The prebuilt image is published to the GitHub Container Registry. This example
+publishes the panel port and keeps database and certificate data across container
+replacements. Fail2ban is enabled here and requires `NET_ADMIN` (and `NET_RAW` for
+IPv6) to apply IP bans; without these capabilities, bans are logged but not
+applied.
 
 ```bash title="docker run"
 docker run -d \
+  --name huzf \
+  --restart unless-stopped \
   --cap-add=NET_ADMIN \
   --cap-add=NET_RAW \
-  -e XUI_ENABLE_FAIL2BAN=true \
-  -v $PWD/db/:/etc/x-ui/ \
-  -v $PWD/cert/:/root/cert/ \
-  --network=host \
-  --restart=unless-stopped \
-  --name 3x-ui \
-  ghcr.io/mhsanaei/3x-ui:latest
+  -v "$PWD/db:/etc/huzf" \
+  -v "$PWD/cert:/root/cert" \
+  -v "$PWD/acme:/root/.acme.sh" \
+  -p 2053:2053 \
+  ghcr.io/mr-huzhifei/huzfvpn:latest
 ```
 
-The `db/` volume holds the SQLite database (`/etc/huzf/huzf.db`) and `cert/`
-holds TLS certificates, so your data survives upgrades.
+This example publishes the panel port. If you enable proxy inbounds, publish
+each required TCP or UDP port as well. If you change `HUZF_PORT`, publish the same
+container port (for example, `-p 8080:8080`).
 
 </Tab>
 
 <Tab value="Manual">
 
-For advanced users, download a release archive for your architecture from the
-[releases page](https://github.com/MHSanaei/3x-ui/releases), extract it, and run
-the binary as a systemd service. The install script automates exactly these
-steps, so it's preferred unless you have a specific reason to install by hand.
+For advanced setups, download the archive for your operating system and
+architecture from the [Huzf releases page](https://github.com/Mr-huzhifei/Huzfvpn/releases),
+extract it, and run the binary as a service. The install script automates the
+usual setup steps, so use it unless you need a manual deployment.
 
 </Tab>
 
@@ -97,35 +99,35 @@ steps, so it's preferred unless you have a specific reason to install by hand.
 
 ## Build your install command
 
-Tailor the command to your setup:
+The builder creates commands in your browser. For Docker, leave **Version** blank
+to use the latest image, or enter a published release tag such as `2.0.0` or
+`v2.0.0` to pin an image. The `dev-latest` option is for script installs.
 
 <InstallCommandBuilder />
 
 ## Choose a database
 
-You pick the storage backend at install time:
+Choose the storage backend during installation:
 
-- **SQLite** (default) — a single file at `/etc/huzf/huzf.db`. Zero setup.
-- **PostgreSQL** — for high client counts or multi-node setups. The installer
-  can install it locally or use a DSN you provide.
+- **SQLite** (default) — a single file at `/etc/huzf/huzf.db`; no database server is needed.
+- **PostgreSQL** — available for larger setups. The installer can set it up
+  locally or connect to a DSN you provide.
 
-See [Database](/docs/reference/database) for details and SQLite→PostgreSQL
-migration.
+See [Database](/docs/reference/database) for details and SQLite-to-PostgreSQL
+migration instructions.
 
 ## Unattended / cloud-init
 
-The installer also runs **non-interactively** for automation. Set
-`XUI_NONINTERACTIVE=1` (or run with no TTY) and it installs end-to-end with zero
-prompts, generating random credentials and writing them to
-`/etc/x-ui/install-result.env`:
+The installer runs non-interactively for automation when it has no TTY. Set
+`XUI_NONINTERACTIVE=1` to select this mode explicitly; generated credentials are
+written to the root-only file `/etc/huzf/install-result.env`.
 
 ```bash
-XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh)
+XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
-The repo's [`deploy/`](https://github.com/MHSanaei/3x-ui/tree/main/deploy)
-directory has ready-made **cloud-init** user-data for unattended installs on any
-cloud (Hetzner, AWS, DigitalOcean, Vultr, GCP, Azure, Oracle).
+The repository's [`deploy/`](https://github.com/Mr-huzhifei/Huzfvpn/tree/main/deploy)
+directory contains cloud-init examples for unattended deployment.
 
 ## Next steps
 
@@ -133,16 +135,16 @@ cloud (Hetzner, AWS, DigitalOcean, Vultr, GCP, Azure, Oracle).
   <Card
     title="First login"
     href="/docs/guide/first-login"
-    description="Reach the panel and secure it."
+    description="Verify the panel URL and secure your access."
   />
   <Card
     title="Update & uninstall"
     href="/docs/guide/update-uninstall"
-    description="The x-ui menu, updates, and removal."
+    description="Manage the Huzf service, updates, and removal."
   />
   <Card
     title="REALITY"
     href="/docs/config/reality"
-    description="Configure your first stealthy inbound."
+    description="Configure your first REALITY inbound."
   />
 </Cards>

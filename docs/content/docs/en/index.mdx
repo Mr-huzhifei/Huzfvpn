@@ -1,54 +1,53 @@
 ---
-title: 3x-ui Documentation
-description: Official documentation for 3x-ui — an advanced web panel for managing Xray-core servers, proxies, clients, and subscriptions.
+title: Huzf Documentation
+description: Installation, configuration, and operations for the Huzf self-hosted panel, including protocols, clients, subscriptions, multi-node management, and API.
 icon: House
 ---
 
-**3x-ui** is an open-source web panel for deploying and managing
-[Xray-core](https://github.com/XTLS/Xray-core) servers. It gives you a modern
-dashboard for inbounds, protocols, clients, traffic accounting, subscriptions,
-and more — without hand-editing Xray JSON on the command line.
+**Huzf** is a self-hosted web panel for configuring and operating proxy services, clients, and multiple servers. It brings common management tasks into one browser-based interface and reduces the need to maintain service configuration by hand.
 
-This site is the official documentation and a set of **interactive, in-browser
-tools** (config generators) that run entirely on your device — no data ever
-leaves the page.
+This site includes setup and operations guides, an API reference, and interactive configuration tools. Config generators run locally in your browser; their inputs are not sent to Huzf servers.
 
-## Start here
+## Get started
 
 <Cards>
   <Card
-    title="What is 3x-ui?"
+    title="Meet Huzf"
     href="/docs/guide"
-    description="The big picture: Xray-core, the panel, and who it's for."
+    description="See how the panel, service processes, and client apps fit together."
   />
   <Card
     title="Installation"
     href="/docs/guide/installation"
-    description="Install via script, Docker, or manually."
+    description="Deploy with the install script, Docker, or a manual setup."
   />
   <Card
-    title="First login"
+    title="First login & security"
     href="/docs/guide/first-login"
-    description="Reach the panel and harden it before anything else."
+    description="Find your credentials and secure access before exposing services."
   />
   <Card
-    title="REALITY"
+    title="Configure REALITY"
     href="/docs/config/reality"
-    description="Set up VLESS + REALITY with XTLS-Vision."
+    description="Start with a VLESS + REALITY inbound."
   />
 </Cards>
 
-## Highlights
+## What you can do
 
-- **Every major protocol** — VLESS, VMess, Trojan, Shadowsocks, WireGuard,
-  AmneziaWG, TUIC v5, Hysteria2, SOCKS, HTTP, and Dokodemo-door.
-- **REALITY & XTLS-Vision** — modern, censorship-resistant transports.
-- **Per-client controls** — traffic quotas, expiry dates, IP limits, share
-  links, and QR codes.
-- **Subscriptions** — VLESS, Clash/Mihomo, and JSON formats.
-- **Operations** — multi-node management, Telegram and Discord bots, backups, and a REST API.
+- **Configure proxy services** — manage protocols including VLESS, VMess, Trojan, Shadowsocks, WireGuard, AmneziaWG, TUIC, Hysteria2, and MTProto.
+- **Manage clients** — set traffic quotas, expiry, IP and device limits, and generate share links, QR codes, and subscriptions.
+- **Operate multiple servers** — manage nodes, outbounds, routing, and traffic statistics centrally.
+- **Automate operations** — use the REST API, Telegram / Discord bots, and backups.
+- **Choose your deployment** — use SQLite or PostgreSQL, and deploy with Docker if preferred.
+
+## Suggested reading order
+
+1. Read [Meet Huzf](/docs/guide) to understand how the panel and services work together.
+2. Follow the [installation guide](/docs/guide/installation).
+3. Use [First login](/docs/guide/first-login) to verify your credentials and secure the panel.
+4. Create an inbound and client, then configure [subscriptions](/docs/config/subscription) or [multi-node management](/docs/operations/multi-node) as needed.
 
 <Callout type="info">
-  New to Xray? Read [What is 3x-ui?](/docs/guide) first — it explains how the panel, Xray-core, and
-  your client apps fit together.
+  Configuration tools generate output in your browser. Share links and subscription URLs often contain credentials; do not post them in issues, screenshots, or third-party sites.
 </Callout>
