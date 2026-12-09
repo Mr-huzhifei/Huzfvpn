@@ -14,7 +14,7 @@
   <a href="https://docs.sanaei.dev"><img src="https://img.shields.io/badge/docs-docs.sanaei.dev-22d3ee" alt="Upstream documentation"></a>
 </p>
 
-**huzf** 是用于管理 [Xray-core](https://github.com/XTLS/Xray-core) 服务器。它提供简洁、多语言的界面，用于部署、配置和监控各种代理与 VPN 协议——从单台 VPS 到多节点部署。
+**huzf** 是基于上游 [3x-ui](https://github.com/MHSanaei/3x-ui) 的本地品牌化版本，用于管理 [Xray-core](https://github.com/XTLS/Xray-core) 服务器。它提供简洁、多语言的 Web 面板，帮助你部署、配置和监控各种代理与 VPN 协议——从单台 VPS 到多节点部署。
 
 此构建保留上游 3X-UI 的核心架构、协议和兼容接口，仅应用 huzf 品牌。
 
