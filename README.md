@@ -11,7 +11,7 @@
   <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases/latest"><img src="https://img.shields.io/github/downloads/mr-huzhifei/huzfvpn/total.svg" alt="Downloads"></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true" alt="License"></a>
   <a href="https://pkg.go.dev/github.com/Mr-huzhifei/Huzfvpn/v3"><img src="https://pkg.go.dev/badge/github.com/Mr-huzhifei/Huzfvpn/v3.svg" alt="Go Reference"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/tree/main/docs/content/docs"><img src="https://img.shields.io/badge/docs-Huzf-22d3ee" alt="Huzf documentation source"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/wiki"><img src="https://img.shields.io/badge/docs-Huzf%20Wiki-22d3ee" alt="Huzf Wiki"></a>
 </p>
 
 **huzf** is a locally rebranded build of the open-source 3X-UI web control panel for managing [Xray-core](https://github.com/XTLS/Xray-core) servers. It provides a clean, multi-language interface for deploying, configuring, and monitoring a wide range of proxy and VPN protocols — from a single VPS to multi-node deployments.
@@ -90,7 +90,7 @@ During installation a random username, password, and access path are generated. 
 
 Every release asset is published with a `.sha256` sum next to it. Both `install.sh` and the updater verify the archive against that sum and abort on a mismatch.
 
-For the full documentation — installation, configuration, operations, and API reference — start with the [Huzf documentation source](docs/content/docs/en/index.mdx).
+For the full documentation — installation, configuration, operations, and API reference — start with the [Huzf Wiki](https://github.com/Mr-huzhifei/Huzfvpn/wiki).
 
 ### Unattended install
 
@@ -172,7 +172,7 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mr-huzhifei/huzf
 | `HUZF_NODE_TOKEN_KEY_FILE` | JSON keyring (mode `0600`) holding the active key id and its base64 32-byte keys | `/etc/huzf/node_token_key.json` |
 | `HUZF_NODE_TOKEN_KEY` | A single base64 32-byte key, used only when the key file cannot be loaded | — |
 
-See the [environment variables reference](docs/content/docs/en/reference/env-vars.mdx) for the complete list.
+See the [environment variables reference](https://github.com/Mr-huzhifei/Huzfvpn/wiki) for the complete list.
 
 ## Supported Languages
 

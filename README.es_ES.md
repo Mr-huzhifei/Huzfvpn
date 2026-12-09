@@ -11,7 +11,7 @@
   <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases/latest"><img src="https://img.shields.io/github/downloads/mr-huzhifei/huzfvpn/total.svg" alt="Downloads"></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true" alt="License"></a>
   <a href="https://pkg.go.dev/github.com/Mr-huzhifei/Huzfvpn/v3"><img src="https://pkg.go.dev/badge/github.com/Mr-huzhifei/Huzfvpn/v3.svg" alt="Go Reference"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/tree/main/docs/content/docs"><img src="https://img.shields.io/badge/docs-Huzf-22d3ee" alt="Documentación de Huzf"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/wiki"><img src="https://img.shields.io/badge/docs-Huzf%20Wiki-22d3ee" alt="Wiki de Huzf"></a>
 </p>
 
 **huzf** es una versión con marca local del panel web de código abierto 3X-UI para gestionar servidores [Xray-core](https://github.com/XTLS/Xray-core). Ofrece una interfaz limpia y multilingüe para desplegar, configurar y monitorear una amplia gama de protocolos de proxy y VPN — desde un único VPS hasta despliegues multinodo.
@@ -90,7 +90,7 @@ Durante la instalación se generan un nombre de usuario, una contraseña y una r
 
 Cada recurso de la publicación se publica con una suma `.sha256` junto a él. Tanto `install.sh` como el actualizador verifican el archivo contra esa suma y abortan si no coincide.
 
-Consulta la [documentación de Huzf](docs/content/docs/en/index.mdx) para ver las guías de instalación, configuración y operaciones, además de la referencia completa de la API.
+Consulta la [Wiki de Huzf](https://github.com/Mr-huzhifei/Huzfvpn/wiki) para ver las guías de instalación, configuración y operaciones, además de la referencia completa de la API.
 
 ### Instalación desatendida
 
@@ -170,7 +170,7 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mr-huzhifei/huzf
 | `HUZF_NODE_TOKEN_KEY_FILE` | Llavero JSON (modo `0600`) con el id de la clave activa y sus claves de 32 bytes en base64 | `/etc/huzf/node_token_key.json` |
 | `HUZF_NODE_TOKEN_KEY` | Una única clave de 32 bytes en base64, usada solo si no se puede cargar el archivo de claves | — |
 
-Consulta la [referencia de variables de entorno](docs/content/docs/en/reference/env-vars.mdx) para ver la lista completa.
+Consulta la [referencia de variables de entorno](https://github.com/Mr-huzhifei/Huzfvpn/wiki) para ver la lista completa.
 
 ## Idiomas Compatibles
 

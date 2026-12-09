@@ -11,7 +11,7 @@
   <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases/latest"><img src="https://img.shields.io/github/downloads/mr-huzhifei/huzfvpn/total.svg" alt="Downloads"></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true" alt="License"></a>
   <a href="https://pkg.go.dev/github.com/Mr-huzhifei/Huzfvpn/v3"><img src="https://pkg.go.dev/badge/github.com/Mr-huzhifei/Huzfvpn/v3.svg" alt="Go Reference"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/tree/main/docs/content/docs"><img src="https://img.shields.io/badge/docs-Huzf-22d3ee" alt="Документация Huzf"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/wiki"><img src="https://img.shields.io/badge/docs-Huzf%20Wiki-22d3ee" alt="Вики Huzf"></a>
 </p>
 
 **huzf** — локально переименованная сборка веб-панели 3X-UI с открытым исходным кодом для управления серверами [Xray-core](https://github.com/XTLS/Xray-core). Она предоставляет аккуратный многоязычный интерфейс для развёртывания, настройки и мониторинга широкого спектра протоколов прокси и VPN — от одного VPS до развёртываний с несколькими узлами.
@@ -90,7 +90,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 Каждый файл релиза публикуется вместе с контрольной суммой `.sha256`. И `install.sh`, и программа обновления сверяют архив с этой суммой и прерывают работу при несовпадении.
 
-Руководства по установке, настройке и эксплуатации, а также полный справочник API доступны в [документации Huzf](docs/content/docs/ru/index.mdx).
+Руководства по установке, настройке и эксплуатации, а также полный справочник API доступны в [вики Huzf](https://github.com/Mr-huzhifei/Huzfvpn/wiki).
 
 ### Автоматическая установка
 
@@ -170,7 +170,7 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mr-huzhifei/huzf
 | `HUZF_NODE_TOKEN_KEY_FILE` | JSON-связка ключей (режим `0600`) с идентификатором активного ключа и 32-байтными ключами в base64 | `/etc/huzf/node_token_key.json` |
 | `HUZF_NODE_TOKEN_KEY` | Один 32-байтный ключ в base64; используется, только если файл ключей не удалось загрузить | — |
 
-Полный список см. в [справочнике переменных окружения Huzf](docs/content/docs/ru/reference/env-vars.mdx).
+Полный список см. в [справочнике переменных окружения Huzf](https://github.com/Mr-huzhifei/Huzfvpn/wiki).
 
 ## Поддерживаемые языки
 

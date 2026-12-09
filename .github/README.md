@@ -17,7 +17,7 @@
 
 <p align="center">
   <a href="../README.zh_CN.md">项目介绍</a> ·
-  <a href="../docs/content/docs/zh/index.mdx">使用文档</a> ·
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/wiki">使用文档</a> ·
   <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases">版本下载</a> ·
   <a href="../SECURITY.md">安全说明</a>
 </p>
@@ -60,7 +60,7 @@ docker run -d \
   ghcr.io/mr-huzhifei/huzfvpn:latest
 ```
 
-此示例映射面板端口。若启用了网络入站服务，还需按配置映射对应的 TCP 或 UDP 端口。其他安装、配置与运维细节请查看[使用文档](../docs/content/docs/zh/index.mdx)。
+此示例映射面板端口。若启用了网络入站服务，还需按配置映射对应的 TCP 或 UDP 端口。其他安装、配置与运维细节请查看 [Huzf Wiki](https://github.com/Mr-huzhifei/Huzfvpn/wiki)。
 
 ## 项目链接
 

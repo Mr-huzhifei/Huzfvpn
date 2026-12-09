@@ -11,7 +11,7 @@
   <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases/latest"><img src="https://img.shields.io/github/downloads/mr-huzhifei/huzfvpn/total.svg" alt="Downloads"></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true" alt="License"></a>
   <a href="https://pkg.go.dev/github.com/Mr-huzhifei/Huzfvpn/v3"><img src="https://pkg.go.dev/badge/github.com/Mr-huzhifei/Huzfvpn/v3.svg" alt="Go Reference"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/tree/main/docs/content/docs"><img src="https://img.shields.io/badge/docs-Huzf-22d3ee" alt="مستندات Huzf"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/wiki"><img src="https://img.shields.io/badge/docs-Huzf%20Wiki-22d3ee" alt="ویکی Huzf"></a>
 </p>
 
 **huzf** نسخه‌ای با برند محلی از پنل وب متن‌باز 3X-UI برای مدیریت سرورهای [Xray-core](https://github.com/XTLS/Xray-core) است. این پنل رابطی تمیز و چندزبانه برای استقرار، پیکربندی و نظارت بر طیف گسترده‌ای از پروتکل‌های پراکسی و VPN ارائه می‌دهد — از یک VPS تکی تا استقرارهای چندنودی.
@@ -90,7 +90,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 هر فایل انتشار به‌همراه یک جمع کنترلی `.sha256` در کنارش منتشر می‌شود. هم `install.sh` و هم به‌روزرسان، آرشیو را در برابر آن جمع کنترلی بررسی می‌کنند و در صورت عدم تطابق متوقف می‌شوند.
 
-برای راهنمای نصب، پیکربندی و نگهداری، همراه با مرجع کامل API، به [مستندات Huzf](docs/content/docs/fa/index.mdx) مراجعه کنید.
+برای راهنمای نصب، پیکربندی و نگهداری، همراه با مرجع کامل API، به [ویکی Huzf](https://github.com/Mr-huzhifei/Huzfvpn/wiki) مراجعه کنید.
 
 ### نصب بدون نظارت
 
@@ -170,7 +170,7 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mr-huzhifei/huzf
 | `HUZF_NODE_TOKEN_KEY_FILE` | حلقه‌کلید JSON (با دسترسی `0600`) شامل شناسه‌ی کلید فعال و کلیدهای ۳۲ بایتی base64 | `/etc/huzf/node_token_key.json` |
 | `HUZF_NODE_TOKEN_KEY` | یک کلید ۳۲ بایتی base64 که تنها در صورت بارگذاری‌نشدن فایل کلید استفاده می‌شود | — |
 
-فهرست کامل را در [مرجع متغیرهای محیطی Huzf](docs/content/docs/fa/reference/env-vars.mdx) ببینید.
+فهرست کامل را در [مرجع متغیرهای محیطی Huzf](https://github.com/Mr-huzhifei/Huzfvpn/wiki) ببینید.
 
 ## زبان‌های پشتیبانی‌شده
 

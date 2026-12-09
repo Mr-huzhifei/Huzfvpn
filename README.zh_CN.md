@@ -11,7 +11,7 @@
   <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases/latest"><img src="https://img.shields.io/github/downloads/mr-huzhifei/huzfvpn/total.svg" alt="Downloads"></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true" alt="License"></a>
   <a href="https://pkg.go.dev/github.com/Mr-huzhifei/Huzfvpn/v3"><img src="https://pkg.go.dev/badge/github.com/Mr-huzhifei/Huzfvpn/v3.svg" alt="Go Reference"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/tree/main/docs/content/docs/zh"><img src="https://img.shields.io/badge/docs-Huzf-22d3ee" alt="Huzf 中文文档源码"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/wiki"><img src="https://img.shields.io/badge/docs-Huzf%20Wiki-22d3ee" alt="Huzf Wiki 文档"></a>
 </p>
 
 **huzf** 是基于上游 [3x-ui](https://github.com/MHSanaei/3x-ui) 的本地品牌化版本，用于管理 [Xray-core](https://github.com/XTLS/Xray-core) 服务器。它提供简洁、多语言的 Web 面板，帮助你部署、配置和监控各种代理与 VPN 协议——从单台 VPS 到多节点部署。
@@ -94,7 +94,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 每个发布资源都会在其旁边附带一个 `.sha256` 校验和。`install.sh` 和更新程序都会据此校验压缩包，不匹配时中止。
 
-完整文档（安装、配置、运维和 API 参考）请从本仓库的[中文文档首页](docs/content/docs/zh/index.mdx)开始。
+完整文档（安装、配置、运维和 API 参考）请从[Huzf Wiki](https://github.com/Mr-huzhifei/Huzfvpn/wiki)开始。
 
 ### 无人值守安装
 
@@ -176,7 +176,7 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mr-huzhifei/huzf
 | `HUZF_NODE_TOKEN_KEY_FILE` | JSON 密钥环（权限 `0600`），包含活动密钥 ID 及其 base64 编码的 32 字节密钥 | `/etc/huzf/node_token_key.json` |
 | `HUZF_NODE_TOKEN_KEY` | 单个 base64 编码的 32 字节密钥，在未设置 `HUZF_NODE_TOKEN_KEY_FILE` 时使用 | — |
 
-完整列表请参阅本仓库的[环境变量参考](docs/content/docs/zh/reference/env-vars.mdx)。
+完整列表请参阅本仓库的[环境变量参考](https://github.com/Mr-huzhifei/Huzfvpn/wiki)。
 
 ## 从上游 3x-ui / x-ui 迁移
 
