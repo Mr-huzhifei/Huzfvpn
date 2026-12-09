@@ -42,12 +42,11 @@ jobs:
           NEXT_PUBLIC_BASE_PATH: /Huzfvpn
           NEXT_PUBLIC_SITE_URL: https://mr-huzhifei.github.io
         run: pnpm build
-      - name: Mirror default locale (en) to the site root
-        # English is the hidden default locale in Fumadocs. Mirror its files to the
-        # export root so basePath URLs like /Huzfvpn/docs/... resolve on Pages.
-        # The original /en/ and localized directories remain available.
+      - name: Publish Chinese at the project root
+        # Mirror the default locale under /Huzfvpn/ while retaining its explicit /zh/ route.
         run: |
-          cp -a out/en/. out/
+          cp -a out/zh/. out/
+          mkdir -p out/en out/fa out/ru
           rm -f out/CNAME
       - uses: actions/upload-pages-artifact@v5
         with:

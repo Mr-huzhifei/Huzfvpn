@@ -1,22 +1,21 @@
 import type { MetadataRoute } from 'next';
 import { source } from '@/lib/source';
 import { i18n } from '@/lib/i18n';
+import { localePath } from '@/lib/locale-path';
 import { siteUrl } from '@/lib/shared';
 import { withBasePath } from '@/lib/base-path';
 
 // Required for `output: 'export'`.
 export const dynamic = 'force-static';
 
-// Locale home pages + the canonical (English) docs pages. Other locales
-// currently fall back to English content, so we don't list them separately
-// to avoid duplicate-content entries until real translations exist.
+// List each localized home and the canonical pages for the English docs section.
 export default function sitemap(): MetadataRoute.Sitemap {
   const entries: MetadataRoute.Sitemap = [];
 
   for (const lang of i18n.languages) {
-    const prefix = lang === 'en' ? '' : `/${lang}`;
+    const localeHome = localePath(lang, i18n.defaultLanguage, '/');
     entries.push({
-      url: `${siteUrl}${withBasePath(prefix || '/')}`,
+      url: `${siteUrl}${withBasePath(localeHome)}`,
       changeFrequency: 'weekly',
       priority: 1,
     });

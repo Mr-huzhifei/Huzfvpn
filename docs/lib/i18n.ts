@@ -1,13 +1,13 @@
 import { defineI18n } from 'fumadocs-core/i18n';
 
 // Directory-based i18n: content lives in `content/docs/{locale}/...`.
-// `fallbackLanguage` defaults to `defaultLanguage` ('en'), so untranslated
-// pages transparently serve English instead of 404ing.
+// `fallbackLanguage` defaults to `defaultLanguage` ('zh'), so untranslated
+// pages transparently serve Chinese instead of 404ing.
 export const i18n = defineI18n({
-  defaultLanguage: 'en',
+  defaultLanguage: 'zh',
   languages: ['en', 'fa', 'ru', 'zh'],
   parser: 'dir',
-  // English keeps canonical `/docs/...`; other locales are prefixed `/fa/...`.
+  // Chinese is the project site's root; other languages keep explicit prefixes.
   hideLocale: 'default-locale',
 });
 

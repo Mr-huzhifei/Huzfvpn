@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Languages } from 'lucide-react';
 import { i18n, locales } from '@/lib/i18n';
+import { localePath } from '@/lib/locale-path';
 import { cn } from '@/lib/cn';
 
 // Home-navbar language switcher.
@@ -28,7 +29,7 @@ export function HomeLanguageSwitcher({ current }: { current: string }) {
         {locales.map(({ locale, name }) => (
           <Link
             key={locale}
-            href={locale === i18n.defaultLanguage ? '/' : `/${locale}`}
+            href={localePath(locale, i18n.defaultLanguage, '/')}
             className={cn(
               'rounded-md px-2 py-1.5 text-start text-sm transition-colors',
               locale === current

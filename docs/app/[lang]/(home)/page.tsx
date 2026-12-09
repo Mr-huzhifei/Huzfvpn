@@ -5,6 +5,7 @@ import { Logo } from '@/components/logo';
 import { Features } from '@/components/home/features';
 import { InstallCommand } from '@/components/home/install-command';
 import { i18n } from '@/lib/i18n';
+import { localePath } from '@/lib/locale-path';
 import { appName, productRepoUrl } from '@/lib/shared';
 import { getSiteMessages, type SiteMessages } from '@/lib/site-i18n';
 
@@ -17,8 +18,8 @@ const INSTALL_COMMAND =
 
 export default async function HomePage({ params }: PageProps<'/[lang]'>) {
   const { lang } = await params;
-  const prefix = lang === 'en' ? '' : `/${lang}`;
   const m = getSiteMessages(lang);
+  const docsHome = localePath(lang, i18n.defaultLanguage, '/docs');
 
   return (
     <main className="flex flex-1 flex-col">
@@ -39,7 +40,7 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
 
           <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row">
             <Link
-              href={`${prefix}/docs`}
+              href={docsHome}
               className="inline-flex items-center gap-2 rounded-xl bg-fd-primary px-5 py-3 font-medium text-fd-primary-foreground transition-opacity hover:opacity-90"
             >
               {m.getStarted}
@@ -67,12 +68,12 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
 
       <Features heading={m.featuresHeading} subtitle={m.featuresSubtitle} items={m.features} />
 
-      <Footer prefix={prefix} m={m} />
+      <Footer docsHome={docsHome} m={m} />
     </main>
   );
 }
 
-function Footer({ prefix, m }: { prefix: string; m: SiteMessages }) {
+function Footer({ docsHome, m }: { docsHome: string; m: SiteMessages }) {
   return (
     <footer className="border-t">
       <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-fd-muted-foreground sm:flex-row">
@@ -90,7 +91,7 @@ function Footer({ prefix, m }: { prefix: string; m: SiteMessages }) {
           </span>
         </div>
         <nav className="flex items-center gap-4">
-          <Link href={`${prefix}/docs`} className="hover:text-fd-foreground">
+          <Link href={docsHome} className="hover:text-fd-foreground">
             {m.docs}
           </Link>
           <a
