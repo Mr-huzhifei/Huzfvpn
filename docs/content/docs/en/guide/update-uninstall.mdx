@@ -1,99 +1,78 @@
 ---
 title: Update & Uninstall
-description: Manage 3x-ui with the x-ui menu and CLI — update (stable, dev, or legacy), change settings, and uninstall cleanly.
+description: Update Huzf, inspect service status, change panel settings, and remove the service safely.
 icon: RefreshCw
 ---
 
-After a script install, the `x-ui` command is your control center. Run it with
-no arguments for the interactive menu, or pass a subcommand for a one-shot action.
+After installation, use the `huzf` command to manage the service. Run it without
+arguments to open the interactive menu, or use a supported subcommand for a
+one-shot action.
 
 ```bash
-x-ui
+huzf
 ```
 
-## The `x-ui` management menu
+## Management menu
 
-The menu (items `0`–`28`) shows the panel/Xray status at the top, then:
+Menu items and wording can vary slightly by release. Common actions include:
 
-| #     | Item                                   | What it does                                              |
-| ----- | -------------------------------------- | --------------------------------------------------------- |
-| 1     | Install                                | (Re)install from the remote script                        |
-| 2     | Update                                 | Update to the latest **stable** release                   |
-| 3     | Update to Dev Channel (latest commit)  | Update to the rolling `dev-latest` build                  |
-| 4     | Update Menu                            | Update just the `x-ui` menu script                        |
-| 5     | Legacy Version                         | Install a specific older version (prompts for a tag)      |
-| 6     | Uninstall                              | Remove 3x-ui (see below)                                  |
-| 7     | Reset Username & Password              | Set new credentials; optionally disable 2FA               |
-| 8     | Reset Web Base Path                    | Randomize the web base path                               |
-| 9     | Reset Settings                         | Reset panel settings (your account is preserved)          |
-| 10    | Change Port                            | Change the panel port                                     |
-| 11    | View Current Settings                  | Show username, port, web base path, cert paths            |
-| 12–14 | Start / Stop / Restart                 | Control the panel service                                 |
-| 15    | Restart Xray                           | Reload only Xray-core                                     |
-| 16    | Check Status                           | Service status                                            |
-| 17    | Logs Management                        | View debug logs / clear logs                              |
-| 18–19 | Enable / Disable Autostart             | Toggle start-on-boot                                      |
-| 20    | SSL Certificate Management             | Let's Encrypt (domain or IP), custom paths, renew/revoke  |
-| 21    | Cloudflare SSL Certificate             | DNS-01 wildcard cert via Cloudflare                       |
-| 22    | IP Limit Management                    | Fail2ban-based per-client IP limits                       |
-| 23    | Firewall Management                    | `ufw` install and port rules                              |
-| 24    | SSH Port Forwarding Management         | Bind the panel to localhost and tunnel over SSH           |
-| 25    | PostgreSQL Management                  | Install/migrate/manage PostgreSQL                         |
-| 26    | Enable BBR                             | Toggle the BBR congestion-control sysctl                  |
-| 27    | Update Geo Files                       | Update geoip/geosite data (Loyalsoldier, IR, RU)          |
-| 28    | Speedtest by Ookla                     | Run an Ookla speed test                                   |
-| 0     | Exit                                   | —                                                         |
+| Action | What it does |
+| --- | --- |
+| Install / Update | Install or update the selected stable or development release. |
+| Reset Username & Password | Set new panel credentials. |
+| Reset Web Base Path | Generate a new panel URL path. |
+| Change Port | Change the panel port. |
+| View Current Settings | Show the panel URL and current settings. |
+| Start / Stop / Restart | Control the panel service. |
+| Restart Xray | Restart the Xray service. |
+| SSL Certificate Management | Issue, renew, or manage panel certificates. |
+| IP Limit Management | Manage Fail2ban-based client IP limits. |
+| PostgreSQL Management | Configure or migrate the database. |
+| Uninstall | Remove Huzf (see below). |
 
-Some of these have their own pages: [SSL certificates](/docs/config/ssl-certificates)
-(items 20–21), [Security](/docs/operations/security) (IP limits, firewall),
-[Reverse proxy](/docs/operations/reverse-proxy) and [Panel settings](/docs/config/panel)
-(TLS), and [Database](/docs/reference/database) (PostgreSQL).
+See [SSL certificates](/docs/config/ssl-certificates), [Security](/docs/operations/security),
+[Panel settings](/docs/config/panel), and [Database](/docs/reference/database) for details.
 
-## CLI subcommands
+## Common commands
 
-For scripts and quick actions, `x-ui` also takes a subcommand directly:
+Use the management menu for commands supported by your installed release. Common
+commands include:
 
-| Command                    | Action                                              |
-| -------------------------- | --------------------------------------------------- |
-| `x-ui start` / `stop` / `restart` | Control the service                          |
-| `x-ui restart-xray`        | Reload only Xray-core                               |
-| `x-ui status`              | Show status                                         |
-| `huzf settings`            | Show current settings                               |
-| `x-ui enable` / `disable`  | Toggle autostart on boot                            |
-| `huzf log`                 | Tail the debug log                                  |
-| `x-ui banlog`              | Show Fail2ban ban log                               |
-| `x-ui update`              | Update to the latest stable release                 |
-| `x-ui update-dev`          | Update to the rolling `dev-latest` build            |
-| `x-ui legacy`              | Install a specific older version (prompts)          |
-| `x-ui update-all-geofiles` | Update all geo files, restart if changed            |
-| `huzf migrate-db --dsn …`  | Migrate SQLite → PostgreSQL (see [Database](/docs/reference/database)) |
-| `x-ui install` / `uninstall` | Install / uninstall                               |
+| Command | Action |
+| --- | --- |
+| `huzf start` / `stop` / `restart` | Control the panel service. |
+| `huzf status` | Show service status. |
+| `huzf settings` | Show current settings. |
+| `huzf log` | View the panel log. |
+| `huzf update` | Update to the latest stable release. |
+| `huzf update-dev` | Update to the development channel. |
+| `huzf migrate-db --dsn …` | Migrate SQLite to PostgreSQL. |
+| `huzf uninstall` | Remove the service. |
+
+The documented commands depend on the exact subcommands exposed by your installed
+version. Check `huzf` or `huzf.sh` usage if an action is unavailable.
 
 ## Updating
 
-- **Stable:** menu option **2** or `x-ui update`. Re-running the install script
-  also updates in place.
-- **Dev channel:** menu option **3** or `x-ui update-dev` — the rolling
-  `dev-latest` per-commit build (not a stable release).
-- **A specific older version:** menu option **5** (Legacy Version).
+Use the management menu or rerun the Huzf installation script to update a
+script-based installation. Review the [release notes](https://github.com/Mr-huzhifei/Huzfvpn/releases)
+and create a [backup](/docs/operations/backup-restore) before a major upgrade.
 
-Updating preserves your database and settings. Take a
-[backup](/docs/operations/backup-restore) before a major-version jump.
+Docker users should pull the new image and recreate the container instead of
+using panel update commands:
 
-<Callout type="info">
-  Docker users update differently — pull the new image and recreate the
-  container (`docker compose pull && docker compose up -d`) rather than using the
-  `x-ui` update commands.
-</Callout>
+```bash
+docker compose pull
+docker compose up -d
+```
 
 ## Uninstalling
 
-Menu option **6** or `x-ui uninstall`. It stops and disables the service, removes
-the service unit, and deletes `/etc/x-ui/` and the install folder. If the panel
-used a locally-installed PostgreSQL, it offers to purge that too (a separate,
-irreversible confirmation).
+Use the management menu's **Uninstall** action or run `huzf uninstall`. The
+uninstaller stops and removes the service and its installation files. It may
+also offer to remove a locally managed PostgreSQL service.
 
 <Callout type="warn">
-  Uninstalling removes the database (`/etc/huzf/huzf.db`) and your configuration.
-  [Back up](/docs/operations/backup-restore) first if you might need it.
+  Uninstalling can remove the database (`/etc/huzf/huzf.db`) and configuration.
+  Back up the database and certificates first if you may need them later.
 </Callout>

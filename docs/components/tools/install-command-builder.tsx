@@ -44,7 +44,11 @@ export function InstallCommandBuilder() {
           value={version}
           onChange={setVersion}
           placeholder="latest"
-          hint="blank = latest stable · a tag like v3.4.0 · or dev-latest for the rolling dev build"
+          hint={
+            method === 'docker'
+              ? 'blank = latest image · use a stable release tag such as v2.0.0'
+              : 'blank = latest stable · use a tag such as v2.0.0 or dev-latest'
+          }
         />
         {method === 'docker' ? (
           <>
@@ -64,13 +68,15 @@ export function InstallCommandBuilder() {
         ) : null}
       </div>
 
-      <div className="mt-3">
-        <CheckboxField
-          label="Enable Fail2ban"
-          checked={enableFail2ban}
-          onChange={setEnableFail2ban}
-        />
-      </div>
+      {method === 'docker' ? (
+        <div className="mt-3">
+          <CheckboxField
+            label="Enable Fail2ban"
+            checked={enableFail2ban}
+            onChange={setEnableFail2ban}
+          />
+        </div>
+      ) : null}
 
       <div className="mt-4 grid grid-cols-1 gap-4">
         {method === 'script' ? (

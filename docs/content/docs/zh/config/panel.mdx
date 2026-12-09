@@ -10,7 +10,7 @@ icon: SlidersHorizontal
 
 | 设置                | 默认值                  | 含义                                                                    |
 | ------------------- | ----------------------- | ----------------------------------------------------------------------- |
-| `webPort`           | `2053`                  | 面板端口（1–65535）。`XUI_PORT` 环境变量会在运行时覆盖它。              |
+| `webPort`           | `2053`                  | 面板端口（1–65535）。`HUZF_PORT` 环境变量会在运行时覆盖它；`XUI_PORT` 作为旧名称仍兼容。 |
 | `webListen`         | _（所有网络接口）_      | 将面板绑定到指定的 IP。                                                  |
 | `webBasePath`       | `/`                     | 面板对外提供服务所使用的 URL 路径（始终规范化为 `/…/`）。               |
 | `webCertFile` / `webKeyFile` | _（无）_       | TLS 证书 + 密钥。两者都设置后，面板将以 **HTTPS** 提供服务。           |
@@ -20,7 +20,7 @@ icon: SlidersHorizontal
 
 更改端口或基础路径后，面板 URL 将变为
 `http(s)://<server>:<port><web-base-path>`。你可以在首次启动时通过
-[`XUI_INIT_WEB_BASE_PATH`](/docs/reference/env-vars) 预设基础路径。
+[`HUZF_INIT_WEB_BASE_PATH`](/docs/reference/env-vars)（旧名称 `XUI_INIT_WEB_BASE_PATH` 仍兼容）预设基础路径。
 
 ### TLS
 

@@ -20,7 +20,7 @@ icon: ShieldCheck
 
 为每个客户端设置一个 **IP 限制**（参见[客户端](/docs/config/clients)），以限制同时使用的源
 IP 数量。由 **Fail2ban** 执行限制，Huzf 会在你同意后安装并配置它。首次通过脚本安装时，
-选择 **Yes** 以启用限制。对于无人值守和 Docker 安装，请设置 `XUI_ENABLE_FAIL2BAN=true`。
+选择 **Yes** 以启用限制。对于无人值守和 Docker 安装，请设置 `HUZF_ENABLE_FAIL2BAN=true`（旧变量 `XUI_ENABLE_FAIL2BAN` 仍兼容）。
 脚本会在更新和重新安装时保留你的选择。源 IP 跟踪独立运行。
 
 可从 `huzf` 菜单（**22 — IP Limit Management**）进行管理：安装/配置、修改封锁时长
