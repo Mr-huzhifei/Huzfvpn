@@ -20,4 +20,4 @@ export const gitConfig = {
 
 export const productRepoUrl = `https://github.com/${productRepo.user}/${productRepo.repo}`;
 
-export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://docs.sanaei.dev';
+export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://mr-huzhifei.github.io';
