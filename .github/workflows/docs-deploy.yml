@@ -1,17 +1,11 @@
 name: Docs Deploy (GitHub Pages)
 
-# Static-export deploy of docs/ to GitHub Pages. Pages must be enabled in repo
-# settings (Source: GitHub Actions) and the docs.sanaei.dev custom domain
-# attached to this repository. The site URL defaults to the production domain in
-# docs/lib/shared.ts, so NEXT_PUBLIC_SITE_URL is optional.
+# Static-export deploy of the Huzf documentation to its GitHub Pages project site.
 on:
   push:
     branches: [main]
     paths:
       - 'docs/**'
-      - 'frontend/src/components/**'
-      - 'frontend/.storybook/**'
-      - 'frontend/package-lock.json'
       - '.github/workflows/docs-deploy.yml'
   workflow_dispatch:
 
@@ -45,23 +39,16 @@ jobs:
       - name: Build (static export)
         env:
           DEPLOY_TARGET: static
-          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          NEXT_PUBLIC_BASE_PATH: /Huzfvpn
+          NEXT_PUBLIC_SITE_URL: https://mr-huzhifei.github.io
         run: pnpm build
       - name: Mirror default locale (en) to the site root
-        # hideLocale makes most English links unprefixed (/, /docs/...), but the
-        # language switcher still targets /en/... . The export emits pages only
-        # under /en/, and there is no i18n middleware on a static host — so copy
-        # the English build to the root (data files included) while KEEPING /en/
-        # in place. That way both /docs/... and /en/docs/... resolve. Other
-        # locales stay under /fa, /ru, /zh.
-        run: cp -a out/en/. out/
-      - name: Build the component Storybook (frontend/)
-        working-directory: frontend
+        # English is the hidden default locale in Fumadocs. Mirror its files to the
+        # export root so basePath URLs like /Huzfvpn/docs/... resolve on Pages.
+        # The original /en/ and localized directories remain available.
         run: |
-          npm ci
-          npm run build-storybook
-      - name: Bundle Storybook at /storybook
-        run: cp -a ../frontend/storybook-static out/storybook
+          cp -a out/en/. out/
+          rm -f out/CNAME
       - uses: actions/upload-pages-artifact@v5
         with:
           path: docs/out

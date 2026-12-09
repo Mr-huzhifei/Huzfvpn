@@ -14,11 +14,18 @@ import { SubscriptionBuilder } from '@/components/tools/subscription-builder';
 import { TelegramSetupHelper } from '@/components/tools/telegram-setup-helper';
 import { ApiRequestBuilder } from '@/components/tools/api-request-builder';
 import { OpenAPIPage } from '@/components/openapi-page';
+import { withBasePath } from '@/lib/base-path';
 import type { MDXComponents } from 'mdx/types';
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
+    img: ({ src, ...props }) => (
+      <defaultMdxComponents.img
+        src={typeof src === 'string' ? withBasePath(src) : src}
+        {...props}
+      />
+    ),
     Tab,
     Tabs,
     Step,

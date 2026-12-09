@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Inter, Vazirmatn } from 'next/font/google';
 import './global.css';
+import { withBasePath } from '@/lib/base-path';
 import { appName, appTagline, siteUrl } from '@/lib/shared';
 import { i18n, localeDirection } from '@/lib/i18n';
 
@@ -27,8 +28,8 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
   },
   icons: {
-    icon: '/favicon.png',
-    apple: '/icon.png',
+    icon: withBasePath('/favicon.png'),
+    apple: withBasePath('/icon.png'),
   },
 };
 

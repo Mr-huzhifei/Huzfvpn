@@ -6,10 +6,12 @@ const withMDX = createMDX();
 // Pages). Search already uses a static index, and OG images are prerendered, so
 // the export is self-contained. Default (unset) builds for Vercel/Node hosting.
 const isStaticExport = process.env.DEPLOY_TARGET === 'static';
+const basePath = isStaticExport ? process.env.NEXT_PUBLIC_BASE_PATH || '' : '';
 
 /** @type {import('next').NextConfig} */
 const config = {
   reactStrictMode: true,
+  ...(basePath ? { basePath } : {}),
   // On the static host (GitHub Pages) emit directory-style routes
   // (`en/index.html` rather than `en.html`) so URLs with a trailing slash —
   // including the root `/` → `/en/` redirect — resolve instead of 404ing.
