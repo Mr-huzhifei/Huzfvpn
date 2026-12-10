@@ -717,7 +717,7 @@ jobs:
         run: |
           shellcheck --severity=style DockerInit.sh DockerEntrypoint.sh deploy/test/smoke-noninteractive.sh deploy/test/installer-panel-port.sh
           shellcheck --severity=error install.sh update.sh x-ui.sh
-          shellcheck --severity=style -e SC1091 scripts/lib/ip-ssl.sh scripts/sync-ip-ssl-helpers.sh scripts/test/ip-ssl-*.sh
+          shellcheck --severity=style -e SC1091 scripts/lib/ip-ssl.sh scripts/sync-ip-ssl-helpers.sh scripts/test/ip-ssl-*.sh scripts/bt-reverse-proxy-huzf.sh scripts/test/bt-reverse-proxy-huzf-test.sh
       - name: IP certificate regressions (no ACME orders)
         run: |
           bash -n install.sh
@@ -727,6 +727,8 @@ jobs:
           bash scripts/test/ip-ssl-entrypoint-test.sh
           IP_SSL_LINUX_TEST=1 bash scripts/test/ip-ssl-listener-test.sh
           bash scripts/test/ip-ssl-certificate-test.sh
+          bash -n scripts/bt-reverse-proxy-huzf.sh
+          bash scripts/test/bt-reverse-proxy-huzf-test.sh
       - name: IP certificate lifecycle with upstream acme.sh (offline orders)
         run: |
           curl -fsSLo "$RUNNER_TEMP/acme-3.1.5.sh" https://raw.githubusercontent.com/acmesh-official/acme.sh/d5fc938d80e266dba3239f54cf4665432f17c00b/acme.sh

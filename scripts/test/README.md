@@ -12,6 +12,8 @@ bash scripts/test/ip-ssl-test.sh
 bash scripts/test/ip-ssl-entrypoint-test.sh
 IP_SSL_LINUX_TEST=1 bash scripts/test/ip-ssl-listener-test.sh
 bash scripts/test/ip-ssl-certificate-test.sh
+bash -n scripts/bt-reverse-proxy-huzf.sh
+bash scripts/test/bt-reverse-proxy-huzf-test.sh
 ```
 
 Linux integration needs `socat`, `curl`, `flock`, `openssl` (1.1.1+), and standard coreutils.
