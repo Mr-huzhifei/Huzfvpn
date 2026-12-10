@@ -12,7 +12,7 @@ on:
       - "install.sh"
       - "deploy/test/installer-panel-port.sh"
       - ".github/workflows/ci.yml"
-      - "x-ui.sh"
+      - "huzf.sh"
       - "scripts/lib/ip-ssl.sh"
       - "scripts/sync-ip-ssl-helpers.sh"
       - "scripts/test/**"
@@ -29,7 +29,7 @@ on:
       - "install.sh"
       - "deploy/test/installer-panel-port.sh"
       - ".github/workflows/ci.yml"
-      - "x-ui.sh"
+      - "huzf.sh"
       - "scripts/lib/ip-ssl.sh"
       - "scripts/sync-ip-ssl-helpers.sh"
       - "scripts/test/**"
@@ -716,12 +716,12 @@ jobs:
       - name: shellcheck
         run: |
           shellcheck --severity=style DockerInit.sh DockerEntrypoint.sh deploy/test/smoke-noninteractive.sh deploy/test/installer-panel-port.sh
-          shellcheck --severity=error install.sh update.sh x-ui.sh
+          shellcheck --severity=error install.sh update.sh huzf.sh
           shellcheck --severity=style -e SC1091 scripts/lib/ip-ssl.sh scripts/sync-ip-ssl-helpers.sh scripts/test/ip-ssl-*.sh
       - name: IP certificate regressions (no ACME orders)
         run: |
           bash -n install.sh
-          bash -n x-ui.sh
+          bash -n huzf.sh
           bash scripts/sync-ip-ssl-helpers.sh --check
           bash scripts/test/ip-ssl-test.sh
           bash scripts/test/ip-ssl-entrypoint-test.sh

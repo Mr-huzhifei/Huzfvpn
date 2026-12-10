@@ -529,6 +529,7 @@ require_repo_files() {
 }
 
 update_huzf() {
+    local legacy_service_unit="" legacy_rc_unit=""
     cd "$(dirname "$xui_folder")/"
 
     load_xui_env
@@ -619,14 +620,15 @@ update_huzf() {
         # Keep the stopped, disabled unit in place so an update can be retried
         # if migration fails before the replacement unit is installed.
         if [[ $release == "alpine" ]]; then
+            if [[ -f /etc/init.d/x-ui ]]; then
+                legacy_rc_unit=/etc/init.d/x-ui
+                rc-service x-ui stop > /dev/null 2>&1
+                rc-update del x-ui > /dev/null 2>&1
+            fi
             if [[ -f /etc/init.d/huzf ]]; then
                 rc-service huzf stop > /dev/null 2>&1
                 rc-update del huzf > /dev/null 2>&1
-            elif [[ -f /etc/init.d/x-ui ]]; then
-                rc-service x-ui stop > /dev/null 2>&1
-                rc-update del x-ui > /dev/null 2>&1
-                rm -f /etc/init.d/x-ui
-            else
+            elif [[ -z "$legacy_rc_unit" ]]; then
                 rm huzf-linux-$(arch).tar.gz -f > /dev/null 2>&1
                 _fail "ERROR: Huzf service unit not installed."
             fi
@@ -634,10 +636,15 @@ update_huzf() {
             if [[ -f "${xui_service}/huzf.service" ]]; then
                 systemctl stop huzf > /dev/null 2>&1
                 systemctl disable huzf > /dev/null 2>&1
+                if [[ -f "${xui_service}/x-ui.service" ]]; then
+                    systemctl stop x-ui > /dev/null 2>&1
+                    systemctl disable x-ui > /dev/null 2>&1
+                    legacy_service_unit="${xui_service}/x-ui.service"
+                fi
             elif [[ -f "${xui_service}/x-ui.service" ]]; then
                 systemctl stop x-ui > /dev/null 2>&1
                 systemctl disable x-ui > /dev/null 2>&1
-                rm -f "${xui_service}/x-ui.service"
+                legacy_service_unit="${xui_service}/x-ui.service"
             else
                 rm huzf-linux-$(arch).tar.gz -f > /dev/null 2>&1
                 _fail "ERROR: Huzf systemd unit not installed."
@@ -756,7 +763,9 @@ update_huzf() {
         chmod +x /etc/init.d/huzf > /dev/null 2>&1
         chown root:root /etc/init.d/huzf > /dev/null 2>&1
         rc-update add huzf > /dev/null 2>&1
-        rc-service huzf start > /dev/null 2>&1
+        if ! rc-service huzf start > /dev/null 2>&1; then
+            _fail "ERROR: Huzf startup failed; the disabled legacy init script was preserved for retry"
+        fi
     else
         if [ -f "huzf.service" ]; then
             echo -e "${green}Installing systemd unit...${plain}"
@@ -818,7 +827,17 @@ update_huzf() {
         chmod 644 ${xui_service}/huzf.service > /dev/null 2>&1
         systemctl daemon-reload > /dev/null 2>&1
         systemctl enable huzf > /dev/null 2>&1
-        systemctl start huzf > /dev/null 2>&1
+        if ! systemctl start huzf > /dev/null 2>&1; then
+            _fail "ERROR: Huzf startup failed; the disabled legacy service unit was preserved for retry"
+        fi
+    fi
+
+    if [[ -n "$legacy_service_unit" ]]; then
+        rm -f -- "$legacy_service_unit" || _fail "ERROR: Huzf updated, but could not remove the disabled legacy service unit"
+        systemctl daemon-reload > /dev/null 2>&1
+    fi
+    if [[ -n "$legacy_rc_unit" ]]; then
+        rm -f -- "$legacy_rc_unit" || _fail "ERROR: Huzf updated, but could not remove the disabled legacy init script"
     fi
 
     config_after_update

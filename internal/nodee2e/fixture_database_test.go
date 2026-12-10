@@ -10,6 +10,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/config"
 	"gorm.io/driver/postgres"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -49,13 +51,17 @@ func newFixturePostgres(t *testing.T, baseDSN string) string {
 }
 
 // Read and seed the fixture without running current migrations on an old panel's database.
+func (p *panel) sqlitePath() string {
+	return filepath.Join(p.dir, "db", config.GetName()+".db")
+}
+
 func (p *panel) openDB(readOnly bool) (*gorm.DB, func()) {
 	p.t.Helper()
 	mode := "rw"
 	if readOnly {
 		mode = "ro"
 	}
-	dialector := sqlite.Open("file:" + filepath.ToSlash(filepath.Join(p.dir, "db", "x-ui.db")) + "?mode=" + mode + "&_busy_timeout=1500")
+	dialector := sqlite.Open("file:" + filepath.ToSlash(p.sqlitePath()) + "?mode=" + mode + "&_busy_timeout=1500")
 	if p.pgDSN != "" {
 		dsn := p.pgDSN
 		if readOnly {

@@ -9,14 +9,14 @@
   --lab-primary: #3d5ee0;
   --lab-primary-hover: #3251cc;
   --lab-primary-dim: rgba(61, 94, 224, 0.12);
-  --lab-display: 'Bahnschrift', 'DIN Alternate', 'Segoe UI Variable Display', system-ui,
-    -apple-system, sans-serif;
+  --lab-display:
+    'Bahnschrift', 'DIN Alternate', 'Segoe UI Variable Display', system-ui, -apple-system,
+    sans-serif;
 
   --page-bg: #f2f4f8;
   --page-card-bg: rgba(255, 255, 255, 0.94);
   --page-card-shadow:
-    0 24px 64px rgba(16, 24, 40, 0.12),
-    0 0 0 1px rgba(61, 95, 224, 0.05),
+    0 24px 64px rgba(16, 24, 40, 0.12), 0 0 0 1px rgba(61, 95, 224, 0.05),
     0 0 80px rgba(61, 95, 224, 0.04);
   --page-input-bg: #ffffff;
   --page-border: #e2e7ee;
@@ -48,7 +48,6 @@ body {
   overflow-y: auto !important;
 }
 
-
 .login-app.is-dark {
   --lab-bg: #0e1524;
   --lab-card-bg: #151f31;
@@ -64,8 +63,7 @@ body {
   --page-bg: #0a1222;
   --page-card-bg: rgba(21, 31, 49, 0.9);
   --page-card-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.45),
-    0 0 0 1px rgba(99, 130, 255, 0.08),
+    0 24px 64px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(99, 130, 255, 0.08),
     0 0 80px rgba(61, 95, 224, 0.1);
   --page-input-bg: #111929;
   --page-border: #2c3950;
