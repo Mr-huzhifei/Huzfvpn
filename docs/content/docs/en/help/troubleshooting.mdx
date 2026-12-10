@@ -1,0 +1,54 @@
+---
+title: Troubleshooting
+description: Diagnose common Huzf problems, including startup failures, proxy errors, certificate issues, and clients that cannot connect.
+icon: Wrench
+---
+
+Start with the checks below. For more detail, set `HUZF_LOG_LEVEL=debug` and
+review the Huzf and Xray logs.
+
+## The panel will not start
+
+- Check the service status and logs with the `huzf` management command.
+- Confirm that the panel port is not already in use.
+- Verify that the database directory is writable (default: `/etc/huzf/huzf.db`).
+
+## Panel restart takes too long
+
+The restart action first acknowledges that the request was accepted. The service
+logs success after the panel and subscription listeners have restarted. A normal
+panel restart keeps the running Xray process.
+
+If startup or shutdown exceeds its time budget, the panel exits with an error so
+its supervisor can restart it. This recovery may interrupt Xray sessions. On a
+systemd installation, inspect `journalctl -u huzf` for the failing phase and
+elapsed time.
+
+## 502 / panel unreachable behind a proxy
+
+- Confirm the panel is listening on the configured port (for example, `2053`).
+- Ensure your [reverse proxy](/docs/operations/reverse-proxy) forwards WebSocket
+  upgrade headers and targets the right port and web base path.
+- Check that the firewall allows connections from the proxy to the panel.
+
+## Certificate problems
+
+- Point the domain's DNS at the server before requesting a certificate.
+- Make ports 80/443 reachable for HTTP/TLS validation, or use DNS validation.
+- REALITY does not require a certificate. Check the `dest` and SNI values instead;
+  see [REALITY pitfalls](/docs/config/reality).
+
+## A client cannot connect
+
+- Decode the link with the [share-link inspector](/docs/config/share-links) and
+  check its parameters.
+- Confirm the transport and security settings match on both ends.
+- Check the client's traffic quota, expiry, IP limit, and device limit.
+- Confirm the inbound port is open in the host and cloud firewalls.
+
+<Callout type="info">
+  Still stuck? Search or open a report in
+  [Huzf GitHub Issues](https://github.com/Mr-huzhifei/Huzfvpn/issues). Include
+  the version, environment, redacted logs, and reproduction steps. Never post
+  passwords, tokens, private keys, or complete subscription URLs.
+</Callout>

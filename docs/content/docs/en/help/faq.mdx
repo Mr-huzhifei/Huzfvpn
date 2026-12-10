@@ -1,0 +1,41 @@
+---
+title: FAQ
+description: Common questions about Huzf, including licensing, supported systems, databases, clients, updates, and support.
+icon: CircleQuestionMark
+---
+
+## Is Huzf free and open source?
+
+Yes. Huzf is released under the GPL-3.0 license. Find the source code, releases,
+and project discussions in the [Huzf GitHub repository](https://github.com/Mr-huzhifei/Huzfvpn).
+
+## Which systems does it run on?
+
+Huzf supports major Linux distributions, Windows, and several CPU architectures.
+It can also run as a Docker container. See [Installation](/docs/guide/installation)
+for supported platforms and deployment options.
+
+## Should I choose SQLite or PostgreSQL?
+
+SQLite is the default and suits most deployments. PostgreSQL is available for
+setups that need a separate database server. See [Environment variables](/docs/reference/env-vars)
+and [Database](/docs/reference/database).
+
+## Which client apps can I use?
+
+Use a client that supports the protocol configured for your inbound. Xray-compatible
+apps include v2rayNG, Hiddify, and Clash/Mihomo. Import a share link or QR code, or
+use a [subscription](/docs/config/subscription) when your client supports its format.
+
+## How do I update Huzf?
+
+Use the Huzf management menu or the documented Docker update process. Review the
+[release notes](https://github.com/Mr-huzhifei/Huzfvpn/releases) before upgrading,
+and back up your database and certificates first. See [Update & uninstall](/docs/guide/update-uninstall).
+
+## Where can I get help?
+
+Start with [Troubleshooting](/docs/help/troubleshooting). If the issue persists,
+search or open a report in [Huzf GitHub Issues](https://github.com/Mr-huzhifei/Huzfvpn/issues).
+Include the Huzf version, operating system, redacted logs, and reproduction steps.
+Remove passwords, tokens, private keys, and full subscription URLs before posting.

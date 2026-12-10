@@ -1,0 +1,44 @@
+#!/sbin/openrc-run
+
+main_folder="${HUZF_MAIN_FOLDER:-${XUI_MAIN_FOLDER:-/usr/local/huzf}}"
+command="${main_folder%/}/huzf"
+command_background=true
+pidfile="/run/huzf.pid"
+description="Huzf Service"
+procname="huzf"
+depend() {
+    need net
+}
+start_pre(){
+    # OpenRC loads /etc/conf.d/x-ui automatically; load the Huzf file last so
+    # HUZF_* values take precedence while preserving legacy XUI_* settings.
+    if [ -r /etc/conf.d/x-ui ]; then
+        set -a
+        . /etc/conf.d/x-ui
+        set +a
+    fi
+    if [ -r /etc/conf.d/huzf ]; then
+        set -a
+        . /etc/conf.d/huzf
+        set +a
+    fi
+    main_folder="${HUZF_MAIN_FOLDER:-${XUI_MAIN_FOLDER:-}}"
+    if [ -z "$main_folder" ]; then
+        if [ -d /usr/local/x-ui ] && [ ! -d /usr/local/huzf ]; then
+            main_folder=/usr/local/x-ui
+        else
+            main_folder=/usr/local/huzf
+        fi
+    fi
+    command="${main_folder%/}/huzf"
+    if [ -n "${HUZF_ENABLE_FAIL2BAN:-}" ]; then
+        XUI_ENABLE_FAIL2BAN="$HUZF_ENABLE_FAIL2BAN"
+        export XUI_ENABLE_FAIL2BAN
+    fi
+    cd "$main_folder"
+}
+reload() {
+  ebegin "Reloading ${RC_SVCNAME}"
+  kill -USR1 $(cat $pidfile)
+  eend $?
+}

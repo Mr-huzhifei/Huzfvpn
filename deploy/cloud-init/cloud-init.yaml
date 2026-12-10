@@ -1,0 +1,78 @@
+#cloud-config
+# ---------------------------------------------------------------------------
+# Generic Huzf unattended install via cloud-init user-data.
+#
+# Works on any cloud-init platform: Hetzner, AWS, DigitalOcean, Vultr, GCP,
+# Azure, Oracle. Paste the whole file as the instance "user data".
+#
+# It installs the latest Huzf release NON-INTERACTIVELY, generating unique
+# random credentials per instance. Full credentials are surfaced ONLY on the
+# serial console (owner-only); /etc/motd (world-readable) shows just the access
+# URL + username. Nothing is baked in advance — every instance is unique.
+#
+# Requires the non-interactive install.sh (Huzf with HUZF_NONINTERACTIVE support).
+# Edit the exported HUZF_* knobs in /opt/huzf-bootstrap.sh below to customise.
+# ---------------------------------------------------------------------------
+
+package_update: true
+package_upgrade: false
+
+write_files:
+  - path: /opt/huzf-bootstrap.sh
+    permissions: '0700'
+    owner: root:root
+    content: |
+      #!/usr/bin/env bash
+      set -euo pipefail
+      export DEBIAN_FRONTEND=noninteractive
+
+      # --- Non-interactive install knobs --------------------------------------
+      export HUZF_NONINTERACTIVE=1
+      # SSL mode: none (plain HTTP, default) | ip | domain
+      export HUZF_SSL_MODE="${HUZF_SSL_MODE:-none}"
+      # Pin credentials instead of random (leave unset for secure random values):
+      #   export HUZF_USERNAME="admin2"
+      #   export HUZF_PASSWORD="change-me-please"
+      #   export HUZF_PANEL_PORT="2053"
+      #   export HUZF_WEB_BASE_PATH="panel"
+      # Let's Encrypt domain certificate instead of plain HTTP:
+      #   export HUZF_SSL_MODE="domain"
+      #   export HUZF_DOMAIN="panel.example.com"
+      #   export HUZF_ACME_EMAIL="you@example.com"
+      # PostgreSQL instead of SQLite:
+      #   export HUZF_DB_TYPE="postgres"
+      #   export HUZF_DB_DSN="postgres://user:pass@host:5432/db?sslmode=disable"
+      # ------------------------------------------------------------------------
+
+      curl -fsSL https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh | bash
+
+      # Surface the generated credentials. Full creds (incl. password + API token)
+      # go ONLY to the serial console (/dev/console, owner-only). /etc/motd is
+      # world-readable, so it gets just the access URL + username and a pointer
+      # to the root-only env file.
+      if [ -r /etc/huzf/install-result.env ]; then
+        {
+          echo
+          echo "=== Huzf panel credentials (generated on first boot) ==="
+          cat /etc/huzf/install-result.env
+          echo "========================================================"
+          echo "Change the password after first login."
+        } > /dev/console 2>/dev/null || true
+
+        # shellcheck disable=SC1091
+        . /etc/huzf/install-result.env
+        {
+          echo
+          echo "=== Huzf panel (generated on first boot) ==="
+          echo "URL:      ${HUZF_ACCESS_URL:-unknown}"
+          echo "Username: ${HUZF_USERNAME:-unknown}"
+          echo "Password + API token: sudo cat /etc/huzf/install-result.env"
+          echo "============================================="
+          echo "Change the password after first login."
+        } >> /etc/motd 2>/dev/null || true
+      fi
+
+runcmd:
+  - [bash, /opt/huzf-bootstrap.sh]
+
+final_message: "Huzf installed — full credentials in /etc/huzf/install-result.env (sudo); /etc/motd shows the URL + username only."

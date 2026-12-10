@@ -1,0 +1,126 @@
+---
+title: Установка
+description: Установите Huzf официальным скриптом, через Docker или вручную; выберите выпуск и настройте SQLite либо PostgreSQL.
+icon: Download
+---
+
+Huzf работает в популярных дистрибутивах Linux и Windows. Поддерживаемые архитектуры: `amd64`, `386`, `arm64`, `armv7`, `armv6`, `armv5` и `s390x`.
+
+<Callout type="warn">
+  Запускайте установочный скрипт Linux от имени **root** или через `sudo`. Он
+  устанавливает службу, настраивает команду `huzf` и включает автозапуск панели.
+</Callout>
+
+<Tabs items={['Script', 'Docker', 'Manual']}>
+
+<Tab value="Script">
+
+Официальный скрипт — рекомендуемый способ установки. В конце он выводит данные
+для входа, порт панели и базовый веб-путь; сохраните их.
+
+```bash title="Последний стабильный выпуск"
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
+```
+
+Чтобы установить конкретный выпуск, добавьте его тег:
+
+```bash title="Фиксированный выпуск"
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) v2.0.0
+```
+
+Чтобы установить скользящую предварительную сборку из `main` (не стабильный выпуск),
+передайте `dev-latest`:
+
+```bash title="Dev-сборка"
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) dev-latest
+```
+
+После установки выполните `huzf`, чтобы открыть [меню управления](/docs/guide/update-uninstall#меню-управления-x-ui),
+затем перейдите к разделу [Первый вход](/docs/guide/first-login).
+
+</Tab>
+
+<Tab value="Docker">
+
+Compose-конфигурация репозитория по умолчанию использует SQLite:
+
+```bash
+docker compose up -d
+```
+
+Чтобы использовать встроенную службу PostgreSQL, раскомментируйте две строки
+`HUZF_DB_*` в `docker-compose.yml` и включите профиль:
+
+```bash
+docker compose --profile postgres up -d
+```
+
+Пример ниже публикует порт панели и сохраняет данные базы и сертификаты при
+пересоздании контейнера. Для применения IP-блокировок включённому Fail2ban нужны
+`NET_ADMIN` (и `NET_RAW` для IPv6).
+
+```bash title="docker run"
+docker run -d \
+  --name huzf \
+  --restart unless-stopped \
+  --cap-add=NET_ADMIN \
+  --cap-add=NET_RAW \
+  -v "$PWD/db:/etc/huzf" \
+  -v "$PWD/cert:/root/cert" \
+  -v "$PWD/acme:/root/.acme.sh" \
+  -p 2053:2053 \
+  ghcr.io/mr-huzhifei/huzfvpn:latest
+```
+
+При включении сетевых входящих подключений опубликуйте также необходимые TCP- или
+UDP-порты. Если меняете `HUZF_PORT`, опубликуйте тот же порт контейнера.
+
+</Tab>
+
+<Tab value="Manual">
+
+Скачайте архив для своей ОС и архитектуры со
+[страницы выпусков Huzf](https://github.com/Mr-huzhifei/Huzfvpn/releases),
+распакуйте и настройте бинарный файл как службу. Установочный скрипт автоматизирует
+обычные шаги.
+
+</Tab>
+
+</Tabs>
+
+## Соберите команду установки
+
+Конструктор формирует команды в браузере. Для Docker оставьте версию пустой,
+чтобы использовать последний образ, или укажите тег стабильного выпуска, например
+`v2.0.0`. Значение `dev-latest` предназначено только для установки скриптом.
+
+<InstallCommandBuilder />
+
+## Выбор базы данных
+
+- **SQLite** (по умолчанию) — файл `/etc/huzf/huzf.db`, отдельный сервер БД не нужен.
+- **PostgreSQL** — установщик может настроить локальную службу или подключиться к
+  указанному вами DSN.
+
+Подробнее о переходе с SQLite на PostgreSQL см. в разделе [База данных](/docs/reference/database).
+
+## Автоматическая установка / cloud-init
+
+Если TTY недоступен, установщик работает неинтерактивно. Чтобы явно включить этот
+режим, задайте `XUI_NONINTERACTIVE=1`. Данные для входа записываются в
+`/etc/huzf/install-result.env`.
+
+```bash
+XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
+```
+
+В каталоге [`deploy/`](https://github.com/Mr-huzhifei/Huzfvpn/tree/main/deploy)
+есть примеры cloud-init.
+
+## Дальнейшие шаги
+
+<Cards>
+  <Card title="Первый вход" href="/docs/guide/first-login" description="Проверьте URL панели и защитите доступ." />
+  <Card title="Обновление и удаление" href="/docs/guide/update-uninstall" description="Управление службой, обновление и удаление Huzf." />
+  <Card title="REALITY" href="/docs/config/reality" description="Настройте первое подключение REALITY." />
+</Cards>

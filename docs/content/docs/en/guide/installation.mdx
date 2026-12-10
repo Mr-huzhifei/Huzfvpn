@@ -1,0 +1,150 @@
+---
+title: Installation
+description: Install Huzf with the official script, Docker, or a manual setup; choose a release and configure SQLite or PostgreSQL.
+icon: Download
+---
+
+Huzf runs on many Linux distributions — including Ubuntu, Debian, Fedora, CentOS,
+RHEL, Arch, Alpine, and others — as well as Windows. Supported architectures
+include `amd64`, `386`, `arm64`, `armv7`, `armv6`, `armv5`, and `s390x`.
+
+<Callout type="warn">
+  Run the Linux script installer as **root** (or with `sudo`). It installs the
+  service, configures the `huzf` management command, and enables the panel at boot.
+</Callout>
+
+<Tabs items={['Script', 'Docker', 'Manual']}>
+
+<Tab value="Script">
+
+The official script is the recommended installation method. It generates
+**random** login credentials, a panel port, and a web base path, configures the
+service, and installs the `huzf` management command. Save the values printed at
+the end of installation.
+
+```bash title="latest stable"
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
+```
+
+Install a **specific release** by appending its tag:
+
+```bash title="pinned release"
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) v2.0.0
+```
+
+To install the rolling **dev** build (a per-commit pre-release from `main`, not a
+stable release), pass `dev-latest`:
+
+```bash title="rolling dev build"
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) dev-latest
+```
+
+After installation, run `huzf` to open the
+[management menu](/docs/guide/update-uninstall#management-menu), then continue
+to [First login](/docs/guide/first-login).
+
+</Tab>
+
+<Tab value="Docker">
+
+The repository's Compose configuration uses SQLite by default. From the Huzf
+repository, start the service with:
+
+```bash
+docker compose up -d
+```
+
+To use the bundled **PostgreSQL** service, uncomment the two `HUZF_DB_*` lines in
+`docker-compose.yml` and start the profile:
+
+```bash
+docker compose --profile postgres up -d
+```
+
+The prebuilt image is published to the GitHub Container Registry. This example
+publishes the panel port and keeps database and certificate data across container
+replacements. Fail2ban is enabled here and requires `NET_ADMIN` (and `NET_RAW` for
+IPv6) to apply IP bans; without these capabilities, bans are logged but not
+applied.
+
+```bash title="docker run"
+docker run -d \
+  --name huzf \
+  --restart unless-stopped \
+  --cap-add=NET_ADMIN \
+  --cap-add=NET_RAW \
+  -v "$PWD/db:/etc/huzf" \
+  -v "$PWD/cert:/root/cert" \
+  -v "$PWD/acme:/root/.acme.sh" \
+  -p 2053:2053 \
+  ghcr.io/mr-huzhifei/huzfvpn:latest
+```
+
+This example publishes the panel port. If you enable proxy inbounds, publish
+each required TCP or UDP port as well. If you change `HUZF_PORT`, publish the same
+container port (for example, `-p 8080:8080`).
+
+</Tab>
+
+<Tab value="Manual">
+
+For advanced setups, download the archive for your operating system and
+architecture from the [Huzf releases page](https://github.com/Mr-huzhifei/Huzfvpn/releases),
+extract it, and run the binary as a service. The install script automates the
+usual setup steps, so use it unless you need a manual deployment.
+
+</Tab>
+
+</Tabs>
+
+## Build your install command
+
+The builder creates commands in your browser. For Docker, leave **Version** blank
+to use the latest image, or enter a published release tag such as `2.0.0` or
+`v2.0.0` to pin an image. The `dev-latest` option is for script installs.
+
+<InstallCommandBuilder />
+
+## Choose a database
+
+Choose the storage backend during installation:
+
+- **SQLite** (default) — a single file at `/etc/huzf/huzf.db`; no database server is needed.
+- **PostgreSQL** — available for larger setups. The installer can set it up
+  locally or connect to a DSN you provide.
+
+See [Database](/docs/reference/database) for details and SQLite-to-PostgreSQL
+migration instructions.
+
+## Unattended / cloud-init
+
+The installer runs non-interactively for automation when it has no TTY. Set
+`XUI_NONINTERACTIVE=1` to select this mode explicitly; generated credentials are
+written to the root-only file `/etc/huzf/install-result.env`.
+
+```bash
+XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
+```
+
+The repository's [`deploy/`](https://github.com/Mr-huzhifei/Huzfvpn/tree/main/deploy)
+directory contains cloud-init examples for unattended deployment.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="First login"
+    href="/docs/guide/first-login"
+    description="Verify the panel URL and secure your access."
+  />
+  <Card
+    title="Update & uninstall"
+    href="/docs/guide/update-uninstall"
+    description="Manage the Huzf service, updates, and removal."
+  />
+  <Card
+    title="REALITY"
+    href="/docs/config/reality"
+    description="Configure your first REALITY inbound."
+  />
+</Cards>
