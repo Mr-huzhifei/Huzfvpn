@@ -52,7 +52,7 @@ func TestNativeFail2banLifecycle(t *testing.T) {
 			writeFail2banFixture(t, dir, "env", "XUI_DB_TYPE=postgres\nOTHER_KEY='value with spaces'\n")
 			cmd := exec.CommandContext(t.Context(), bash, "-c", driver+"\n"+tc.command)
 			for _, e := range os.Environ() {
-				if !strings.HasPrefix(e, "XUI_") && !strings.HasPrefix(e, "NONINTERACTIVE=") && !strings.HasPrefix(e, "TEST_DIR=") {
+				if !strings.HasPrefix(e, "XUI_") && !strings.HasPrefix(e, "HUZF_") && !strings.HasPrefix(e, "NONINTERACTIVE=") && !strings.HasPrefix(e, "TEST_DIR=") {
 					cmd.Env = append(cmd.Env, e)
 				}
 			}
@@ -63,6 +63,7 @@ func TestNativeFail2banLifecycle(t *testing.T) {
 			}
 			wantEnv := "XUI_DB_TYPE=postgres\nOTHER_KEY='value with spaces'\n"
 			if tc.wantChoice != "" {
+				wantEnv += "HUZF_ENABLE_FAIL2BAN=" + tc.wantChoice + "\n"
 				wantEnv += "XUI_ENABLE_FAIL2BAN=" + tc.wantChoice + "\n"
 			}
 			if env := readScriptState(t, dir, "env"); env != wantEnv {
