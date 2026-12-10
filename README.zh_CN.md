@@ -1,4 +1,4 @@
-[English](/README.md) | [فارسی](/README.fa_IR.md) | [العربية](/README.ar_EG.md) | [中文](/README.zh_CN.md) | [Español](/README.es_ES.md) | [Русский](/README.ru_RU.md) | [Türkçe](/README.tr_TR.md)
+[English](README.md) | [فارسی](README.fa_IR.md) | [العربية](README.ar_EG.md) | [中文](README.zh_CN.md) | [Español](README.es_ES.md) | [Русский](README.ru_RU.md) | [Türkçe](README.tr_TR.md)
 
 <p align="center">
   <img alt="huzf" src="./frontend/src/assets/login-logo.png">
@@ -7,11 +7,11 @@
 <p align="center">
   <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn" alt="Release"></a>
   <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/release.yml.svg" alt="Build"></a>
-  <a href="#"><img src="https://img.shields.io/github/go-mod/go-version/mr-huzhifei/huzfvpn.svg" alt="GO Version"></a>
+  <a href="https://go.dev/doc/install"><img src="https://img.shields.io/github/go-mod/go-version/mr-huzhifei/huzfvpn.svg" alt="Go 版本"></a>
   <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases/latest"><img src="https://img.shields.io/github/downloads/mr-huzhifei/huzfvpn/total.svg" alt="Downloads"></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true" alt="License"></a>
   <a href="https://pkg.go.dev/github.com/Mr-huzhifei/Huzfvpn/v3"><img src="https://pkg.go.dev/badge/github.com/Mr-huzhifei/Huzfvpn/v3.svg" alt="Go Reference"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/wiki"><img src="https://img.shields.io/badge/docs-Huzf%20Wiki-22d3ee" alt="Huzf Wiki 文档"></a>
+  <a href="https://mr-huzhifei.github.io/Huzfvpn/"><img src="https://img.shields.io/badge/文档-在线-22d3ee" alt="在线文档"></a>
 </p>
 
 **huzf** 是基于上游 [3x-ui](https://github.com/MHSanaei/3x-ui) 的本地品牌化版本，用于管理 [Xray-core](https://github.com/XTLS/Xray-core) 服务器。它提供简洁、多语言的 Web 面板，帮助你部署、配置和监控各种代理与 VPN 协议——从单台 VPS 到多节点部署。
@@ -78,6 +78,8 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 安装完成后会生成随机用户名、密码和访问路径。默认端口为 **2053**；若使用面板自签证书的 HTTPS 模式，请以安装脚本输出为准。运行 `huzf` 打开管理菜单，可查看/重置登录凭据、管理 SSL 证书、启停服务等。
 
+安装器的 SSL 菜单新增了“为 IP 生成 100 年自签证书”选项，无需域名或开放 80 端口，证书包含服务器 IP。自签证书会加密连接，但浏览器默认不信任它并显示警告；要消除警告，需在自己的设备上手动信任该证书。无人值守安装可设置 `HUZF_SSL_MODE=self-signed`。
+
 若要安装特定版本，请在命令后附加对应的标签（例如 `v2.0.0`）：
 
 ```bash
@@ -94,7 +96,20 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 每个发布资源都会在其旁边附带一个 `.sha256` 校验和。`install.sh` 和更新程序都会据此校验压缩包，不匹配时中止。
 
-完整文档（安装、配置、运维和 API 参考）请从[Huzf Wiki](https://github.com/Mr-huzhifei/Huzfvpn/wiki)开始。
+## 文档导航
+
+访问 **[Huzf 在线文档](https://mr-huzhifei.github.io/Huzfvpn/)**，查找安装、协议配置、运维流程和 API 参考；文档站内含搜索和浏览器端配置工具。首次部署建议从[安装指南](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/installation/)开始，再按[首次登录与安全加固](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/first-login/)完成面板保护。
+
+| 你要做什么 | 相关文档 |
+| --- | --- |
+| 安装、更新或安全开放面板 | [安装](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/installation/) · [首次登录与加固](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/first-login/) · [更新与卸载](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/update-uninstall/) |
+| 添加入站、协议和客户端 | [入站](https://mr-huzhifei.github.io/Huzfvpn/docs/config/inbounds/) · [REALITY](https://mr-huzhifei.github.io/Huzfvpn/docs/config/reality/) · [客户端](https://mr-huzhifei.github.io/Huzfvpn/docs/config/clients/) · [传输方式](https://mr-huzhifei.github.io/Huzfvpn/docs/config/transports/) |
+| 配置协议特性与分享链接 | [AmneziaWG](https://mr-huzhifei.github.io/Huzfvpn/docs/config/amneziawg/) · [TUIC](https://mr-huzhifei.github.io/Huzfvpn/docs/config/tuic/) · [分享链接](https://mr-huzhifei.github.io/Huzfvpn/docs/config/share-links/) |
+| 设置订阅、反向代理和备份 | [订阅](https://mr-huzhifei.github.io/Huzfvpn/docs/config/subscription/) · [反向代理](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/) · [备份与恢复](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/backup-restore/) |
+| 运维多台服务器和安全防护 | [多节点](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/multi-node/) · [出站与路由](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/outbounds-routing/) · [安全加固](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/security/) |
+| 查询配置、API 或排查问题 | [环境变量](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/env-vars/) · [数据库](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/database/) · [API 参考](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/api/) · [故障排查](https://mr-huzhifei.github.io/Huzfvpn/docs/help/troubleshooting/) · [常见问题](https://mr-huzhifei.github.io/Huzfvpn/docs/help/faq/) |
+
+文档站还提供分享链接检查、协议配置、防火墙规则、安装命令和反向代理等浏览器工具；内容在本地浏览器中生成。请勿将真实密码、令牌或订阅地址粘贴到 issue 或截图中。
 
 ### 无人值守安装
 
@@ -186,7 +201,7 @@ docker compose --profile postgres up -d
 | `HUZF_NODE_TOKEN_KEY_FILE` | JSON 密钥环（权限 `0600`），包含活动密钥 ID 及其 base64 编码的 32 字节密钥 | `/etc/huzf/node_token_key.json` |
 | `HUZF_NODE_TOKEN_KEY` | 单个 base64 编码的 32 字节密钥，在未设置 `HUZF_NODE_TOKEN_KEY_FILE` 时使用 | — |
 
-完整列表请参阅本仓库的[环境变量参考](https://github.com/Mr-huzhifei/Huzfvpn/wiki)。
+完整列表请参阅[环境变量参考](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/env-vars/)。
 
 ## 从上游 3x-ui / x-ui 迁移
 

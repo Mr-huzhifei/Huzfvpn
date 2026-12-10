@@ -17,14 +17,29 @@
 
 <p align="center">
   <a href="../README.zh_CN.md">项目介绍</a> ·
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/wiki">使用文档</a> ·
+  <a href="https://mr-huzhifei.github.io/Huzfvpn/">在线文档</a> ·
   <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases">版本下载</a> ·
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/issues">问题反馈</a> ·
   <a href="../SECURITY.md">安全说明</a>
 </p>
 
 ---
 
 Huzf 将服务配置、客户端管理、流量统计与多节点运维集中在一个简洁的 Web 面板中。支持多种网络协议和部署方式，适合在自己的服务器上安装与管理。
+
+## 使用文档
+
+按任务快速进入详细指南：
+
+| 任务 | 指南 |
+| --- | --- |
+| 安装、首次登录与安全加固 | [安装](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/installation/) · [首次登录](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/first-login/) · [安全](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/security/) |
+| 配置协议、入站与客户端 | [入站](https://mr-huzhifei.github.io/Huzfvpn/docs/config/inbounds/) · [REALITY](https://mr-huzhifei.github.io/Huzfvpn/docs/config/reality/) · [客户端](https://mr-huzhifei.github.io/Huzfvpn/docs/config/clients/) |
+| 使用订阅或反向代理 | [订阅](https://mr-huzhifei.github.io/Huzfvpn/docs/config/subscription/) · [宝塔 / Nginx 反代](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/) |
+| 管理多节点、数据库与备份 | [多节点](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/multi-node/) · [数据库](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/database/) · [备份与恢复](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/backup-restore/) |
+| 查阅 API 或排查问题 | [API 参考](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/api/) · [故障排查](https://mr-huzhifei.github.io/Huzfvpn/docs/help/troubleshooting/) · [常见问题](https://mr-huzhifei.github.io/Huzfvpn/docs/help/faq/) |
+
+文档站还提供分享链接检查、协议配置、防火墙规则和反向代理生成器。生成器在浏览器本地运行；不要公开密码、令牌、私钥或完整订阅地址。
 
 ## 功能一览
 
@@ -43,28 +58,25 @@ Huzf 将服务配置、客户端管理、流量统计与多节点运维集中在
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
-安装程序会生成随机登录凭据并显示面板访问地址。首次登录后请及时修改凭据；对外提供访问时，请配置 HTTPS 或可信反向代理，并按需开放服务端口。
+安装程序会生成随机登录凭据并显示面板访问地址。首次登录后请更改凭据；对外提供访问前，请配置 HTTPS 或可信反向代理，并按需开放服务端口。详细步骤见[首次登录指南](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/first-login/)。
 
 ## Docker 部署
 
+宝塔反向代理推荐使用固定稳定版、仅绑定宿主机 loopback 的 Compose 示例：
+
 ```bash
-docker run -d \
-  --name huzf \
-  --restart unless-stopped \
-  --cap-add=NET_ADMIN \
-  --cap-add=NET_RAW \
-  -v "$PWD/db:/etc/huzf" \
-  -v "$PWD/cert:/root/cert" \
-  -v "$PWD/acme:/root/.acme.sh" \
-  -p 2053:2053 \
-  ghcr.io/mr-huzhifei/huzfvpn:latest
+mkdir -p huzf-baota && cd huzf-baota
+curl -fLo docker-compose.baota.yml https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.baota.yml
+mkdir -p db cert acme
+docker compose -f docker-compose.baota.yml pull
+docker compose -f docker-compose.baota.yml up -d
 ```
 
-此示例映射面板端口。若启用了网络入站服务，还需按配置映射对应的 TCP 或 UDP 端口。其他安装、配置与运维细节请查看 [Huzf Wiki](https://github.com/Mr-huzhifei/Huzfvpn/wiki)。
+面板和订阅端口不会通过该配置直接暴露到公网；需要远程客户端使用的代理入站 TCP/UDP 端口应另行发布。请按[宝塔反向代理指南](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/)配置 Nginx 与可信代理 CIDR。升级前先备份数据，再明确更新 Compose 文件中的镜像标签。
 
 ## 项目链接
 
-- [完整介绍与配置说明](../README.zh_CN.md)
+- [完整介绍](../README.zh_CN.md)
 - [所有版本与更新记录](https://github.com/Mr-huzhifei/Huzfvpn/releases)
 - [问题反馈与功能建议](https://github.com/Mr-huzhifei/Huzfvpn/issues)
 - [安全问题报告方式](../SECURITY.md)

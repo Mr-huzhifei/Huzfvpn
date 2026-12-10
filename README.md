@@ -1,4 +1,4 @@
-[English](/README.md) | [فارسی](/README.fa_IR.md) | [العربية](/README.ar_EG.md) | [中文](/README.zh_CN.md) | [Español](/README.es_ES.md) | [Русский](/README.ru_RU.md) | [Türkçe](/README.tr_TR.md)
+[English](README.md) | [فارسی](README.fa_IR.md) | [العربية](README.ar_EG.md) | [中文](README.zh_CN.md) | [Español](README.es_ES.md) | [Русский](README.ru_RU.md) | [Türkçe](README.tr_TR.md)
 
 <p align="center">
   <img alt="huzf" src="./frontend/src/assets/login-logo.png">
@@ -7,11 +7,11 @@
 <p align="center">
   <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn" alt="Release"></a>
   <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/release.yml.svg" alt="Build"></a>
-  <a href="#"><img src="https://img.shields.io/github/go-mod/go-version/mr-huzhifei/huzfvpn.svg" alt="GO Version"></a>
+  <a href="https://go.dev/doc/install"><img src="https://img.shields.io/github/go-mod/go-version/mr-huzhifei/huzfvpn.svg" alt="Go Version"></a>
   <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases/latest"><img src="https://img.shields.io/github/downloads/mr-huzhifei/huzfvpn/total.svg" alt="Downloads"></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true" alt="License"></a>
   <a href="https://pkg.go.dev/github.com/Mr-huzhifei/Huzfvpn/v3"><img src="https://pkg.go.dev/badge/github.com/Mr-huzhifei/Huzfvpn/v3.svg" alt="Go Reference"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/wiki"><img src="https://img.shields.io/badge/docs-Huzf%20Wiki-22d3ee" alt="Huzf Wiki"></a>
+  <a href="https://mr-huzhifei.github.io/Huzfvpn/"><img src="https://img.shields.io/badge/Documentation-Online-22d3ee" alt="Online documentation"></a>
 </p>
 
 **huzf** is a locally rebranded build of the open-source 3X-UI web control panel for managing [Xray-core](https://github.com/XTLS/Xray-core) servers. It provides a clean, multi-language interface for deploying, configuring, and monitoring a wide range of proxy and VPN protocols — from a single VPS to multi-node deployments.
@@ -90,7 +90,20 @@ During installation a random username, password, and access path are generated. 
 
 Every release asset is published with a `.sha256` sum next to it. Both `install.sh` and the updater verify the archive against that sum and abort on a mismatch.
 
-For the full documentation — installation, configuration, operations, and API reference — start with the [Huzf Wiki](https://github.com/Mr-huzhifei/Huzfvpn/wiki).
+## Documentation
+
+The **[Huzf Documentation Site](https://mr-huzhifei.github.io/Huzfvpn/)** contains searchable setup guides, protocol references, operational procedures, and in-browser configuration tools. Start with [Installation](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/), then secure access with [First login](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/first-login/).
+
+| If you want to… | Read |
+| --- | --- |
+| Install, update, or safely expose the panel | [Installation](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/) · [First login & hardening](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/first-login/) · [Update & uninstall](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/update-uninstall/) |
+| Create services and client accounts | [Inbounds](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/inbounds/) · [REALITY](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/reality/) · [Clients](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/clients/) · [Transports](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/transports/) |
+| Set up protocol-specific features | [AmneziaWG](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/amneziawg/) · [TUIC](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/tuic/) · [Share links](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/share-links/) |
+| Configure subscriptions and proxy access | [Subscriptions](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/subscription/) · [Reverse proxy](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/reverse-proxy/) · [Backup & restore](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/backup-restore/) |
+| Operate multiple servers and protect the service | [Multi-node](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/multi-node/) · [Outbounds & routing](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/outbounds-routing/) · [Security](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/security/) |
+| Look up settings, API details, or resolve a problem | [Environment variables](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/env-vars/) · [Database](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/database/) · [API reference](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/api/) · [Troubleshooting](https://mr-huzhifei.github.io/Huzfvpn/en/docs/help/troubleshooting/) · [FAQ](https://mr-huzhifei.github.io/Huzfvpn/en/docs/help/faq/) |
+
+The docs site also includes browser-based helpers for share links, protocol setup, firewall rules, install commands, and reverse-proxy configuration. These tools run in your browser; never share real credentials or subscription URLs.
 
 ### Unattended install
 
@@ -182,7 +195,7 @@ The image bundles Fail2ban (enabled by default) to enforce per-client **IP limit
 | `HUZF_NODE_TOKEN_KEY_FILE` | JSON keyring (mode `0600`) holding the active key id and its base64 32-byte keys | `/etc/huzf/node_token_key.json` |
 | `HUZF_NODE_TOKEN_KEY` | A single base64 32-byte key, used only when the key file cannot be loaded | — |
 
-See the [environment variables reference](https://github.com/Mr-huzhifei/Huzfvpn/wiki) for the complete list.
+See the [environment variables reference](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/env-vars/) for the complete list.
 
 ## Supported Languages
 
