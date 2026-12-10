@@ -460,8 +460,8 @@ fake_curl() {
 			if got := readScriptState(t, dir, "x-ui/huzf"); got != binary {
 				t.Fatalf("retry did not place the Huzf binary at the install root")
 			}
-			if _, err := os.Stat(filepath.Join(dir, "x-ui", "huzf", "huzf")); !os.IsNotExist(err) {
-				t.Fatalf("release was nested inside the install directory: %v", err)
+			if fi, err := os.Stat(filepath.Join(dir, "x-ui", "huzf")); err == nil && fi.IsDir() {
+				t.Fatalf("release was nested inside the install directory")
 			}
 			if got := readScriptState(t, dir, "x-ui/bin/custom.dat"); got != "keep custom data\n" {
 				t.Fatalf("update did not preserve an unrelated custom bin file: %q", got)

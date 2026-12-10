@@ -832,11 +832,11 @@ update_huzf() {
         fi
     fi
 
-    if [[ -n "$legacy_service_unit" ]]; then
+    if [[ -n "${legacy_service_unit:-}" ]]; then
         rm -f -- "$legacy_service_unit" || _fail "ERROR: Huzf updated, but could not remove the disabled legacy service unit"
         systemctl daemon-reload > /dev/null 2>&1
     fi
-    if [[ -n "$legacy_rc_unit" ]]; then
+    if [[ -n "${legacy_rc_unit:-}" ]]; then
         rm -f -- "$legacy_rc_unit" || _fail "ERROR: Huzf updated, but could not remove the disabled legacy init script"
     fi
 

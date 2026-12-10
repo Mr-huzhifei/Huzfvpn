@@ -3,15 +3,16 @@ package nodee2e
 import (
 	"context"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/config"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-
-	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/config"
 	"gorm.io/driver/postgres"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -52,7 +53,16 @@ func newFixturePostgres(t *testing.T, baseDSN string) string {
 
 // Read and seed the fixture without running current migrations on an old panel's database.
 func (p *panel) sqlitePath() string {
-	return filepath.Join(p.dir, "db", config.GetName()+".db")
+	dir := filepath.Join(p.dir, "db")
+	entries, err := os.ReadDir(dir)
+	if err == nil {
+		for _, entry := range entries {
+			if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".db") {
+				return filepath.Join(dir, entry.Name())
+			}
+		}
+	}
+	return filepath.Join(dir, config.GetName()+".db")
 }
 
 func (p *panel) openDB(readOnly bool) (*gorm.DB, func()) {
