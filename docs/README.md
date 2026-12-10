@@ -30,7 +30,8 @@ Pages are prerendered, and interactive configuration tools run entirely in the b
 
 ## What's inside
 
-The documentation covers Huzf from initial installation through day-to-day operation:
+The documentation covers Huzf from initial installation through day-to-day
+operation, including Docker deployment and Baota reverse proxy setup:
 
 - **Getting Started** — installation, first login, and updating or uninstalling the panel.
 - **Configuration** — the panel, inbounds, REALITY, transports, clients, subscriptions, and share links.

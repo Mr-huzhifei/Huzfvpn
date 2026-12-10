@@ -9,6 +9,50 @@ automatic HTTPS, and hide the real ports behind ports 80/443. Prefer to let the
 panel terminate TLS directly? Get a certificate with the
 [`x-ui` SSL menu](/docs/config/ssl-certificates) instead.
 
+## Baota + Docker
+
+For Docker deployments, use the `docker-compose.baota.yml` from the
+[installation guide](/docs/guide/installation). It binds panel port `2053` and
+subscription port `2096` to host loopback for Baota Nginx; those mappings do not
+expose the management ports directly to the public internet.
+
+Create a site for the panel domain in Baota and configure its certificate. Add
+this `location` inside the site's existing Nginx `server` block. Preserve Baota's
+TLS, logging, and other site configuration; do not replace the whole file:
+
+```nginx title="Baota Nginx location"
+location / {
+    proxy_pass http://127.0.0.1:2053;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+}
+```
+
+To let the panel identify visitors, run `docker inspect -f '{{range $name, $net := .NetworkSettings.Networks}}{{$name}} {{$net.Gateway}} {{end}}' huzf-baota` on the host to list each network gateway and confirm which network Baota uses to reach the container. In Huzf **Settings → General → Trusted Proxy CIDRs**, preserve `127.0.0.1/32,::1/128` and append the actual gateway as a single-IP CIDR (`/32` for IPv4 or `/128` for IPv6), comma-separated; for example, `127.0.0.1/32,::1/128,172.20.0.1/32`. Never trust an entire Docker subnet, `0.0.0.0/0`, or `::/0`. Save and verify the client IP recorded by the panel.
+
+The subscription server listens separately on `2096`. The recommended setup is a separate Baota site for subscriptions. Add this location to that site's `server` block; it preserves the configured subscription path:
+
+```nginx title="Subscription site"
+location / {
+    proxy_pass http://127.0.0.1:2096;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+In Huzf's subscription settings, set `subURI` to the public HTTPS base URL, such as `https://sub.example.com/<subPath>/`. Set `subJsonURI` and `subClashURI` too if clients need those formats, using the corresponding paths configured in the panel. If `subDomain` is set, make it match the subscription site's host. Alternatively, proxy a dedicated path, but make sure it matches the configured `subPath`, `subJsonPath`, or `subClashPath` and does not conflict with the panel's web base path. Publish and firewall only the TCP/UDP inbound ports clients actually need.
+
+Test the Nginx configuration in Baota before reloading it. Verify login, static assets, WebSockets, subscriptions, and client connections from outside the server. Docker bridge behavior depends on the packet path; verify the source IP Huzf actually records and the effect of IP-limit bans. Do not assume that container `NET_ADMIN` / `NET_RAW` alone means bans affect the host firewall.
+
 ## Generate a config
 
 <ReverseProxyGenerator />

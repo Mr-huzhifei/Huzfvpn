@@ -47,42 +47,45 @@ to [First login](/docs/guide/first-login).
 
 <Tab value="Docker">
 
-The repository's Compose configuration uses SQLite by default. From the Huzf
-repository, start the service with:
+The repository's default `docker-compose.yml` builds from the working tree, uses
+SQLite, and publishes panel port `2053` on every host interface. Use it only if
+you intentionally want the panel port directly reachable:
 
 ```bash
 docker compose up -d
 ```
 
-To use the bundled **PostgreSQL** service, uncomment the two `HUZF_DB_*` lines in
-`docker-compose.yml` and start the profile:
+For a Baota-hosted reverse proxy, use the separate `docker-compose.baota.yml`. It
+pins the stable image at `v2.0.0` and binds the panel and subscription ports to
+host loopback only. Download the Compose file to a dedicated deployment directory
+and start it:
+
+```bash
+mkdir -p huzf-baota && cd huzf-baota
+curl -fLo docker-compose.baota.yml https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.baota.yml
+mkdir -p db cert acme
+docker compose -f docker-compose.baota.yml pull
+docker compose -f docker-compose.baota.yml up -d
+```
+
+Configure Baota Nginx and Huzf's trusted proxy CIDR as described in the
+[Baota Docker reverse proxy guide](/docs/operations/reverse-proxy). Back up
+`db/`, certificates, and ACME state before upgrading; deliberately change the
+pinned image tag, then run `pull` and `up -d`. Panel port `2053` and subscription
+port `2096` are published only on loopback. Publish each proxy inbound's TCP/UDP
+ports separately if remote clients need them.
+
+The default Compose setup uses SQLite. To use the bundled **PostgreSQL** service,
+uncomment the two `HUZF_DB_*` lines in `docker-compose.yml` and start the profile:
 
 ```bash
 docker compose --profile postgres up -d
 ```
 
-The prebuilt image is published to the GitHub Container Registry. This example
-publishes the panel port and keeps database and certificate data across container
-replacements. Fail2ban is enabled here and requires `NET_ADMIN` (and `NET_RAW` for
-IPv6) to apply IP bans; without these capabilities, bans are logged but not
-applied.
-
-```bash title="docker run"
-docker run -d \
-  --name huzf \
-  --restart unless-stopped \
-  --cap-add=NET_ADMIN \
-  --cap-add=NET_RAW \
-  -v "$PWD/db:/etc/huzf" \
-  -v "$PWD/cert:/root/cert" \
-  -v "$PWD/acme:/root/.acme.sh" \
-  -p 2053:2053 \
-  ghcr.io/mr-huzhifei/huzfvpn:latest
-```
-
-This example publishes the panel port. If you enable proxy inbounds, publish
-each required TCP or UDP port as well. If you change `HUZF_PORT`, publish the same
-container port (for example, `-p 8080:8080`).
+Fail2ban is bundled to enforce [client IP limits](/docs/operations/security).
+Its iptables bans require `NET_ADMIN` (and `NET_RAW` for IPv6); the Compose
+examples grant these capabilities. With bare `docker run`, add them yourself or
+bans are logged but not applied.
 
 </Tab>
 

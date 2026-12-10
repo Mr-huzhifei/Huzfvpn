@@ -134,17 +134,27 @@ The source SQLite file is left untouched; remove it manually once you have verif
 
 ### Docker
 
-The default `docker compose up -d` keeps using SQLite. To run with the bundled PostgreSQL service, uncomment the two `HUZF_DB_*` env lines in `docker-compose.yml` and start with the profile:
+The default `docker compose up -d` builds from the working tree, uses SQLite, and publishes panel port `2053` on all host interfaces. Use it only if you intentionally want the panel directly reachable.
+
+For Baota-hosted reverse proxy, use the pinned, loopback-only [`docker-compose.baota.yml`](docker-compose.baota.yml). It binds panel port `2053` and subscription port `2096` to host loopback. From a dedicated deployment directory:
+
+```bash
+mkdir -p huzf-baota && cd huzf-baota
+curl -fLo docker-compose.baota.yml https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.baota.yml
+mkdir -p db cert acme
+docker compose -f docker-compose.baota.yml pull
+docker compose -f docker-compose.baota.yml up -d
+```
+
+The example pins image `v2.0.0`; deliberately update the tag after backing up persistent data. Publish proxy inbound TCP/UDP ports separately as needed. See the [Docker installation guide](docs/content/docs/en/guide/installation.mdx) and [Baota reverse-proxy guide](docs/content/docs/en/operations/reverse-proxy.mdx) for Nginx and trusted-proxy setup.
+
+The default `docker-compose.yml` uses SQLite. To run with the bundled PostgreSQL service, uncomment the two `HUZF_DB_*` env lines and start the profile:
 
 ```bash
 docker compose --profile postgres up -d
 ```
 
-The image bundles Fail2ban (enabled by default) to enforce per-client **IP limits**. Fail2ban bans offenders with `iptables`, which requires the `NET_ADMIN` capability. `docker-compose.yml` already grants it via `cap_add`; if you start the container with `docker run` instead, add the capabilities yourself, otherwise bans are logged but never applied:
-
-```bash
-docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mr-huzhifei/huzfvpn
-```
+The image bundles Fail2ban (enabled by default) to enforce per-client **IP limits**. Fail2ban bans offenders with `iptables`, which requires the `NET_ADMIN` capability. The Compose files grant the needed capabilities; if you start the container with `docker run` instead, add them yourself. Verify the source IP seen by Huzf and actual ban behavior for your Docker network.
 
 ## Environment Variables
 

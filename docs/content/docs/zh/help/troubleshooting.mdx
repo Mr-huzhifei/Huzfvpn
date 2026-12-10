@@ -15,10 +15,10 @@ icon: Wrench
 
 ## 502 / 通过代理时面板无法访问
 
-- 确认面板确实在监听上游端口（例如 `2053`）。
-- 确保你的[反向代理](/docs/operations/reverse-proxy)传递了 WebSocket
-  升级头，并指向正确的端口和**网站根路径（web base path）**。
-- 检查防火墙没有阻断代理 → 面板的连接。
+- 确认容器运行正常，面板监听端口与 Compose 映射一致。宝塔示例的回源为 `127.0.0.1:2053`。
+- 在宿主机运行 `curl -v http://127.0.0.1:2053/`，确认本机能访问；再确认宝塔 Nginx 配置测试通过且站点已启用。
+- 确保[反向代理](/docs/operations/reverse-proxy)指向正确端口和**Web 基础路径**，并传递 WebSocket `Upgrade` / `Connection` 头。
+- 检查宝塔、宿主机和云厂商防火墙没有阻断浏览器 → Nginx 或 Nginx → 容器的连接。
 
 ## 证书问题
 

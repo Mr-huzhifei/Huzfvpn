@@ -138,17 +138,27 @@ systemctl restart huzf
 
 ### Docker
 
-默认的 `docker compose up -d` 仍使用 SQLite。若要使用捆绑的 PostgreSQL 服务运行，请取消注释 `docker-compose.yml` 中的两行 `HUZF_DB_*` 环境变量，并使用该 profile 启动：
+默认 `docker compose up -d` 会从工作树构建镜像、使用 SQLite，并将面板端口 `2053` 发布到所有宿主机网卡；只在你明确需要直接开放面板时使用。
+
+宝塔反代推荐使用固定版本、端口仅绑定回环的 [`docker-compose.baota.yml`](docker-compose.baota.yml)。它将面板 `2053` 和订阅 `2096` 绑定到宿主机 loopback。可在独立部署目录运行：
+
+```bash
+mkdir -p huzf-baota && cd huzf-baota
+curl -fLo docker-compose.baota.yml https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.baota.yml
+mkdir -p db cert acme
+docker compose -f docker-compose.baota.yml pull
+docker compose -f docker-compose.baota.yml up -d
+```
+
+示例固定使用镜像 `v2.0.0`；升级前备份持久化数据，再明确更新版本标签。代理入站的 TCP/UDP 端口需按需单独发布。完整说明见[中文安装指南](docs/content/docs/zh/guide/installation.mdx)和[宝塔反向代理指南](docs/content/docs/zh/operations/reverse-proxy.mdx)。
+
+默认 `docker-compose.yml` 使用 SQLite。若要使用捆绑的 PostgreSQL 服务，请取消注释其中两行 `HUZF_DB_*` 环境变量，并使用对应 profile 启动：
 
 ```bash
 docker compose --profile postgres up -d
 ```
 
-该镜像捆绑了 Fail2ban（默认启用），用于强制执行按客户端的 **IP 限制**。Fail2ban 使用 `iptables` 封禁违规者，这需要 `NET_ADMIN` 权限。`docker-compose.yml` 已通过 `cap_add` 授予该权限；如果您改用 `docker run` 启动容器，请自行添加这些权限，否则封禁只会被记录而永远不会生效：
-
-```bash
-docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mr-huzhifei/huzfvpn
-```
+该镜像捆绑 Fail2ban（默认启用），用于强制执行按客户端的 **IP 限制**。Fail2ban 使用 `iptables` 封禁，需要 `NET_ADMIN`（IPv6 还需 `NET_RAW`）；Compose 示例已授予所需权限。Docker 网络路径会影响面板实际看到的源 IP，请验证 Huzf 记录的源 IP 和 IP 限制封禁效果。
 
 ## 环境变量
 
