@@ -3,10 +3,13 @@ package nodee2e
 import (
 	"context"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/config"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -49,13 +52,26 @@ func newFixturePostgres(t *testing.T, baseDSN string) string {
 }
 
 // Read and seed the fixture without running current migrations on an old panel's database.
+func (p *panel) sqlitePath() string {
+	dir := filepath.Join(p.dir, "db")
+	entries, err := os.ReadDir(dir)
+	if err == nil {
+		for _, entry := range entries {
+			if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".db") {
+				return filepath.Join(dir, entry.Name())
+			}
+		}
+	}
+	return filepath.Join(dir, config.GetName()+".db")
+}
+
 func (p *panel) openDB(readOnly bool) (*gorm.DB, func()) {
 	p.t.Helper()
 	mode := "rw"
 	if readOnly {
 		mode = "ro"
 	}
-	dialector := sqlite.Open("file:" + filepath.ToSlash(filepath.Join(p.dir, "db", "x-ui.db")) + "?mode=" + mode + "&_busy_timeout=1500")
+	dialector := sqlite.Open("file:" + filepath.ToSlash(p.sqlitePath()) + "?mode=" + mode + "&_busy_timeout=1500")
 	if p.pgDSN != "" {
 		dsn := p.pgDSN
 		if readOnly {

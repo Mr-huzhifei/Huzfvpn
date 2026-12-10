@@ -2,7 +2,7 @@
 .clients-page,
 .inbounds-page,
 .xray-page,
-  .settings-page,
+.settings-page,
 .nodes-page,
 .groups-page,
 .api-docs-page {
@@ -16,7 +16,7 @@
 .clients-page.is-dark,
 .inbounds-page.is-dark,
 .xray-page.is-dark,
-  .settings-page.is-dark,
+.settings-page.is-dark,
 .nodes-page.is-dark,
 .groups-page.is-dark,
 .api-docs-page.is-dark {
@@ -28,7 +28,7 @@
 .clients-page.is-dark.is-ultra,
 .inbounds-page.is-dark.is-ultra,
 .xray-page.is-dark.is-ultra,
-  .settings-page.is-dark.is-ultra,
+.settings-page.is-dark.is-ultra,
 .nodes-page.is-dark.is-ultra,
 .groups-page.is-dark.is-ultra,
 .api-docs-page.is-dark.is-ultra {
