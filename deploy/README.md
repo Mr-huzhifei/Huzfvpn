@@ -22,7 +22,7 @@ Each instance installs and configures itself with random credentials. See
 secure random / default):
 
 `HUZF_USERNAME`, `HUZF_PASSWORD`, `HUZF_PANEL_PORT`, `HUZF_WEB_BASE_PATH`,
-`HUZF_SSL_MODE` (`none`|`ip`|`domain`, default `none`), `HUZF_DOMAIN`,
+`HUZF_SSL_MODE` (`none`|`ip`|`domain`|`self-signed`, default `none`), `HUZF_DOMAIN`,
 `HUZF_ACME_EMAIL`, `HUZF_ACME_HTTP_PORT` (ACME HTTP-01 listener port, default `80`),
 `HUZF_SSL_IPV6` (explicit public IPv6 literal to add to an `ip`-mode cert),
 `HUZF_SERVER_IP` (fallback IP for the displayed access URL when auto-detection fails),

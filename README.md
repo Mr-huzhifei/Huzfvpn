@@ -88,6 +88,8 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 During installation a random username, password, and access path are generated. After installation, run `huzf` to open the management menu, where you can start/stop the service, view or reset your login credentials, manage SSL certificates, and more.
 
+The installer's SSL menu can generate a 100-year self-signed certificate for the server IP without a domain or port 80. It encrypts traffic, but browsers will show a trust warning until you explicitly trust the certificate. For unattended installs, set `HUZF_SSL_MODE=self-signed`.
+
 Every release asset is published with a `.sha256` sum next to it. Both `install.sh` and the updater verify the archive against that sum and abort on a mismatch.
 
 ## Documentation

@@ -1546,8 +1546,86 @@ ssl_cert_issue() {
     return 0
 }
 
-# Reusable interactive SSL setup (domain or IP)
-# Sets global `SSL_HOST` to the chosen domain/IP for Access URL usage
+setup_self_signed_certificate() {
+    local ipv4="$1" ipv6="${2:-}" certDir="${xui_folder}/cert/self-signed" stage certFile keyFile bundleDir previous previousKey configuredCert configuredKey opensslOutput
+    if ! ip_ssl_ipv4 "$ipv4" || { [[ -n "$ipv6" ]] && ! ip_ssl_public_ipv6 "$ipv6"; }; then
+        printf 'Self-signed TLS requires a valid IPv4 address and, if selected, a public IPv6 address.\n' >&2
+        return 1
+    fi
+    if ! command -v openssl >/dev/null 2>&1; then
+        printf 'OpenSSL is required to generate a self-signed certificate.\n' >&2
+        return 1
+    fi
+    mkdir -p -- "$certDir" || return 1
+    bundleDir=$(mktemp -d "$certDir/cert.XXXXXX") || return 1
+    stage="$bundleDir"
+    certFile="$bundleDir/fullchain.pem"
+    keyFile="$bundleDir/privkey.pem"
+    cat > "$stage/openssl.cnf" <<EOF
+[req]
+prompt = no
+distinguished_name = distinguished_name
+x509_extensions = server_certificate
+
+[distinguished_name]
+CN = $ipv4
+
+[server_certificate]
+basicConstraints = critical,CA:FALSE
+keyUsage = critical,digitalSignature,keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName = @addresses
+
+[addresses]
+IP.1 = $ipv4
+EOF
+    if [[ -n "$ipv6" ]]; then printf 'IP.2 = %s\n' "$ipv6" >> "$stage/openssl.cnf"; fi
+    if ! opensslOutput=$(openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 36525 \
+        -config "$stage/openssl.cnf" -keyout "$stage/privkey.pem" -out "$stage/fullchain.pem" 2>&1) ||
+        ! openssl x509 -in "$stage/fullchain.pem" -noout >/dev/null 2>&1 ||
+        ! openssl pkey -in "$stage/privkey.pem" -noout >/dev/null 2>&1; then
+        rm -rf -- "$stage"
+        printf 'Failed to generate a valid self-signed certificate: %s\n' "$opensslOutput" >&2
+        return 1
+    fi
+    chmod 600 "$keyFile" || { rm -rf -- "$bundleDir"; return 1; }
+    chmod 644 "$certFile" || { rm -rf -- "$bundleDir"; return 1; }
+    rm -f -- "$bundleDir/openssl.cnf" || { rm -rf -- "$bundleDir"; return 1; }
+    previous=$("${xui_folder}/huzf" setting -getCert true 2>/dev/null | awk -F': ' '/^cert:/ {print $2}') || previous=''
+    previousKey=$("${xui_folder}/huzf" setting -getCert true 2>/dev/null | awk -F': ' '/^key:/ {print $2}') || previousKey=''
+    if ! "${xui_folder}/huzf" cert -webCert "$certFile" -webCertKey "$keyFile"; then
+        rm -rf -- "$bundleDir"
+        printf 'Failed to configure the generated self-signed certificate.\n' >&2
+        return 1
+    fi
+    configuredCert=$("${xui_folder}/huzf" setting -getCert true 2>/dev/null | awk -F': ' '/^cert:/ {print $2}') || configuredCert=''
+    configuredKey=$("${xui_folder}/huzf" setting -getCert true 2>/dev/null | awk -F': ' '/^key:/ {print $2}') || configuredKey=''
+    if [[ "$configuredCert" != "$certFile" || "$configuredKey" != "$keyFile" ]]; then
+        if [[ -n "$previous" && -n "$previousKey" ]]; then
+            "${xui_folder}/huzf" cert -webCert "$previous" -webCertKey "$previousKey" >/dev/null 2>&1 || true
+        else
+            "${xui_folder}/huzf" cert -webCert '' -webCertKey '' >/dev/null 2>&1 || true
+        fi
+        rm -rf -- "$bundleDir"
+        printf 'Panel did not retain the generated certificate paths.\n' >&2
+        return 1
+    fi
+    if ! systemctl restart huzf >/dev/null 2>&1 && ! rc-service huzf restart >/dev/null 2>&1; then
+        if [[ -n "$previous" && -n "$previousKey" && -s "$previous" && -s "$previousKey" ]]; then
+            "${xui_folder}/huzf" cert -webCert "$previous" -webCertKey "$previousKey" >/dev/null 2>&1 || true
+        else
+            "${xui_folder}/huzf" cert -webCert '' -webCertKey '' >/dev/null 2>&1 || true
+        fi
+        systemctl restart huzf >/dev/null 2>&1 || rc-service huzf restart >/dev/null 2>&1 || true
+        rm -rf -- "$bundleDir"
+        printf 'Certificate was configured but the panel restart failed.\n' >&2
+        return 1
+    fi
+    printf 'Self-signed certificate installed. Valid for 100 years; browsers will show a trust warning until you trust this certificate.\n'
+}
+
+# Reusable interactive SSL setup (domain, IP, or self-signed)
+# Sets global `SSL_HOST` to the chosen address for Access URL usage
 prompt_and_setup_ssl() {
     local panel_port="$1"
     local web_base_path="$2"
@@ -1561,12 +1639,15 @@ prompt_and_setup_ssl() {
     echo -e "${green}2.${plain} Let's Encrypt for IP Address (6-day validity, auto-renews)"
     echo -e "${green}3.${plain} Custom SSL Certificate (Path to existing files)"
     echo -e "${green}4.${plain} Skip SSL (advanced — behind reverse proxy / SSH tunnel only)"
-    echo -e "${blue}Note:${plain} Options 1 & 2 require port 80 open. Option 3 requires manual paths."
-    echo -e "${blue}Note:${plain} Option 4 serves the panel over plain HTTP — only safe behind nginx/Caddy or an SSH tunnel."
+    echo -e "${green}5.${plain} Self-signed certificate for this IP (100-year validity; browser warning)"
+    echo -e "${blue}Note:${plain} Options 1 & 2 require port 80. Option 5 uses the detected IP and needs no domain or port 80."
+    echo -e "${blue}Note:${plain} A self-signed certificate encrypts traffic, but browsers will warn until you trust it."
+    echo -e "${blue}Note:${plain} Option 3 requires manual paths; option 4 serves plain HTTP and is only safe behind a TLS proxy or SSH tunnel."
     if [[ "$NONINTERACTIVE" == "1" ]]; then
         case "${XUI_SSL_MODE:-none}" in
             domain) ssl_choice="1" ;;
             ip) ssl_choice="2" ;;
+            self-signed) ssl_choice="5" ;;
             none | "") ssl_choice="4" ;;
             *)
                 echo -e "${yellow}Unknown XUI_SSL_MODE='${XUI_SSL_MODE}', defaulting to none (HTTP).${plain}"
@@ -1577,8 +1658,7 @@ prompt_and_setup_ssl() {
         read -rp "Choose an option (default 2 for IP): " ssl_choice
         ssl_choice="${ssl_choice// /}" # Trim whitespace
 
-        # Default to 2 (IP cert) if input is empty or invalid (not 1, 3 or 4)
-        if [[ "$ssl_choice" != "1" && "$ssl_choice" != "3" && "$ssl_choice" != "4" ]]; then
+        if [[ "$ssl_choice" != "1" && "$ssl_choice" != "2" && "$ssl_choice" != "3" && "$ssl_choice" != "4" && "$ssl_choice" != "5" ]]; then
             ssl_choice="2"
         fi
     fi
@@ -1650,6 +1730,30 @@ prompt_and_setup_ssl() {
                     echo -e "${red}✗ IP certificate setup failed. Please check port 80 on both selected addresses.${plain}"
                     SSL_HOST="${server_ip}"
                 fi
+            fi
+            ;;
+        5)
+            if ! ip_ssl_ipv4 "$server_ip"; then
+                echo -e "${red}A valid public IPv4 address is required for self-signed TLS; certificate setup was skipped.${plain}"
+                SSL_SCHEME="http"
+                SSL_HOST="${server_ip}"
+                return 0
+            fi
+            local ipv6_addr
+            if ! ipv6_addr=$(ip_ssl_select_ipv6 "$((1 - NONINTERACTIVE))" "${XUI_SSL_IPV6:-}"); then
+                echo -e "${red}Invalid XUI_SSL_IPV6; self-signed certificate setup was skipped.${plain}"
+                SSL_SCHEME="http"
+                SSL_HOST="${server_ip}"
+                return 0
+            fi
+            if setup_self_signed_certificate "$server_ip" "$ipv6_addr"; then
+                SSL_SCHEME="https"
+                SSL_HOST="$server_ip"
+                echo -e "${green}✓ Self-signed HTTPS configured for ${SSL_HOST}${plain}"
+            else
+                echo -e "${red}Self-signed certificate setup failed; continuing with plain HTTP.${plain}"
+                SSL_SCHEME="http"
+                SSL_HOST="$server_ip"
             fi
             ;;
         3)

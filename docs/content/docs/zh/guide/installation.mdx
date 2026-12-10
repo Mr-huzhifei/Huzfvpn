@@ -42,6 +42,8 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 [管理菜单](/docs/guide/update-uninstall#huzf-管理菜单)，然后
 继续阅读[首次登录](/docs/guide/first-login)。
 
+交互安装的 SSL 菜单提供“为此 IP 生成自签证书”：无需域名和 80 端口，证书有效期为 100 年，并包含服务器 IP。它会加密连接，但浏览器默认不信任自签证书，会显示安全警告；只有在你确认访问的是自己的服务器并手动信任证书后，警告才会消失。无人值守安装可设置 `HUZF_SSL_MODE=self-signed`。
+
 </Tab>
 
 <Tab value="Docker">
