@@ -46,40 +46,37 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 <Tab value="Docker">
 
-默认的 Compose 配置使用 SQLite。克隆仓库（或复制其
-`docker-compose.yml` 和 `Dockerfile`）并启动：
+仓库默认的 `docker-compose.yml` 使用 SQLite、从工作树构建镜像，并将面板端口 `2053`
+发布到所有宿主机网卡。仅在你明确希望直接开放面板端口时使用：
 
 ```bash
 docker compose up -d
 ```
 
-如需使用内置的 **PostgreSQL** 服务，请取消 `docker-compose.yml` 中两行 `HUZF_DB_*`
+宝塔反向代理推荐使用单独的 `docker-compose.baota.yml`。它固定到稳定版镜像
+`v2.0.0`，并将面板和订阅端口限制绑定到宿主机 `127.0.0.1`。将 Compose 文件下载到独立部署目录并启动：
+
+```bash
+mkdir -p huzf-baota && cd huzf-baota
+curl -fLo docker-compose.baota.yml https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.baota.yml
+mkdir -p db cert acme
+docker compose -f docker-compose.baota.yml pull
+docker compose -f docker-compose.baota.yml up -d
+```
+
+配置宝塔 Nginx 和 Huzf 的可信代理 CIDR，参见[宝塔 Docker 反向代理指南](/docs/operations/reverse-proxy)。
+升级前先备份 `db/`、证书和 ACME 状态目录，再将 Compose 文件中的镜像标签改为目标版本，执行 `pull` 和 `up -d`。
+面板 `2053` 和订阅 `2096` 仅发布到 loopback；需要给远程客户端使用的代理入站 TCP/UDP 端口，必须另外发布。
+
+默认 Compose 使用 SQLite。如需使用内置的 **PostgreSQL** 服务，请取消 `docker-compose.yml` 中两行 `HUZF_DB_*`
 的注释，并使用对应 profile 启动：
 
 ```bash
 docker compose --profile postgres up -d
 ```
 
-更想用预构建镜像？它已发布到 GitHub Container Registry。该镜像内置了 Fail2ban（用于
-[IP 限制](/docs/operations/security)），其封禁通过 `iptables` 实现，因此需要 `NET_ADMIN`
-（IPv6 还需 `NET_RAW`）——
-否则封禁只会被记录，而不会实际生效：
-
-```bash title="docker run"
-docker run -d \
-  --cap-add=NET_ADMIN \
-  --cap-add=NET_RAW \
-  -e HUZF_ENABLE_FAIL2BAN=true \
-  -v $PWD/db/:/etc/huzf/ \
-  -v $PWD/cert/:/root/cert/ \
-  --network=host \
-  --restart=unless-stopped \
-  --name huzf \
-  ghcr.io/mr-huzhifei/huzfvpn
-```
-
-`db/` 卷保存 SQLite 数据库（`/etc/huzf/huzf.db`），`cert/`
-保存 TLS 证书，因此你的数据可在升级后保留。
+镜像内置 Fail2ban（用于[IP 限制](/docs/operations/security)），封禁通过 `iptables` 实现，需要 `NET_ADMIN`
+（IPv6 还需要 `NET_RAW`）。Compose 示例已授予这些权限；若使用裸 `docker run`，需自行添加，否则封禁只会被记录而不会实际生效。
 
 </Tab>
 

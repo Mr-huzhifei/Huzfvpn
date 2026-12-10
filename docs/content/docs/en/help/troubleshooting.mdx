@@ -26,10 +26,10 @@ elapsed time.
 
 ## 502 / panel unreachable behind a proxy
 
-- Confirm the panel is listening on the configured port (for example, `2053`).
-- Ensure your [reverse proxy](/docs/operations/reverse-proxy) forwards WebSocket
-  upgrade headers and targets the right port and web base path.
-- Check that the firewall allows connections from the proxy to the panel.
+- Confirm the container is running and its panel port matches the Compose mapping. The Baota example uses `127.0.0.1:2053` as its upstream.
+- Run `curl -v http://127.0.0.1:2053/` on the host to confirm local access, then verify Baota's Nginx config test passes and the site is enabled.
+- Ensure your [reverse proxy](/docs/operations/reverse-proxy) targets the right port and web base path and forwards WebSocket `Upgrade` / `Connection` headers.
+- Check Baota, host, and cloud firewalls between the browser and Nginx, and between Nginx and the container.
 
 ## Certificate problems
 

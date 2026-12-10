@@ -7,6 +7,45 @@ icon: Waypoints
 反向代理让你能够在一个简洁的域名上提供面板和订阅服务，并自动启用 HTTPS，同时将真实端口隐藏在 80/443 端口之后。更希望让面板直接终结 TLS？可以改用
 [`huzf` SSL 菜单](/docs/config/ssl-certificates)来获取证书。
 
+## 宝塔 + Docker
+
+Docker 部署请使用[安装指南](/docs/guide/installation)中的 `docker-compose.baota.yml`：面板 `2053` 和订阅 `2096` 只绑定宿主机 loopback，供宿主机上的宝塔 Nginx 回源，不会通过这些映射直接暴露到公网。
+
+在宝塔为面板域名创建站点并配置证书，然后把下面的 `location` 加到该站点现有的 Nginx `server` 块中。保留宝塔已有的 TLS、日志和站点配置，不要覆盖整个文件：
+
+```nginx title="宝塔 Nginx location"
+location / {
+    proxy_pass http://127.0.0.1:2053;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+}
+```
+
+为使面板识别访客 IP，在宿主机运行 `docker inspect -f '{{range $name, $net := .NetworkSettings.Networks}}{{$name}} {{$net.Gateway}} {{end}}' huzf-baota`，查看容器各网络的网关，并确认宝塔到容器的连接使用哪个网络。打开 Huzf **设置 → 常规 → 可信代理 CIDR**，保留 `127.0.0.1/32,::1/128`，以逗号分隔追加实际网关的单 IP CIDR（IPv4 `/32` 或 IPv6 `/128`），例如 `127.0.0.1/32,::1/128,172.20.0.1/32`。不要信任整个 Docker 子网、`0.0.0.0/0` 或 `::/0`。保存后验证面板记录到的客户端 IP。
+
+订阅服务独立监听 `2096`。推荐在宝塔创建单独的订阅域名站点，并在该站点 `server` 块中加入下面的配置；请求路径会保持不变：
+
+```nginx title="订阅站点"
+location / {
+    proxy_pass http://127.0.0.1:2096;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+在 Huzf 订阅设置中将 `subURI` 设为公开 HTTPS 基础 URL，例如 `https://sub.example.com/<subPath>/`。如需 JSON 或 Clash/Mihomo 地址，也设置相应的 `subJsonURI`、`subClashURI`，并使用面板里配置的对应路径。若设置了 `subDomain`，其值必须与订阅站点域名一致。另一种方式是用明确的专用路径代理订阅，但需确保它与面板 Web 基础路径及订阅的 `subPath`、`subJsonPath`、`subClashPath` 完全一致。只将客户端实际需要的 TCP/UDP 入站端口另行发布并配置防火墙。
+
+在宝塔保存前先测试 Nginx 配置，再重载。验证登录、静态资源、WebSocket、订阅和外网客户端连接。Docker bridge 的网络行为取决于转发路径；确认 Huzf 实际记录的客户端源 IP 和 IP 限制封禁效果，不要仅凭已授予容器 `NET_ADMIN` / `NET_RAW` 就假设宿主机防火墙也会封禁。
+
 ## 生成配置
 
 <ReverseProxyGenerator />
