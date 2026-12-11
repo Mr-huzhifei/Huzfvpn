@@ -1,0 +1,14 @@
+Huzf geodata mirror
+====================
+
+These databases are redistributed under GPL-3.0 from the projects below.
+Their license texts are included in the geodata-latest release. SHA256SUMS
+verifies the mirrored files; each .dat also has an Xray-compatible .sha256sum
+sidecar.
+
+- https://github.com/Loyalsoldier/v2ray-rules-dat
+- https://github.com/FDeghy/Iran-v2ray-rules
+- https://github.com/runetfreedom/russia-v2ray-rules-dat
+
+Regional files are renamed only to let Xray use all datasets together:
+geoip_IR.dat, geosite_IR.dat, geoip_RU.dat, and geosite_RU.dat.

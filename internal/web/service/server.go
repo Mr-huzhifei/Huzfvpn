@@ -2696,21 +2696,25 @@ func (s *ServerService) IsValidGeofileName(filename string) bool {
 	return matched
 }
 
-// Repo is the upstream release base and Asset the name it publishes under; all
-// three publish "geoip.dat", so only FileName tells the local copies apart.
+// Repo is the release base and Asset is its published filename. Tag pins all
+// mirrored files to one repository-owned release.
 type geofileEntry struct {
 	Repo     string
 	Asset    string
 	FileName string
+	Tag      string
 }
 
+const geodataMirrorRepo = "https://github.com/Mr-huzhifei/Huzfvpn"
+const geodataMirrorTag = "geodata-latest"
+
 var geofileAllowlist = map[string]geofileEntry{
-	"geoip.dat":      {"https://github.com/Loyalsoldier/v2ray-rules-dat", "geoip.dat", "geoip.dat"},
-	"geosite.dat":    {"https://github.com/Loyalsoldier/v2ray-rules-dat", "geosite.dat", "geosite.dat"},
-	"geoip_IR.dat":   {"https://github.com/FDeghy/Iran-v2ray-rules", "geoip.dat", "geoip_IR.dat"},
-	"geosite_IR.dat": {"https://github.com/FDeghy/Iran-v2ray-rules", "geosite.dat", "geosite_IR.dat"},
-	"geoip_RU.dat":   {"https://github.com/runetfreedom/russia-v2ray-rules-dat", "geoip.dat", "geoip_RU.dat"},
-	"geosite_RU.dat": {"https://github.com/runetfreedom/russia-v2ray-rules-dat", "geosite.dat", "geosite_RU.dat"},
+	"geoip.dat":      {geodataMirrorRepo, "geoip.dat", "geoip.dat", geodataMirrorTag},
+	"geosite.dat":    {geodataMirrorRepo, "geosite.dat", "geosite.dat", geodataMirrorTag},
+	"geoip_IR.dat":   {geodataMirrorRepo, "geoip_IR.dat", "geoip_IR.dat", geodataMirrorTag},
+	"geosite_IR.dat": {geodataMirrorRepo, "geosite_IR.dat", "geosite_IR.dat", geodataMirrorTag},
+	"geoip_RU.dat":   {geodataMirrorRepo, "geoip_RU.dat", "geoip_RU.dat", geodataMirrorTag},
+	"geosite_RU.dat": {geodataMirrorRepo, "geosite_RU.dat", "geosite_RU.dat", geodataMirrorTag},
 }
 
 // GeodataSource identifies a file Xray downloads through its geodata configuration.
@@ -2730,6 +2734,9 @@ func StandardGeodataSources() []GeodataSource {
 }
 
 func (entry geofileEntry) latestURL() string {
+	if entry.Tag != "" {
+		return entry.taggedURL(entry.Tag)
+	}
 	return entry.Repo + "/releases/latest/download/" + entry.Asset
 }
 
@@ -2819,13 +2826,20 @@ func (s *ServerService) UpdateGeofile(fileName string) error {
 func (s *ServerService) stageGeofileRelease(client *http.Client, entries []geofileEntry, binFolder, stageDir string) ([]stagedGeofile, error) {
 	// Resolve "latest" once. These upstreams publish several times a day, and a
 	// release landing mid-batch would check one release's digest against another's bytes.
-	tag, err := resolveGeofileTag(client, entries[0].latestURL())
-	if err != nil {
-		return nil, common.NewErrorf("Error resolving Geofile release from %s: %v", entries[0].Repo, err)
+	tag := entries[0].Tag
+	if tag == "" {
+		var err error
+		tag, err = resolveGeofileTag(client, entries[0].latestURL())
+		if err != nil {
+			return nil, common.NewErrorf("Error resolving Geofile release from %s: %v", entries[0].Repo, err)
+		}
 	}
 
 	var staged []stagedGeofile
 	for _, entry := range entries {
+		if entry.Tag != "" && entry.Tag != tag {
+			return nil, common.NewErrorf("Geofiles from %s must use the same release tag", entry.Repo)
+		}
 		destPath := filepath.Join(binFolder, entry.FileName)
 		stagePath := filepath.Join(stageDir, entry.FileName)
 		changed, err := s.stageGeofile(client, entry, tag, destPath, stagePath)

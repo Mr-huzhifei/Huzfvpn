@@ -14,6 +14,7 @@ import {
   directSettings,
   ipv4Settings,
 } from '../basics/constants';
+import { useGeoCountryOptions } from '../basics/useGeoCountryOptions';
 import {
   getDefaultOutboundTag,
   ruleGetter,
@@ -29,6 +30,9 @@ interface RoutingBasicProps {
 
 export default function RoutingBasic({ templateSettings, setTemplateSettings }: RoutingBasicProps) {
   const { t } = useTranslation();
+  const ipOptions = useGeoCountryOptions('ip', IPS_OPTIONS);
+  const domainOptions = useGeoCountryOptions('site', DOMAINS_OPTIONS);
+  const blockedDomainOptions = useGeoCountryOptions('site', BLOCK_DOMAINS_OPTIONS);
 
   const mutate = useCallback(
     (mutator: (next: XraySettingsValue) => void) => {
@@ -109,7 +113,7 @@ export default function RoutingBasic({ templateSettings, setTemplateSettings }: 
             tagRender={selectTagRender}
             value={blockedIPs}
             style={{ width: '100%' }}
-            options={IPS_OPTIONS}
+            options={ipOptions}
             onChange={(v) => mutate((tt) => ruleSetter(tt, 'blocked', 'ip', v))}
           />
         }
@@ -124,7 +128,7 @@ export default function RoutingBasic({ templateSettings, setTemplateSettings }: 
             tagRender={selectTagRender}
             value={blockedDomains}
             style={{ width: '100%' }}
-            options={BLOCK_DOMAINS_OPTIONS}
+            options={blockedDomainOptions}
             onChange={(v) => mutate((tt) => ruleSetter(tt, 'blocked', 'domain', v))}
           />
         }
@@ -146,7 +150,7 @@ export default function RoutingBasic({ templateSettings, setTemplateSettings }: 
             tagRender={selectTagRender}
             value={directIPs}
             style={{ width: '100%' }}
-            options={IPS_OPTIONS}
+            options={ipOptions}
             onChange={(v) =>
               mutate((tt) => {
                 ruleSetter(tt, 'direct', 'ip', v);
@@ -166,7 +170,7 @@ export default function RoutingBasic({ templateSettings, setTemplateSettings }: 
             tagRender={selectTagRender}
             value={directDomains}
             style={{ width: '100%' }}
-            options={DOMAINS_OPTIONS}
+            options={domainOptions}
             onChange={(v) =>
               mutate((tt) => {
                 ruleSetter(tt, 'direct', 'domain', v);
