@@ -321,7 +321,7 @@ printf "Le_Alt='no'\n" > "$legacy/$ipv4/$ipv4.conf"
 [[ "$(grep -cx 'arg=--listen-v4' "$ACME_LOG")" == 1 && "$(grep -cx 'arg=--listen-v6' "$ACME_LOG")" == 1 ]] || fail 'dual-stack flags absent'
 [[ "$(grep -cx "arg=$ipv6" "$ACME_LOG")" == 1 ]] || fail 'IPv6 SAN duplicated or missing'
 grep -Fq '/unrelated-cron' "$CRON_FILE" || fail 'crontab lost an unrelated entry'
-[[ "$(grep -c 'huzf managed IP certificate' "$CRON_FILE")" == 1 ]] || fail 'persistent cron missing or duplicated'
+[[ "$(grep -c 'x-ui managed IP certificate' "$CRON_FILE")" == 1 ]] || fail 'persistent cron missing or duplicated'
 cmp "$TEMP/account.conf" "${acme%/*}/account.conf" || fail 'global account config changed'
 grep -qx 'unrelated certificate' "$legacy/example.net_ecc/marker"
 export RELOAD_FAIL=0 RENEW_MODE=skip
