@@ -47,8 +47,13 @@ prompt_and_setup_ssl 2053 / 198.51.100.8 <<< $'\ny\nn\n' > "$TEMP/rejected" 2>&1
 [[ -z "$captured" ]] || fail 'interactive installer included a rejected address'
 printf 'PASS: installer consent, explicit configuration, no unattended prompts, and validation before service stop\n'
 
+# The extracted menu calls these service and issuance stubs indirectly.
+# shellcheck disable=SC2317,SC2329
 setup_ip_certificate() { return 1; }
+# The sourced installer functions call these stubs through command lookup.
+# shellcheck disable=SC2317,SC2329
 systemctl() { :; }
+# shellcheck disable=SC2317,SC2329
 rc-service() {
     case "$*" in
         'huzf stop') : ;;
@@ -75,17 +80,22 @@ ip_ssl_enable_openrc_cron alpine
 [[ "$(cat "$TEMP/cron")" == $'rc-update add dcron default\nrc-service dcron start' ]] || fail 'Alpine cron was not enabled and started'
 printf 'PASS: IP setup keeps an existing daemon and enables Alpine cron when needed\n'
 
+# shellcheck disable=SC2034
 SELF_SIGNED_DIR="$TEMP/self-signed-panel"
 mkdir -p "$SELF_SIGNED_DIR/home"
 HOME="$SELF_SIGNED_DIR/home"
 SELF_SIGNED_SETTINGS="$SELF_SIGNED_DIR/settings"
 export HOME SELF_SIGNED_SETTINGS
+# The test writes a CLI stub whose expansions must happen when the stub runs.
+# shellcheck disable=SC2016
 printf '#!/usr/bin/env bash\nif [[ "$1" == setting ]]; then [[ ! -f "$SELF_SIGNED_SETTINGS" ]] || cat "$SELF_SIGNED_SETTINGS"; exit 0; fi\nprintf "%%s\\n" "$*" >> "$SELF_SIGNED_TEST_LOG"\nif [[ "$1" == cert ]]; then cert="" key=""; shift; while (($#)); do case "$1" in -webCert) cert="$2"; shift ;; -webCertKey) key="$2"; shift ;; esac; shift; done; printf "cert: %%s\\nkey: %%s\\n" "$cert" "$key" > "$SELF_SIGNED_SETTINGS"; fi\n' > "$SELF_SIGNED_DIR/huzf"
 chmod +x "$SELF_SIGNED_DIR/huzf"
 xui_folder="$SELF_SIGNED_DIR"
 HUZF_MAIN_FOLDER="$SELF_SIGNED_DIR"
 export HUZF_MAIN_FOLDER SELF_SIGNED_TEST_LOG="$TEMP/cert-command"
 export XUI_SSL_IPV6='2001:4860::1' XUI_SSL_MODE=self-signed
+# The sourced SSL function dispatches the service command by its name.
+# shellcheck disable=SC2317,SC2329
 systemctl() { printf '%s\n' "$*" >> "$TEMP/service"; }
 SSL_HOST=''
 prompt_and_setup_ssl 2053 / 198.51.100.8 > "$TEMP/self-signed-output" 2>&1 || fail 'self-signed certificate mode aborted installation'
