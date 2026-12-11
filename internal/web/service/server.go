@@ -1023,7 +1023,11 @@ func (s *ServerService) GetXrayVersions() ([]string, error) {
 		return nil, err
 	}
 
-	var versions []string
+	type parsedXrayVersion struct {
+		tag                 string
+		major, minor, patch int
+	}
+	parsedVersions := make([]parsedXrayVersion, 0, len(releases))
 	for _, release := range releases {
 		tagVersion := strings.TrimPrefix(release.TagName, "v")
 		tagParts := strings.Split(tagVersion, ".")
@@ -1041,8 +1045,26 @@ func (s *ServerService) GetXrayVersions() ([]string, error) {
 		upstreamOK := major > 26 || (major == 26 && minor > 6) || (major == 26 && minor == 6 && patch >= 27)
 		forkOK := major == 2
 		if upstreamOK || forkOK {
-			versions = append(versions, release.TagName)
+			parsedVersions = append(parsedVersions, parsedXrayVersion{
+				tag: release.TagName, major: major, minor: minor, patch: patch,
+			})
 		}
+	}
+	slices.SortFunc(parsedVersions, func(a, b parsedXrayVersion) int {
+		if c := cmp.Compare(b.major, a.major); c != 0 {
+			return c
+		}
+		if c := cmp.Compare(b.minor, a.minor); c != 0 {
+			return c
+		}
+		if c := cmp.Compare(b.patch, a.patch); c != 0 {
+			return c
+		}
+		return strings.Compare(a.tag, b.tag)
+	})
+	versions := make([]string, 0, len(parsedVersions))
+	for _, version := range parsedVersions {
+		versions = append(versions, version.tag)
 	}
 	return versions, nil
 }

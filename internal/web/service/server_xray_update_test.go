@@ -83,6 +83,38 @@ func xrayReleaseServer(t *testing.T, version string, asset []byte) {
 	t.Cleanup(func() { xrayReleasesURL, xrayDownloadURL, xrayFallbackDownloadURL = releases, download, fallback })
 }
 
+func TestXrayVersionsSortNewestFirstAndRetainForkVersions(t *testing.T) {
+	const releasesJSON = `[
+		{"tag_name":"v26.10.31"},
+		{"tag_name":"v26.11.9"},
+		{"tag_name":"v2.3.4"},
+		{"tag_name":"v26.9.30"},
+		{"tag_name":"v26.11.8"},
+		{"tag_name":"dev-latest"}
+	]`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/releases" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(releasesJSON))
+	}))
+	defer srv.Close()
+
+	previous := xrayReleasesURL
+	xrayReleasesURL = srv.URL + "/releases"
+	t.Cleanup(func() { xrayReleasesURL = previous })
+
+	got, err := (&ServerService{}).GetXrayVersions()
+	if err != nil {
+		t.Fatalf("GetXrayVersions: %v", err)
+	}
+	want := []string{"v26.11.9", "v26.11.8", "v26.10.31", "v26.9.30", "v2.3.4"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("versions = %v, want %v", got, want)
+	}
+}
+
 func TestXrayDownloadURLsPreferHuzfThenUpstream(t *testing.T) {
 	releases, download, fallback := xrayReleasesURL, xrayDownloadURL, xrayFallbackDownloadURL
 	xrayDownloadURL = "https://github.com/Mr-huzhifei/HuzfXray/releases/download"
