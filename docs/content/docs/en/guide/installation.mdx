@@ -43,6 +43,12 @@ After installation, run `huzf` to open the
 [management menu](/docs/guide/update-uninstall#management-menu), then continue
 to [First login](/docs/guide/first-login).
 
+The interactive SSL menu can generate a 100-year self-signed certificate for the
+server IP. It needs no domain or port 80 and includes the IP as a subject
+alternative name. Traffic is encrypted, but browsers do not trust self-signed
+certificates by default and will show a warning until you explicitly trust it.
+For unattended installs, set `HUZF_SSL_MODE=self-signed`.
+
 </Tab>
 
 <Tab value="Docker">

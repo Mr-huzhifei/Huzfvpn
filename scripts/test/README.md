@@ -23,8 +23,9 @@ external echo service. Run the same commands on Debian/Ubuntu and AlmaLinux/RHEL
 install test dependencies in a disposable container if they are missing locally.
 
 The tests cover real embedded installer/menu functions, discovery and consent,
-unattended overrides, both socket families, actual IP SAN types and matching keys,
-failed issuance and installation, failed restoration, interruption, shared-path
+unattended overrides, self-signed IP SANs and 100-year validity, both socket
+families, actual IP SAN types and matching keys, failed issuance and installation,
+failed restoration, interruption, shared-path
 locking, rejected automatic renewals, and the persisted renewal runner. Package
 installation, ACME orders, and panel/service operations are mocked at their command
 boundaries.

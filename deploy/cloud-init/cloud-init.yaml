@@ -28,7 +28,7 @@ write_files:
 
       # --- Non-interactive install knobs --------------------------------------
       export HUZF_NONINTERACTIVE=1
-      # SSL mode: none (plain HTTP, default) | ip | domain
+      # SSL mode: none (plain HTTP, default) | ip | domain | self-signed (IP, 100 years; browser warning)
       export HUZF_SSL_MODE="${HUZF_SSL_MODE:-none}"
       # Pin credentials instead of random (leave unset for secure random values):
       #   export HUZF_USERNAME="admin2"

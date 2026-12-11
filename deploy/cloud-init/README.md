@@ -29,7 +29,7 @@ Edit the `export HUZF_*` lines inside the `write_files` block of
 
 | Env var | Default | Meaning |
 | --- | --- | --- |
-| `HUZF_SSL_MODE` | `none` | `none` (plain HTTP), `ip` (Let's Encrypt IP cert), `domain` |
+| `HUZF_SSL_MODE` | `none` | `none` (plain HTTP), `ip` (Let's Encrypt IP cert), `domain`, `self-signed` (IP cert, 100 years; browser trust warning) |
 | `HUZF_USERNAME` | random | Admin username |
 | `HUZF_PASSWORD` | random | Admin password |
 | `HUZF_PANEL_PORT` | random high port | Panel listen port |
@@ -41,7 +41,9 @@ Edit the `export HUZF_*` lines inside the `write_files` block of
 > **TLS note:** `none` serves the panel over plain HTTP on a random high port —
 > fine behind a reverse proxy or an SSH tunnel, but put TLS in front of it before
 > exposing the panel publicly. `domain` mode needs a public DNS A record pointing
-> at the box and port 80 reachable at install time.
+> at the box and port 80 reachable at install time. `self-signed` needs no domain
+> or port 80 and makes a 100-year certificate for the detected IPv4 address; it
+> encrypts traffic, but browsers will warn until you explicitly trust that cert.
 
 ## Per-provider usage
 
