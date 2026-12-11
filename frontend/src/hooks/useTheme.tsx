@@ -48,9 +48,12 @@ function parseStoredMode(raw: string | null, legacyDark: boolean): ThemeMode {
 
 function readMode(): ThemeMode {
   try {
-    return parseStoredMode(localStorage.getItem(STORAGE_MODE), readBool(STORAGE_DARK, true));
+    const storedMode = localStorage.getItem(STORAGE_MODE);
+    const legacyDark = localStorage.getItem(STORAGE_DARK);
+    if (storedMode === null && legacyDark === null) return 'system';
+    return parseStoredMode(storedMode, legacyDark === null ? true : legacyDark === 'true');
   } catch {
-    return 'dark';
+    return 'system';
   }
 }
 

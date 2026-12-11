@@ -69,6 +69,7 @@ test('preserves unrelated body classes when applying the Storybook theme', () =>
 });
 
 test('preserves unrelated body classes when applying the panel theme', () => {
+  localStorage.setItem('theme-mode', 'dark');
   document.body.className = 'panel-fixture';
   const message = document.createElement('div');
   message.id = 'message';
