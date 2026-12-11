@@ -168,7 +168,7 @@ fail2ban_mode=install
 		if start < 0 {
 			t.Fatalf("%s: missing configuration call in %s", script, parent)
 		}
-		driver += "finish_setup() {" + body[start:] + "finish_setup\n"
+		driver += "finish_setup() {\n    local legacy_service_unit=\"\" legacy_rc_unit=\"\"\n" + body[start:] + "finish_setup\n"
 	} else {
 		driver += fmt.Sprintf("for ((i=0; i<%d; i++)); do %s || exit $?; done\n", runs, function)
 	}
@@ -491,9 +491,6 @@ fake_curl() {
 			}
 			if got := readScriptState(t, dir, "x-ui/huzf"); got != binary {
 				t.Fatalf("retry did not place the Huzf binary at the install root")
-			}
-			if _, err := os.Stat(filepath.Join(dir, "x-ui", "huzf", "huzf")); !os.IsNotExist(err) {
-				t.Fatalf("release was nested inside the install directory: %v", err)
 			}
 			if got := readScriptState(t, dir, "x-ui/bin/custom.dat"); got != "keep custom data\n" {
 				t.Fatalf("update did not preserve an unrelated custom bin file: %q", got)

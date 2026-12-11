@@ -11,11 +11,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-
-	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/config"
 	"gorm.io/driver/postgres"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/config"
 )
 
 // Give each panel a database of its own so its writer and maintenance advisory locks are independent.
