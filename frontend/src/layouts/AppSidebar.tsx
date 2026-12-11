@@ -45,7 +45,7 @@ const DONATE_URL = 'https://www.huzf.cn/sponsor.html';
 // The palette listens for Ctrl as well as Cmd, so the chip must not show a
 // Mac glyph to the Linux and Windows operators who are most of this panel's.
 const SHORTCUT_MODIFIER = /Mac|iPhone|iPad|iPod/.test(navigator.userAgent) ? '⌘' : 'Ctrl';
-const DOCS_URL = 'https://docs.sanaei.dev/';
+const DOCS_URL = 'https://mr-huzhifei.github.io/Huzfvpn/';
 const REPO_URL = 'https://github.com/Mr-huzhifei';
 const LOGOUT_KEY = '__logout__';
 const RAIL_WIDTH = 72;

@@ -1,12 +1,14 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, Col, ConfigProvider, Layout, Row, Tabs, Typography } from 'antd';
+import { Alert, Card, Col, ConfigProvider, Layout, Row, Spin, Tabs, Typography } from 'antd';
 import SwaggerUI from 'swagger-ui-react';
 import 'swagger-ui-react/swagger-ui.css';
 
 import { useTheme } from '@/hooks/useTheme';
 import AppSidebar from '@/layouts/AppSidebar';
 import { EXAMPLES } from '@/generated/examples';
+import { localizeApiSpec, type OpenApiDocument } from './localize';
+import { zhCNApiDocTranslations, zhCNWebSocketDocs } from './zh-CN';
 import { buildWebSocketEvents } from './websocket-events';
 import './ApiDocsPage.css';
 
@@ -71,7 +73,54 @@ const sectionTabsPlugin = {
 
 export default function ApiDocsPage() {
   const { isDark, isUltra, antdThemeConfig } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage || i18n.language;
+  const isChinese = language.toLowerCase() === 'zh-cn';
+  const events = useMemo(
+    () =>
+      isChinese
+        ? websocketEvents.map((event) => ({
+            ...event,
+            summary:
+              zhCNWebSocketDocs.eventSummaries[
+                event.type as keyof typeof zhCNWebSocketDocs.eventSummaries
+              ] ?? event.summary,
+          }))
+        : websocketEvents,
+    [isChinese],
+  );
+  const [specState, setSpecState] = useState<
+    { language: string; spec: OpenApiDocument } | { language: string; error: true } | null
+  >(null);
+  const localizedSpec =
+    specState?.language === language && 'spec' in specState ? specState.spec : null;
+  const specError = specState?.language === language && 'error' in specState;
+
+  useEffect(() => {
+    if (!isChinese) return;
+
+    const controller = new AbortController();
+    fetch(openApiUrl, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(`OpenAPI request failed: ${response.status}`);
+        return response.json();
+      })
+      .then((spec: OpenApiDocument) => {
+        if (!controller.signal.aborted) {
+          setSpecState({
+            language,
+            spec: localizeApiSpec(spec, {
+              ...zhCNApiDocTranslations,
+              websocketEventSummaries: zhCNWebSocketDocs.eventSummaries,
+            }),
+          });
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setSpecState({ language, error: true });
+      });
+    return () => controller.abort();
+  }, [isChinese, language]);
 
   const pageClass = useMemo(() => {
     const classes = ['api-docs-page'];
@@ -91,34 +140,64 @@ export default function ApiDocsPage() {
               items={[
                 {
                   key: 'panel-api',
-                  label: 'huzf Panel API',
+                  label: isChinese ? 'huzf 面板 API' : 'huzf Panel API',
                   children: (
                     <div className="docs-wrapper" role="region" aria-label={t('menu.apiDocs')}>
-                      <SwaggerUI
-                        url={openApiUrl}
-                        docExpansion="list"
-                        deepLinking={false}
-                        plugins={[sectionTabsPlugin]}
-                        tryItOutEnabled
-                        persistAuthorization
-                      />
+                      {specError ? (
+                        <Alert
+                          type="error"
+                          showIcon
+                          message={
+                            isChinese ? '无法加载 API 文档' : 'Unable to load API documentation'
+                          }
+                          description={
+                            isChinese
+                              ? '请检查面板连接后重试。'
+                              : 'Check the panel connection and try again.'
+                          }
+                        />
+                      ) : isChinese && !localizedSpec ? (
+                        <Spin description="正在加载 API 文档…" />
+                      ) : (
+                        <SwaggerUI
+                          key={isChinese ? 'zh-CN' : 'default'}
+                          {...(isChinese ? { spec: localizedSpec! } : { url: openApiUrl })}
+                          docExpansion="list"
+                          deepLinking={false}
+                          plugins={[sectionTabsPlugin]}
+                          tryItOutEnabled
+                          persistAuthorization
+                        />
+                      )}
                     </div>
                   ),
                 },
                 {
                   key: 'websocket-events',
-                  label: 'WebSocket events',
+                  label: isChinese ? zhCNWebSocketDocs.tabTitle : 'WebSocket events',
                   children: (
                     <section className="websocket-events">
                       <Typography.Paragraph>
-                        After the cookie-authenticated{' '}
-                        <Typography.Text code>GET /ws</Typography.Text> upgrade, every server
-                        message uses{' '}
-                        <Typography.Text code>{'{ type, payload, time }'}</Typography.Text>. The
-                        time value is Unix milliseconds.
+                        {isChinese ? (
+                          <>
+                            通过已登录的 Cookie 认证并将{' '}
+                            <Typography.Text code>GET /ws</Typography.Text> 连接升级为 WebSocket
+                            后，服务器会持续推送消息。每条消息格式为{' '}
+                            <Typography.Text code>{'{ type, payload, time }'}</Typography.Text>
+                            。time 字段为 Unix 毫秒时间戳。
+                          </>
+                        ) : (
+                          <>
+                            After the cookie-authenticated{' '}
+                            <Typography.Text code>GET /ws</Typography.Text> upgrade, every server
+                            message uses{' '}
+                            <Typography.Text code>{'{ type, payload, time }'}</Typography.Text>. The
+                            time value is Unix milliseconds.
+                          </>
+                        )}
                       </Typography.Paragraph>
                       <Row gutter={[12, 12]}>
-                        {websocketEvents.map((event) => (
+                        {events.map((event) => (
                           <Col key={event.type} xs={24} sm={12} xl={8}>
                             <Card
                               size="small"

@@ -77,6 +77,18 @@ afterEach(() => {
 });
 
 describe('theme mode', () => {
+  it('follows the OS scheme on first visit when no theme preference is stored', () => {
+    const ui = renderHarness();
+
+    expect(ui.mode()).toBe('system');
+    expect(ui.dark()).toBe('true');
+
+    flipSystemScheme(false);
+
+    expect(ui.dark()).toBe('false');
+    expect(document.body.classList.contains('light')).toBe(true);
+  });
+
   it('honours the legacy dark-mode boolean when theme-mode was never written', () => {
     localStorage.setItem('dark-mode', 'false');
 
@@ -102,6 +114,7 @@ describe('theme mode', () => {
   });
 
   it('keeps an explicit mode pinned when the OS scheme changes', () => {
+    localStorage.setItem('theme-mode', 'dark');
     const ui = renderHarness();
     expect(ui.mode()).toBe('dark');
 
@@ -113,6 +126,7 @@ describe('theme mode', () => {
   });
 
   it('cycles light → dark → ultra dark → system → light', () => {
+    localStorage.setItem('theme-mode', 'dark');
     const ui = renderHarness();
     const seen: string[] = [];
 

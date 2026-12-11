@@ -86,6 +86,15 @@ test('uses the custom repository and donation links and omits the sponsor route'
   window.X_UI_CUR_VER = previousVersion;
 });
 
+test('opens the project GitHub Pages documentation from the sidebar', async () => {
+  const view = await renderSidebar();
+  fireEvent.mouseEnter(view.container.querySelector('.ant-sidebar')!);
+
+  expect(screen.getByRole('link', { name: 'Documentation' }).getAttribute('href')).toBe(
+    'https://mr-huzhifei.github.io/Huzfvpn/',
+  );
+});
+
 test('labels the palette shortcut with the modifier the platform actually uses', async () => {
   const view = await renderSidebar();
   const chip = view.container.querySelector('.sidebar-command-kbd');
