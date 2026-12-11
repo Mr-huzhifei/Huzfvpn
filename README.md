@@ -213,8 +213,11 @@ Contributions are welcome. Please read the [Contributing Guide](/CONTRIBUTING.md
 
 ## Acknowledgment
 
+- [Loyalsoldier v2ray rules dat](https://github.com/Loyalsoldier/v2ray-rules-dat) (License: **GPL-3.0**): _Enhanced GeoIP and GeoSite databases for V2Ray/Xray and compatible clients._
 - [Iran v2ray rules](https://github.com/FDeghy/Iran-v2ray-rules) (License: **GPL-3.0**): _Enhanced v2ray/xray and v2ray/xray-clients routing rules with built-in Iranian domains and a focus on security and adblocking._
 - [Russia v2ray rules](https://github.com/runetfreedom/russia-v2ray-rules-dat) (License: **GPL-3.0**): _This repository contains automatically updated V2Ray routing rules based on data on blocked domains and addresses in Russia._
+
+The six GeoIP/GeoSite databases used by the installer are mirrored in this project's [geodata-latest release](https://github.com/Mr-huzhifei/Huzfvpn/releases/tag/geodata-latest). The mirror includes upstream license texts and SHA-256 checksums.
 
 ## Community Tools
 

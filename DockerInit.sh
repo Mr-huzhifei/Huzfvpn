@@ -72,10 +72,11 @@ tar -xzf "${MTG_PKG}.tar.gz"
 mv "${MTG_PKG}/mtg-multi" "${MTG_BIN}"
 rm -rf "${MTG_PKG}" "${MTG_PKG}.tar.gz"
 chmod +x "${MTG_BIN}"
-curl -sfLRO https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat
-curl -sfLRO https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat
-curl -sfLRo geoip_IR.dat https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geoip.dat
-curl -sfLRo geosite_IR.dat https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geosite.dat
-curl -sfLRo geoip_RU.dat https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat
-curl -sfLRo geosite_RU.dat https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat
+GEODATA_URL="https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest"
+curl -sfL -o geoip.dat "${GEODATA_URL}/geoip.dat"
+curl -sfL -o geosite.dat "${GEODATA_URL}/geosite.dat"
+curl -sfL -o geoip_IR.dat "${GEODATA_URL}/geoip_IR.dat"
+curl -sfL -o geosite_IR.dat "${GEODATA_URL}/geosite_IR.dat"
+curl -sfL -o geoip_RU.dat "${GEODATA_URL}/geoip_RU.dat"
+curl -sfL -o geosite_RU.dat "${GEODATA_URL}/geosite_RU.dat"
 cd ../../

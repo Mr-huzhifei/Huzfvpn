@@ -15,6 +15,7 @@ import { onNumber } from '@/utils/onNumber';
 import { SettingListItem } from '@/components/ui';
 import { GoRegexInput, selectTagRender } from '@/components/form';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useGeoCountryOptions } from '@/pages/xray/basics/useGeoCountryOptions';
 import { catTabLabel } from './catTabLabel';
 import { sanitizePath, normalizePath } from './uriPath';
 import { remoteSourceBadge } from './subscriptionShared';
@@ -90,6 +91,9 @@ export default function SubscriptionFormatsTab({
 }: SubscriptionFormatsTabProps) {
   const { t } = useTranslation();
   const { isMobile } = useMediaQuery();
+  const directIpOptions = useGeoCountryOptions('ip', directIPsOptions);
+  const directDomainOptions = useGeoCountryOptions('site', directDomainsOptions);
+  const blockDomainOptions = useGeoCountryOptions('site', blockDomainsOptions);
 
   const muxEnabled = allSetting.subJsonMux !== '';
 
@@ -423,7 +427,7 @@ export default function SubscriptionFormatsTab({
                       value={ruleValues('direct', 'ip')}
                       style={{ width: '100%' }}
                       onChange={(v) => setRuleValues('direct', 'ip', DEFAULT_DIRECT_RULES[1], v)}
-                      options={directIPsOptions}
+                      options={directIpOptions}
                     />
                   </SettingListItem>
                   <SettingListItem
@@ -442,7 +446,7 @@ export default function SubscriptionFormatsTab({
                       onChange={(v) =>
                         setRuleValues('direct', 'domain', DEFAULT_DIRECT_RULES[0], v)
                       }
-                      options={directDomainsOptions}
+                      options={directDomainOptions}
                     />
                   </SettingListItem>
                 </div>
@@ -474,7 +478,7 @@ export default function SubscriptionFormatsTab({
                       value={ruleValues('block', 'domain')}
                       style={{ width: '100%' }}
                       onChange={(v) => setRuleValues('block', 'domain', DEFAULT_BLOCK_RULES[0], v)}
-                      options={blockDomainsOptions}
+                      options={blockDomainOptions}
                     />
                   </SettingListItem>
                   <SettingListItem paddings="small" title={t('pages.xray.blockips')}>
@@ -484,7 +488,7 @@ export default function SubscriptionFormatsTab({
                       value={ruleValues('block', 'ip')}
                       style={{ width: '100%' }}
                       onChange={(v) => setRuleValues('block', 'ip', BLOCK_IP_RULE, v)}
-                      options={directIPsOptions}
+                      options={directIpOptions}
                     />
                   </SettingListItem>
                 </div>

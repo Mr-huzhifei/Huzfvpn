@@ -1,0 +1,98 @@
+name: Mirror geodata
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths: ['.github/workflows/geodata-mirror.yml']
+  schedule:
+    - cron: '17 3 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: geodata-mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download and verify upstream databases
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p mirror
+
+          fetch_verified() {
+            local repository="$1" asset="$2" output="$3"
+            local base="https://github.com/${repository}/releases/latest/download/${asset}"
+            local sidecar="${RUNNER_TEMP}/${asset}.sha256sum"
+            curl --fail --retry 5 --retry-all-errors --retry-delay 3 -L "$base" -o "mirror/${output}"
+            curl --fail --retry 5 --retry-all-errors --retry-delay 3 -L "${base}.sha256sum" -o "$sidecar"
+            local expected actual
+            expected="$(awk -v wanted="$asset" '{ name=$2; if (substr(name, 1, 1) == "*") name=substr(name, 2); sub(/^.*\//, "", name); if (name == wanted) { print $1; exit } }' "$sidecar")"
+            if [[ ! "$expected" =~ ^[[:xdigit:]]{64}$ ]]; then
+              echo "missing or malformed upstream SHA-256 for ${repository}/${asset}" >&2
+              exit 1
+            fi
+            actual="$(sha256sum "mirror/${output}" | cut -d ' ' -f 1)"
+            if [[ "${actual,,}" != "${expected,,}" ]]; then
+              echo "upstream SHA-256 mismatch for ${repository}/${asset}" >&2
+              exit 1
+            fi
+            printf '%s  %s\n' "$actual" "$output" > "mirror/${output}.sha256sum"
+          }
+
+          fetch_verified Loyalsoldier/v2ray-rules-dat geoip.dat geoip.dat
+          fetch_verified Loyalsoldier/v2ray-rules-dat geosite.dat geosite.dat
+          fetch_verified FDeghy/Iran-v2ray-rules geoip.dat geoip_IR.dat
+          fetch_verified FDeghy/Iran-v2ray-rules geosite.dat geosite_IR.dat
+          fetch_verified runetfreedom/russia-v2ray-rules-dat geoip.dat geoip_RU.dat
+          fetch_verified runetfreedom/russia-v2ray-rules-dat geosite.dat geosite_RU.dat
+
+      - name: Include source licenses and notices
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --retry 5 --retry-all-errors --retry-delay 3 -L \
+            https://raw.githubusercontent.com/Loyalsoldier/v2ray-rules-dat/master/LICENSE \
+            -o mirror/LICENSE-Loyalsoldier-v2ray-rules-dat
+          curl --fail --retry 5 --retry-all-errors --retry-delay 3 -L \
+            https://raw.githubusercontent.com/FDeghy/Iran-v2ray-rules/main/LICENSE \
+            -o mirror/LICENSE-FDeghy-Iran-v2ray-rules
+          curl --fail --retry 5 --retry-all-errors --retry-delay 3 -L \
+            https://raw.githubusercontent.com/runetfreedom/russia-v2ray-rules-dat/main/LICENSE \
+            -o mirror/LICENSE-runetfreedom-russia-v2ray-rules-dat
+          cd mirror
+          sha256sum *.dat > SHA256SUMS
+          cp "$GITHUB_WORKSPACE/.github/geodata-THIRD-PARTY-NOTICES.txt" THIRD-PARTY-NOTICES.txt
+
+      - name: Publish repository-owned geodata release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMMIT: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=geodata-latest
+          git tag -f "$tag" "$COMMIT"
+          git push --force origin "refs/tags/${tag}"
+          notes_file="${RUNNER_TEMP}/geodata-release-notes.md"
+          cp "$GITHUB_WORKSPACE/.github/geodata-release-notes.md" "$notes_file"
+          printf '\nMirrored from upstream at %s. Source commit: %s.\n' \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$COMMIT" >> "$notes_file"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --prerelease --latest=false \
+              --title "Geodata mirror ${COMMIT:0:8}" --notes-file "$notes_file"
+            gh release upload "$tag" mirror/* --clobber
+          else
+            gh release create "$tag" mirror/* --prerelease --latest=false \
+              --target "$COMMIT" --title "Geodata mirror ${COMMIT:0:8}" \
+              --notes-file "$notes_file"
+          fi

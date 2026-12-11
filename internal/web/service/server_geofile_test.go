@@ -166,7 +166,7 @@ func restartStub(t *testing.T, called *bool) {
 func TestUpdateGeofileInstallsVerifiedFile(t *testing.T) {
 	srv, _ := geofileServer(t, []fakeUpstream{{repo: "a", assets: map[string]string{"geoip.dat": "good geoip payload"}}})
 	binFolder := geofileTestEnv(t, map[string]geofileEntry{
-		"geoip.dat": {srv.URL + "/a", "geoip.dat", "geoip.dat"},
+		"geoip.dat": {srv.URL + "/a", "geoip.dat", "geoip.dat", ""},
 	})
 
 	var restarted bool
@@ -188,6 +188,37 @@ func TestUpdateGeofileInstallsVerifiedFile(t *testing.T) {
 	}
 }
 
+func TestUpdateGeofileUsesPinnedMirrorRelease(t *testing.T) {
+	const body = "mirrored geoip payload"
+	sum := sha256.Sum256([]byte(body))
+	mux := http.NewServeMux()
+	mux.HandleFunc("/mirror/releases/download/geodata-latest/geoip.dat", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(body))
+	})
+	mux.HandleFunc("/mirror/releases/download/geodata-latest/geoip.dat.sha256sum", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write(fmt.Appendf(nil, "%s  geoip.dat\n", hex.EncodeToString(sum[:])))
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+
+	binFolder := geofileTestEnv(t, map[string]geofileEntry{
+		"geoip.dat": {Repo: srv.URL + "/mirror", Asset: "geoip.dat", FileName: "geoip.dat", Tag: "geodata-latest"},
+	})
+	var restarted bool
+	restartStub(t, &restarted)
+
+	if err := (&ServerService{}).UpdateGeofile(""); err != nil {
+		t.Fatalf("UpdateGeofile: %v", err)
+	}
+	got, err := os.ReadFile(filepath.Join(binFolder, "geoip.dat"))
+	if err != nil || string(got) != body {
+		t.Fatalf("installed payload = %q, err %v; want %q", got, err, body)
+	}
+	if !restarted {
+		t.Fatal("a mirrored file was installed, so Xray should have restarted")
+	}
+}
+
 func TestUpdateGeofileRejectsDigestMismatch(t *testing.T) {
 	srv, _ := geofileServer(t, []fakeUpstream{{
 		repo:    "a",
@@ -195,7 +226,7 @@ func TestUpdateGeofileRejectsDigestMismatch(t *testing.T) {
 		corrupt: map[string]bool{"geoip.dat": true},
 	}})
 	binFolder := geofileTestEnv(t, map[string]geofileEntry{
-		"geoip.dat": {srv.URL + "/a", "geoip.dat", "geoip.dat"},
+		"geoip.dat": {srv.URL + "/a", "geoip.dat", "geoip.dat", ""},
 	})
 
 	var restarted bool
@@ -226,8 +257,8 @@ func TestUpdateGeofileInstallsNeitherFileOfAFailedUpstream(t *testing.T) {
 		corrupt: map[string]bool{"geosite.dat": true},
 	}})
 	binFolder := geofileTestEnv(t, map[string]geofileEntry{
-		"geoip.dat":   {srv.URL + "/a", "geoip.dat", "geoip.dat"},
-		"geosite.dat": {srv.URL + "/a", "geosite.dat", "geosite.dat"},
+		"geoip.dat":   {srv.URL + "/a", "geoip.dat", "geoip.dat", ""},
+		"geosite.dat": {srv.URL + "/a", "geosite.dat", "geosite.dat", ""},
 	})
 
 	var restarted bool
@@ -261,8 +292,8 @@ func TestUpdateGeofileKeepsGoodUpstreamWhenAnotherFails(t *testing.T) {
 		},
 	})
 	binFolder := geofileTestEnv(t, map[string]geofileEntry{
-		"geoip.dat":    {srv.URL + "/aaa", "geoip.dat", "geoip.dat"},
-		"geoip_RU.dat": {srv.URL + "/zzz", "geoip.dat", "geoip_RU.dat"},
+		"geoip.dat":    {srv.URL + "/aaa", "geoip.dat", "geoip.dat", ""},
+		"geoip_RU.dat": {srv.URL + "/zzz", "geoip.dat", "geoip_RU.dat", ""},
 	})
 
 	var restarted bool
@@ -317,7 +348,7 @@ func TestUpdateGeofileSurvivesReleaseRotation(t *testing.T) {
 	t.Cleanup(srv.Close)
 
 	binFolder := geofileTestEnv(t, map[string]geofileEntry{
-		"geoip.dat": {srv.URL + "/a", "geoip.dat", "geoip.dat"},
+		"geoip.dat": {srv.URL + "/a", "geoip.dat", "geoip.dat", ""},
 	})
 
 	var restarted bool
@@ -349,7 +380,7 @@ func TestUpdateGeofileSkipsRestartWhenNotModified(t *testing.T) {
 	t.Cleanup(srv.Close)
 
 	binFolder := geofileTestEnv(t, map[string]geofileEntry{
-		"geoip.dat": {srv.URL + "/a", "geoip.dat", "geoip.dat"},
+		"geoip.dat": {srv.URL + "/a", "geoip.dat", "geoip.dat", ""},
 	})
 
 	existing := filepath.Join(binFolder, "geoip.dat")
@@ -378,7 +409,7 @@ func TestUpdateGeofileSkipsRestartWhenNotModified(t *testing.T) {
 
 func TestUpdateGeofileRejectsNameOutsideAllowlist(t *testing.T) {
 	geofileTestEnv(t, map[string]geofileEntry{
-		"geoip.dat": {"https://example.invalid", "geoip.dat", "geoip.dat"},
+		"geoip.dat": {"https://example.invalid", "geoip.dat", "geoip.dat", ""},
 	})
 
 	err := (&ServerService{}).UpdateGeofile("../../etc/passwd")
@@ -392,12 +423,12 @@ func TestUpdateGeofileRejectsNameOutsideAllowlist(t *testing.T) {
 
 func TestStandardGeodataSources(t *testing.T) {
 	want := []GeodataSource{
-		{URL: "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat", File: "geoip.dat"},
-		{URL: "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geoip.dat", File: "geoip_IR.dat"},
-		{URL: "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat", File: "geoip_RU.dat"},
-		{URL: "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat", File: "geosite.dat"},
-		{URL: "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geosite.dat", File: "geosite_IR.dat"},
-		{URL: "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat", File: "geosite_RU.dat"},
+		{URL: "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geoip.dat", File: "geoip.dat"},
+		{URL: "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geoip_IR.dat", File: "geoip_IR.dat"},
+		{URL: "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geoip_RU.dat", File: "geoip_RU.dat"},
+		{URL: "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geosite.dat", File: "geosite.dat"},
+		{URL: "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geosite_IR.dat", File: "geosite_IR.dat"},
+		{URL: "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geosite_RU.dat", File: "geosite_RU.dat"},
 	}
 
 	got := StandardGeodataSources()
