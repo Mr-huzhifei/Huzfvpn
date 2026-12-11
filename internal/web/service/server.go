@@ -2705,8 +2705,10 @@ type geofileEntry struct {
 	Tag      string
 }
 
-const geodataMirrorRepo = "https://github.com/Mr-huzhifei/Huzfvpn"
-const geodataMirrorTag = "geodata-latest"
+const (
+	geodataMirrorRepo = "https://github.com/Mr-huzhifei/Huzfvpn"
+	geodataMirrorTag  = "geodata-latest"
+)
 
 var geofileAllowlist = map[string]geofileEntry{
 	"geoip.dat":      {geodataMirrorRepo, "geoip.dat", "geoip.dat", geodataMirrorTag},
