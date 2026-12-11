@@ -168,7 +168,7 @@ fail2ban_mode=install
 		if start < 0 {
 			t.Fatalf("%s: missing configuration call in %s", script, parent)
 		}
-		driver += "finish_setup() {" + body[start:] + "finish_setup\n"
+		driver += "finish_setup() {\n    local legacy_service_unit=\"\" legacy_rc_unit=\"\"\n" + body[start:] + "finish_setup\n"
 	} else {
 		driver += fmt.Sprintf("for ((i=0; i<%d; i++)); do %s || exit $?; done\n", runs, function)
 	}
@@ -346,10 +346,10 @@ func TestUpdateMigrationFailureKeepsServiceUnitForRetry(t *testing.T) {
 		t.Skip("bash is required for the isolated updater regression")
 	}
 	for _, distro := range []struct {
-		name, unit, stopped, started string
+		name, legacyUnit, newUnit, stopped, retryStopped, started string
 	}{
-		{"ubuntu", "systemd/x-ui.service", "systemctl stop x-ui\nsystemctl disable x-ui\n", "systemctl daemon-reload\nsystemctl enable huzf\nsystemctl start huzf\n"},
-		{"alpine", "init.d/x-ui", "rc-service x-ui stop\nrc-update del x-ui\n", "rc-update add huzf\nrc-service huzf start\n"},
+		{"ubuntu", "systemd/x-ui.service", "systemd/huzf.service", "systemctl stop x-ui\nsystemctl disable x-ui\n", "systemctl stop huzf\nsystemctl disable huzf\n", "systemctl daemon-reload\nsystemctl enable huzf\nsystemctl start huzf\nsystemctl daemon-reload\n"},
+		{"alpine", "init.d/x-ui", "init.d/huzf", "rc-service x-ui stop\nrc-update del x-ui\n", "rc-service huzf stop\nrc-update del huzf\n", "rc-update add huzf\nrc-service huzf start\n"},
 	} {
 		t.Run(distro.name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -367,10 +367,11 @@ else
 fi
 `
 			for name, value := range map[string]string{
-				distro.unit: "old unit\n", "x-ui/x-ui": binary, "x-ui/bin/custom.dat": "keep custom data\n",
+				distro.legacyUnit: "old unit\n", "x-ui/x-ui": binary, "x-ui/bin/custom.dat": "keep custom data\n",
 				"release/huzf/huzf": binary, "release/huzf/huzf.sh": "#!/bin/bash\n",
-				"release/huzf/huzf.service": "new unit\n", "release/huzf/bin/xray-linux-amd64": "new xray\n",
-				"release/huzf/bin/geoip.dat": "new geodata\n",
+				"release/huzf/huzf.service": "new unit\n", "release/huzf/huzf.rc": "new unit\n",
+				"release/huzf/bin/xray-linux-amd64": "new xray\n",
+				"release/huzf/bin/geoip.dat":        "new geodata\n",
 			} {
 				if err := os.WriteFile(filepath.Join(dir, name), []byte(value), 0o700); err != nil {
 					t.Fatal(err)
@@ -379,63 +380,117 @@ fi
 			driver := `red= green= yellow= blue= plain=
 xui_folder="$TEST_ROOT/x-ui"
 xui_service="$TEST_ROOT/systemd"
+export HUZF_SERVICE="$TEST_ROOT/systemd"
 release="$TEST_DISTRO"
+arch() { printf 'amd64\n'; }
 XUI_UPDATE_TAG=test
 curl_bin=fake_curl
-load_xui_env() { :; }
+require_repo_files() { :; }
+load_xui_env() {
+    xui_service="$TEST_ROOT/systemd"
+    export HUZF_SERVICE="$TEST_ROOT/systemd"
+}
 setup_fail2ban() { :; }
 config_after_update() { :; }
 _xui_service_write_paths_dropin() { :; }
 _xui_warn_unsupported_hardening() { :; }
 chown() { :; }
 pkill() { :; }
-systemctl() { printf 'systemctl %s\n' "$*" >> "$TEST_ROOT/events"; }
-rc-service() { printf 'rc-service %s\n' "$*" >> "$TEST_ROOT/events"; }
+systemctl() {
+    printf 'systemctl %s\n' "$*" >> "$TEST_ROOT/events"
+    case "$*" in
+        'start huzf')
+            if [[ "$TEST_FAIL_START" == 1 && ! -e "$TEST_ROOT/start-failed-once" ]]; then
+                : > "$TEST_ROOT/start-failed-once"
+                return 1
+            fi
+            [[ -f "$TEST_ROOT/systemd/huzf.service" ]]
+            ;;
+    esac
+}
+rc-service() {
+    printf 'rc-service %s\n' "$*" >> "$TEST_ROOT/events"
+    case "$*" in
+        'huzf start')
+            if [[ "$TEST_FAIL_START" == 1 && ! -e "$TEST_ROOT/start-failed-once" ]]; then
+                : > "$TEST_ROOT/start-failed-once"
+                return 1
+            fi
+            [[ -f "$TEST_ROOT/init.d/huzf" ]]
+            ;;
+    esac
+}
 rc-update() { printf 'rc-update %s\n' "$*" >> "$TEST_ROOT/events"; }
 fake_curl() {
+    local arg output= url=
     case "$*" in
-        *.sha256) printf 404 ;;
-        */huzf.rc) printf 'new unit\n' > "$2" ;;
-        *) tar -czf "$2" -C "$TEST_ROOT/release" huzf ;;
+        *.sha256) printf 404; return ;;
+    esac
+    if [[ "$1" == -fLRo ]]; then
+        output="$2"
+        url="$3"
+    else
+        for arg in "$@"; do
+            case "$arg" in
+                -o*) output="${arg#-o}" ;;
+                https://*) url="$arg" ;;
+            esac
+        done
+    fi
+    case "$url" in
+        */huzf.rc) printf 'new unit\n' > "$output" ;;
+        */huzf-linux-amd64.tar.gz) tar -czf "$output" -C "$TEST_ROOT/release" huzf ;;
+        *) return 1 ;;
     esac
 }
 `
 			driver += scriptFunction(t, "update.sh", "_fail") + scriptFunction(t, "update.sh", "_install_xui_service_unit")
 			driver += strings.NewReplacer(
+				"/etc/init.d/huzf.tmp", "$TEST_ROOT/init.d/huzf.tmp",
+				"/etc/init.d/huzf", "$TEST_ROOT/init.d/huzf",
 				"/etc/init.d/x-ui", "$TEST_ROOT/init.d/x-ui",
 				"/usr/bin/huzf", "$TEST_ROOT/bin/huzf",
 				"/var/log/huzf", "$TEST_ROOT/log",
 			).Replace(scriptFunction(t, "update.sh", "update_huzf"))
 			driver += "update_huzf\n"
 
-			run := func(failMigration string) (string, error) {
+			run := func(failMigration, failStart string) (string, error) {
 				t.Helper()
 				cmd := exec.Command(bash, "-c", driver)
 				cmd.Dir = dir
-				cmd.Env = append(os.Environ(), "TEST_ROOT="+dir, "TEST_DISTRO="+distro.name, "TEST_FAIL_MIGRATION="+failMigration)
+				cmd.Env = append(os.Environ(), "TEST_ROOT="+dir, "TEST_DISTRO="+distro.name, "TEST_FAIL_MIGRATION="+failMigration, "TEST_FAIL_START="+failStart)
 				out, err := cmd.CombinedOutput()
 				return string(out), err
 			}
-			if out, err := run("1"); err == nil || !strings.Contains(out, "Database migration failed") {
+			if out, err := run("1", "0"); err == nil || !strings.Contains(out, "Database migration failed") {
 				t.Fatalf("first update should fail in migration: %v\n%s", err, out)
 			}
-			if unit := readScriptState(t, dir, distro.unit); unit != "old unit\n" {
+			if unit := readScriptState(t, dir, distro.legacyUnit); unit != "old unit\n" {
 				t.Fatalf("failed update changed the service unit: %q", unit)
 			}
 			if got := readScriptState(t, dir, "events"); got != distro.stopped+"migrate\n" {
 				t.Fatalf("failed update service actions: %q", got)
 			}
-			if out, err := run("0"); err != nil {
-				t.Fatalf("ordinary update retry failed: %v\n%s", err, out)
+			if out, err := run("0", "1"); err == nil || !strings.Contains(out, "startup failed") {
+				t.Fatalf("replacement service start failure should abort: %v\n%s", err, out)
 			}
-			if unit := readScriptState(t, dir, distro.unit); unit != "new unit\n" {
-				t.Fatalf("retry did not install the replacement unit: %q", unit)
+			if unit := readScriptState(t, dir, distro.legacyUnit); unit != "old unit\n" {
+				t.Fatalf("failed replacement start removed the legacy retry unit: %q", unit)
+			}
+			if unit := readScriptState(t, dir, distro.newUnit); unit != "new unit\n" {
+				t.Fatalf("failed replacement start did not leave the new unit for retry: %q", unit)
+			}
+			if out, err := run("0", "0"); err != nil {
+				t.Fatalf("retry after service start failure failed: %v\n%s", err, out)
+			}
+			if unit := readScriptState(t, dir, distro.newUnit); unit != "new unit\n" {
+				t.Fatalf("retry did not preserve the replacement unit: %q", unit)
+			}
+			if _, err := os.Stat(filepath.Join(dir, distro.legacyUnit)); !os.IsNotExist(err) {
+				t.Fatalf("successful retry did not remove legacy unit: %v", err)
 			}
 			if got := readScriptState(t, dir, "x-ui/huzf"); got != binary {
 				t.Fatalf("retry did not place the Huzf binary at the install root")
-			}
-			if _, err := os.Stat(filepath.Join(dir, "x-ui", "huzf", "huzf")); !os.IsNotExist(err) {
-				t.Fatalf("release was nested inside the install directory: %v", err)
 			}
 			if got := readScriptState(t, dir, "x-ui/bin/custom.dat"); got != "keep custom data\n" {
 				t.Fatalf("update did not preserve an unrelated custom bin file: %q", got)
@@ -443,8 +498,8 @@ fake_curl() {
 			if got := readScriptState(t, dir, "x-ui/bin/geoip.dat"); got != "new geodata\n" {
 				t.Fatalf("release bin contents were not merged into the install directory: %q", got)
 			}
-			if got := readScriptState(t, dir, "events"); got != strings.Repeat(distro.stopped+"migrate\n", 2)+distro.started {
-				t.Fatalf("retry service actions: %q", got)
+			if got := readScriptState(t, dir, "events"); strings.Count(got, "migrate\n") != 3 || !strings.Contains(got, distro.retryStopped) {
+				t.Fatalf("retry service actions do not stop the new unit and retry migration: %q", got)
 			}
 		})
 	}

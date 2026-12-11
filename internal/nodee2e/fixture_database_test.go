@@ -3,6 +3,7 @@ package nodee2e
 import (
 	"context"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -13,6 +14,8 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/config"
 )
 
 // Give each panel a database of its own so its writer and maintenance advisory locks are independent.
@@ -48,6 +51,15 @@ func newFixturePostgres(t *testing.T, baseDSN string) string {
 	return strings.TrimSpace(baseDSN) + " dbname=" + name
 }
 
+// Resolve an existing SQLite fixture without creating a second empty database.
+func (p *panel) sqlitePath() string {
+	newPath := filepath.Join(p.dir, "db", config.GetName()+".db")
+	if _, err := os.Stat(newPath); err == nil {
+		return newPath
+	}
+	return filepath.Join(p.dir, "db", "x-ui.db")
+}
+
 // Read and seed the fixture without running current migrations on an old panel's database.
 func (p *panel) openDB(readOnly bool) (*gorm.DB, func()) {
 	p.t.Helper()
@@ -55,7 +67,7 @@ func (p *panel) openDB(readOnly bool) (*gorm.DB, func()) {
 	if readOnly {
 		mode = "ro"
 	}
-	dialector := sqlite.Open("file:" + filepath.ToSlash(filepath.Join(p.dir, "db", "x-ui.db")) + "?mode=" + mode + "&_busy_timeout=1500")
+	dialector := sqlite.Open("file:" + filepath.ToSlash(p.sqlitePath()) + "?mode=" + mode + "&_busy_timeout=1500")
 	if p.pgDSN != "" {
 		dsn := p.pgDSN
 		if readOnly {
