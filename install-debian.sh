@@ -54,7 +54,7 @@ public_port=$(printf '%s' "$public_port" | sed 's/^0*//')
 [ "$public_port" -ge 1024 ] 2>/dev/null && [ "$public_port" -le 65535 ] 2>/dev/null || fail 'Public HTTPS port must be between 1024 and 65535.'
 [ "$public_port" -ne 443 ] || fail 'Use a public high port; the local panel listener is fixed at 443.'
 
-script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 if [ -f "$script_dir/install.sh" ]; then
     installer=$script_dir/install.sh
 else

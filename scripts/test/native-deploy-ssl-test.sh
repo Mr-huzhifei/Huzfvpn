@@ -28,7 +28,7 @@ load_xui_env() {
 }
 export TEST_ENV_FILE="$TEMP/huzf.env"
 export red='' green='' yellow='' blue='' plain='' release=ubuntu
-NONINTERACTIVE=1 XUI_NATIVE_SELF_SIGNED=1
+export NONINTERACTIVE=1 XUI_NATIVE_SELF_SIGNED=1
 # shellcheck disable=SC2317,SC2329
 ss() {
     printf 'State Recv-Q Send-Q Local Address:Port Peer Address:Port\n'
@@ -65,16 +65,16 @@ fi
 printf 'PASS: self-signed certificate SAN, key pair, permissions, and invalid-IP rejection\n'
 
 # A NAT/public HTTPS port is separate from the fixed local 443 listener.
-NONINTERACTIVE=1
+export NONINTERACTIVE=1
 unset XUI_SSL_PUBLIC_PORT
 if select_ssl_public_port >/dev/null 2>&1; then fail 'unattended setup guessed a public port'; fi
 for invalid in abc 0 1023 65536 999999999999; do
     XUI_SSL_PUBLIC_PORT=$invalid
     if select_ssl_public_port >/dev/null 2>&1; then fail "invalid public port $invalid was accepted"; fi
 done
-XUI_SSL_PUBLIC_PORT=24853
+export XUI_SSL_PUBLIC_PORT=24853
 [[ "$(select_ssl_public_port)" == 24853 ]] || fail 'explicit public port was not preserved'
-NONINTERACTIVE=0
+export NONINTERACTIVE=0
 unset XUI_SSL_PUBLIC_PORT
 [[ "$(select_ssl_public_port <<< 24854)" == 24854 ]] || fail 'interactive public port was not read'
 printf 'PASS: public TLS port is explicit and range-checked\n'

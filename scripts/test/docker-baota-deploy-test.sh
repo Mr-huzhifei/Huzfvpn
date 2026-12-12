@@ -4,6 +4,7 @@ set -euo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 INSTALLER="${ROOT}/install-docker-baota.sh"
 COMPOSE_FIXTURE="${ROOT}/docker-compose.baota.yml"
+export COMPOSE_FIXTURE
 BASH_BIN="$(command -v bash)"
 SYSTEM_PATH="$PATH"
 TEMP="$(mktemp -d)"
@@ -110,8 +111,11 @@ run_case() {
         cd -- "${CASE_DIR}/work"
         export PATH="$path" DOCKER_LOG="${CASE_DIR}/docker.log"
         export CURL_LOG="${CASE_DIR}/curl.log" NGINX_LOG="${CASE_DIR}/nginx.log"
-        export BAOTA_LOG="${CASE_DIR}/baota.log" COMPOSE_FIXTURE="$COMPOSE_FIXTURE"
-        for override in "$@"; do export "$override"; done
+        export BAOTA_LOG="${CASE_DIR}/baota.log"
+        for override in "$@"; do
+            # shellcheck disable=SC2163
+            export "$override"
+        done
         "${BASH_BIN}" "${INSTALLER}"
     ) > "${CASE_DIR}/output.log" 2>&1
 }
