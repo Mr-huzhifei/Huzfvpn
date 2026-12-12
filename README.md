@@ -1,257 +1,110 @@
 [English](README.md) | [فارسی](README.fa_IR.md) | [العربية](README.ar_EG.md) | [中文](README.zh_CN.md) | [Español](README.es_ES.md) | [Русский](README.ru_RU.md) | [Türkçe](README.tr_TR.md)
 
 <p align="center">
-  <img alt="huzf" src="./frontend/src/assets/login-logo.png">
+  <img alt="Huzf" src="./frontend/src/assets/login-logo.png" width="200">
 </p>
+
+<h1 align="center">Huzf</h1>
+
+<p align="center">A self-hosted control panel for managing proxy services, clients, subscriptions, and servers.</p>
 
 <p align="center">
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn" alt="Release"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/release.yml.svg" alt="Build"></a>
-  <a href="https://go.dev/doc/install"><img src="https://img.shields.io/github/go-mod/go-version/mr-huzhifei/huzfvpn.svg" alt="Go Version"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn" alt="Latest release"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/release.yml.svg" alt="Build status"></a>
   <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases/latest"><img src="https://img.shields.io/github/downloads/mr-huzhifei/huzfvpn/total.svg" alt="Downloads"></a>
-  <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true" alt="License"></a>
-  <a href="https://pkg.go.dev/github.com/Mr-huzhifei/Huzfvpn/v3"><img src="https://pkg.go.dev/badge/github.com/Mr-huzhifei/Huzfvpn/v3.svg" alt="Go Reference"></a>
-  <a href="https://mr-huzhifei.github.io/Huzfvpn/"><img src="https://img.shields.io/badge/Documentation-Online-22d3ee" alt="Online documentation"></a>
+  <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL--3.0-blue.svg" alt="GPL-3.0"></a>
 </p>
 
-**huzf** is a locally rebranded build of the open-source 3X-UI web control panel for managing [Xray-core](https://github.com/XTLS/Xray-core) servers. It provides a clean, multi-language interface for deploying, configuring, and monitoring a wide range of proxy and VPN protocols — from a single VPS to multi-node deployments.
-
-This build preserves the upstream 3X-UI architecture, protocols, and compatibility interfaces while applying huzf branding.
-
-> [!IMPORTANT]
-> This project is intended for personal use only. Please do not use it for illegal purposes or in a production environment.
+Huzf brings service configuration, client management, traffic monitoring, subscriptions, and multi-server operations into one web interface. It is designed to run on infrastructure you control, with SQLite or PostgreSQL storage.
 
 ## Features
 
-- **Multi-protocol inbounds** — VLESS, VMess, Trojan, Shadowsocks, WireGuard, AmneziaWG, TUIC v5, Hysteria2, MTProto, HTTP, SOCKS (Mixed), Dokodemo-door / Tunnel, and TUN.
-- **Modern transports & security** — TCP (Raw), mKCP, WebSocket, gRPC, HTTPUpgrade, and XHTTP, secured with TLS, XTLS, and REALITY.
-- **AmneziaWG built in** — DPI-resistant WireGuard runs inside the panel on a userspace network stack, with no kernel module, DKMS, or extra packages to install.
-- **Native TUIC v5 server** — In-process Go QUIC server with Xray routing and per-client traffic accounting; BBR and New Reno are available server-side. CUBIC is preserved in the client profile but currently falls back to New Reno on the server.
-- **MTProto proxies** — per-client FakeTLS secrets, ad-tags, and quotas, applied live without dropping existing connections.
-- **Fallbacks** — serve multiple protocols on a single port (e.g. VLESS and Trojan on 443) using Xray's fallback support.
-- **Per-client management** — traffic quotas, expiry dates, IP limits with trusted-address exemptions, HWID device limits, scheduled renewal cycles, live online status, and one-click share links, QR codes, and subscriptions.
-- **Traffic statistics** — per inbound, per client, and per outbound, with reset controls.
-- **Multi-node support** — manage and scale across multiple servers from a single panel, including cloning inbounds onto other nodes.
-- **Outbound & routing** — WARP, NordVPN, PIA, custom routing rules, load balancers with balancer-to-balancer fallback, and outbound proxy chaining. Bundled geosite and geoip categories are browsable straight from the rule editor.
-- **Built-in subscription server** — raw, JSON, and Clash output, auto-selected from the client's User-Agent, plus [custom page templates](docs/custom-subscription-templates.md).
-- **Telegram and Discord bots** for remote monitoring and management.
-- **RESTful API** with scoped, optionally expiring tokens and an in-panel API reference.
-- **Installable panel (PWA)** — pin huzf to a desktop or phone home screen.
-- **Flexible storage** — SQLite (default) or PostgreSQL.
-- **14 UI languages** with dark and light themes.
-- **Fail2ban integration** for enforcing per-client IP limits.
-
-## Screenshots
+- Manage VLESS, VMess, Trojan, Shadowsocks, WireGuard, AmneziaWG, TUIC, Hysteria2, MTProto, and other inbound types.
+- Configure transports and security options including TLS, REALITY, WebSocket, gRPC, and XHTTP.
+- Manage client quotas, expiry, IP and device limits, online status, share links, QR codes, and subscriptions.
+- Operate multiple servers, monitor traffic, and configure outbounds, routing, and load balancing.
+- Use the built-in REST API, Telegram/Discord integrations, and browser-installable PWA.
+- Store panel data in SQLite by default or PostgreSQL when needed.
 
 <details>
-<summary>Click to expand</summary>
+<summary>Screenshots</summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./media/01-overview-dark.png">
-  <img alt="Overview" src="./media/01-overview-light.png">
+  <img alt="Huzf overview" src="./media/01-overview-light.png">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./media/02-add-inbound-dark.png">
-  <img alt="Inbounds" src="./media/02-add-inbound-light.png">
+  <img alt="Inbound configuration" src="./media/02-add-inbound-light.png">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./media/03-add-client-dark.png">
-  <img alt="Add client" src="./media/03-add-client-light.png">
+  <img alt="Client configuration" src="./media/03-add-client-light.png">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./media/05-add-nodes-dark.png">
-  <img alt="Configs" src="./media/05-add-nodes-light.png">
+  <img alt="Multi-server configuration" src="./media/05-add-nodes-light.png">
 </picture>
 
 </details>
 
-## Quick Start
+## Installation
+
+### General installer
+
+Run the existing installer on a supported Linux server as root:
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
-To install a specific version, append its tag (e.g. `v2.0.0`):
+It generates panel credentials during installation. After signing in, change the generated password and configure HTTPS or a trusted reverse proxy before exposing panel access publicly. See the [installation guide](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/) and [first-login security guide](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/first-login/).
+
+### Dedicated deployment installers
+
+For a **fresh native installation** on Debian or Alpine, these entry points configure the panel for local HTTPS on TCP `443` with an IP-SAN self-signed certificate. They ask for the public high port forwarded to local `443`; browsers do not trust the generated certificate unless you explicitly trust it. Run as root; existing installations are not upgraded by these entry points.
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) v2.0.0
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-debian.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-alpine.sh)
 ```
 
-To install the rolling **dev** build (latest per-commit pre-release from `main`, not a stable release), pass `dev-latest`:
+For Docker with Baota, run the script from the directory where you want the persistent `huzf-baota/` deployment. It starts the loopback-only Compose stack and prints Nginx `location` blocks for you to paste into Baota. It does not edit Baota configuration or request certificates; configure the site and TLS in Baota yourself.
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) dev-latest
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-docker-baota.sh)
 ```
 
-During installation a random username, password, and access path are generated. After installation, run `huzf` to open the management menu, where you can start/stop the service, view or reset your login credentials, manage SSL certificates, and more.
-
-Every release asset is published with a `.sha256` sum next to it. Both `install.sh` and the updater verify the archive against that sum and abort on a mismatch.
+The Baota Compose file binds the panel (`2053/tcp`) and subscription service (`2096/tcp`) to host loopback and stores data under `db/`, `cert/`, and `acme/`. Publish only the proxy inbound TCP/UDP ports your clients need. For client IP handling, trust only the actual Docker gateway address as a single-IP CIDR, not the whole Docker subnet.
 
 ## Documentation
 
-The **[Huzf Documentation Site](https://mr-huzhifei.github.io/Huzfvpn/)** contains searchable setup guides, protocol references, operational procedures, and in-browser configuration tools. Start with [Installation](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/), then secure access with [First login](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/first-login/).
+The [Huzf documentation site](https://mr-huzhifei.github.io/Huzfvpn/) has installation, configuration, security, operations, API, and troubleshooting guides. Start here:
 
-| If you want to… | Read |
-| --- | --- |
-| Install, update, or safely expose the panel | [Installation](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/) · [First login & hardening](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/first-login/) · [Update & uninstall](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/update-uninstall/) |
-| Create services and client accounts | [Inbounds](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/inbounds/) · [REALITY](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/reality/) · [Clients](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/clients/) · [Transports](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/transports/) |
-| Set up protocol-specific features | [AmneziaWG](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/amneziawg/) · [TUIC](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/tuic/) · [Share links](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/share-links/) |
-| Configure subscriptions and proxy access | [Subscriptions](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/subscription/) · [Reverse proxy](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/reverse-proxy/) · [Backup & restore](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/backup-restore/) |
-| Operate multiple servers and protect the service | [Multi-node](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/multi-node/) · [Outbounds & routing](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/outbounds-routing/) · [Security](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/security/) |
-| Look up settings, API details, or resolve a problem | [Environment variables](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/env-vars/) · [Database](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/database/) · [API reference](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/api/) · [Troubleshooting](https://mr-huzhifei.github.io/Huzfvpn/en/docs/help/troubleshooting/) · [FAQ](https://mr-huzhifei.github.io/Huzfvpn/en/docs/help/faq/) |
+- [Installation](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/) · [First login and security](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/first-login/)
+- [Inbound configuration](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/inbounds/) · [Subscriptions](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/subscription/)
+- [Reverse proxy](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/reverse-proxy/) · [Multi-server operations](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/multi-node/)
+- [Environment variables](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/env-vars/) · [Database](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/database/) · [API](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/api/)
 
-The docs site also includes browser-based helpers for share links, protocol setup, firewall rules, install commands, and reverse-proxy configuration. These tools run in your browser; never share real credentials or subscription URLs.
+Browser-based configuration tools run locally in your browser. Do not paste credentials, private keys, tokens, or subscription URLs into public issues or screenshots.
 
-### Unattended install
+For unattended cloud installs, use [`deploy/cloud-init/`](deploy/cloud-init/). The general installer runs without prompts when stdin has no TTY or `XUI_NONINTERACTIVE=1` is set; generated credentials are saved to `/etc/huzf/install-result.env` with mode `0600`. The dedicated Debian/Alpine installers additionally require `HUZF_SSL_PUBLIC_PORT` in non-interactive mode.
 
-The installer also runs **non-interactively** for cloud-init.
-Set `XUI_NONINTERACTIVE=1` (or pipe with no TTY) and it installs end-to-end with
-zero prompts, generating random credentials and writing them to
-`/etc/huzf/install-result.env`. See [`deploy/`](deploy/) for:
+## Supported platforms
 
-- [Cloud-init user-data](deploy/cloud-init/) — unattended install on any cloud (Hetzner/AWS/DO/Vultr/GCP/Azure/Oracle)
-- [Hetzner Cloud notes](deploy/marketplace/hetzner/) — cloud-init deployment on Hetzner
+**Operating systems:** Ubuntu, Debian, Armbian, Fedora, CentOS, RHEL, AlmaLinux, Rocky Linux, Oracle Linux, Amazon Linux, Virtuozzo, Arch, Manjaro, Parch, openSUSE (Tumbleweed/Leap), Alpine, and Windows.
 
-## Supported Platforms
+**Architectures:** `amd64`, `386`, `arm64`, `armv7`, `armv6`, `armv5`, and `s390x`.
 
-**Operating systems:** Ubuntu, Debian, Armbian, Fedora, CentOS, RHEL, AlmaLinux, Rocky Linux, Oracle Linux, Amazon Linux, Virtuozzo, Arch, Manjaro, Parch, openSUSE (Tumbleweed / Leap), Alpine, and Windows.
+## License
 
-**Architectures:** `amd64` · `386` · `arm64` (aarch64) · `armv7` · `armv6` · `armv5` · `s390x`.
+This repository is licensed under [GNU GPL-3.0](LICENSE). Third-party components and data may carry additional licenses; see the license files distributed with the project and releases.
 
-## Database Options
+## Contributing and security
 
-Huzf supports two backends, chosen during installation:
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). To report a security issue, follow [SECURITY.md](SECURITY.md).
 
-- **SQLite** (default) — a single file at `/etc/huzf/huzf.db`. Zero setup, ideal for small and medium deployments.
-- **PostgreSQL** — recommended for high client counts or multi-node setups. The installer can install PostgreSQL locally for you, or accept a DSN to an existing server.
-
-At runtime the backend is selected via environment variables (the installer writes these to `/etc/default/huzf` for you):
-
-```
-HUZF_DB_TYPE=postgres
-HUZF_DB_DSN=postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable
-```
-
-### Migrating an existing SQLite install to PostgreSQL
-
-```bash
-huzf migrate-db --dsn "postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable"
-# then set HUZF_DB_TYPE and HUZF_DB_DSN in /etc/default/huzf and restart:
-systemctl restart huzf
-```
-
-The source SQLite file is left untouched; remove it manually once you have verified the new backend.
-
-### Docker
-
-The default `docker compose up -d` builds from the working tree, uses SQLite, and publishes panel port `2053` on all host interfaces. Use it only if you intentionally want the panel directly reachable.
-
-For Baota-hosted reverse proxy, use the pinned, loopback-only [`docker-compose.baota.yml`](docker-compose.baota.yml). It binds panel port `2053` and subscription port `2096` to host loopback. From a dedicated deployment directory:
-
-```bash
-mkdir -p huzf-baota && cd huzf-baota
-curl -fLo docker-compose.baota.yml https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.baota.yml
-mkdir -p db cert acme
-docker compose -f docker-compose.baota.yml pull
-docker compose -f docker-compose.baota.yml up -d
-```
-
-The example pins image `v2.0.0`; deliberately update the tag after backing up persistent data. Publish proxy inbound TCP/UDP ports separately as needed. See the [Docker installation guide](docs/content/docs/en/guide/installation.mdx) and [Baota reverse-proxy guide](docs/content/docs/en/operations/reverse-proxy.mdx) for Nginx and trusted-proxy setup.
-
-The default `docker-compose.yml` uses SQLite. To run with the bundled PostgreSQL service, uncomment the two `HUZF_DB_*` env lines and start the profile:
-
-```bash
-docker compose --profile postgres up -d
-```
-
-The image bundles Fail2ban (enabled by default) to enforce per-client **IP limits**. Fail2ban bans offenders with `iptables`, which requires the `NET_ADMIN` capability. The Compose files grant the needed capabilities; if you start the container with `docker run` instead, add them yourself. Verify the source IP seen by Huzf and actual ban behavior for your Docker network.
-
-## Environment Variables
-
-`HUZF_*` variables are preferred. Existing installations may continue using the corresponding `XUI_*` variables, which remain supported as fallbacks.
-
-| Variable | Description | Default |
-| --- | --- | --- |
-| `HUZF_DB_TYPE` | Database backend: `sqlite` or `postgres` | `sqlite` |
-| `HUZF_DB_DSN` | PostgreSQL connection string (when `HUZF_DB_TYPE=postgres`) | — |
-| `HUZF_DB_FOLDER` | Directory for the SQLite database file | `/etc/huzf` |
-| `HUZF_DB_MAX_OPEN_CONNS` | Maximum open connections (PostgreSQL pool) | — |
-| `HUZF_DB_MAX_IDLE_CONNS` | Maximum idle connections (PostgreSQL pool) | — |
-| `HUZF_INIT_WEB_BASE_PATH` | The initial URI path for the web panel | `/` |
-| `HUZF_ENABLE_FAIL2BAN` | Enable Fail2ban-based IP-limit enforcement | `true` |
-| `HUZF_LOG_LEVEL` | Log verbosity (`debug`, `info`, `warning`, `error`) | `info` |
-| `HUZF_DEBUG` | Enable debug mode | `false` |
-| `HUZF_TUNNEL_HEALTH_MONITOR` | Enable the tunnel health monitor (probes a URL and restarts xray after repeated failures; a restart drops all clients) | `false` |
-| `HUZF_TUNNEL_HEALTH_PROXY` | Proxy the probe is sent through; point it at a local xray inbound so the probe tests the tunnel (e.g. `socks5://127.0.0.1:1080`). Empty means the probe only checks host connectivity | — |
-| `HUZF_TUNNEL_HEALTH_URL` | URL probed for tunnel health | `https://www.cloudflare.com/cdn-cgi/trace` |
-| `HUZF_TUNNEL_HEALTH_INTERVAL` | Interval between probes | `30s` |
-| `HUZF_TUNNEL_HEALTH_TIMEOUT` | Per-probe timeout | `10s` |
-| `HUZF_TUNNEL_HEALTH_FAILURES` | Consecutive failures before a restart is triggered | `3` |
-| `HUZF_TUNNEL_HEALTH_COOLDOWN` | Minimum delay between consecutive restarts | `5m` |
-| `NODE_TOKEN_ENCRYPTION` | Encryption at rest for node API tokens: `off`, `migration`, or `required` (note: no `HUZF_` prefix) | `off` |
-| `HUZF_NODE_TOKEN_KEY_FILE` | JSON keyring (mode `0600`) holding the active key id and its base64 32-byte keys | `/etc/huzf/node_token_key.json` |
-| `HUZF_NODE_TOKEN_KEY` | A single base64 32-byte key, used only when the key file cannot be loaded | — |
-
-See the [environment variables reference](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/env-vars/) for the complete list.
-
-## Supported Languages
-
-The panel UI is available in 14 languages:
-
-English · فارسی · العربية · 中文（简体） · 中文（繁體） · Español · Русский · Українська · Türkçe · Tiếng Việt · 日本語 · Bahasa Indonesia · Português (Brasil) · Slovenčina
-
-## Contributing
-
-Contributions are welcome. Please read the [Contributing Guide](/CONTRIBUTING.md) before opening an issue or pull request.
-
-## A Special Thanks to
-
-- [alireza0](https://github.com/alireza0/)
-
-## Acknowledgment
-
-- [Loyalsoldier v2ray rules dat](https://github.com/Loyalsoldier/v2ray-rules-dat) (License: **GPL-3.0**): _Enhanced GeoIP and GeoSite databases for V2Ray/Xray and compatible clients._
-- [Iran v2ray rules](https://github.com/FDeghy/Iran-v2ray-rules) (License: **GPL-3.0**): _Enhanced v2ray/xray and v2ray/xray-clients routing rules with built-in Iranian domains and a focus on security and adblocking._
-- [Russia v2ray rules](https://github.com/runetfreedom/russia-v2ray-rules-dat) (License: **GPL-3.0**): _This repository contains automatically updated V2Ray routing rules based on data on blocked domains and addresses in Russia._
-
-The six GeoIP/GeoSite databases used by the installer are mirrored in this project's [geodata-latest release](https://github.com/Mr-huzhifei/Huzfvpn/releases/tag/geodata-latest). The mirror includes upstream license texts and SHA-256 checksums.
-
-## Community Tools
-
-Tools and integrations built by the community around 3x-ui.
-
-- [terraform-provider-3x-ui](https://github.com/batonogov/terraform-provider-threexui) (License: **MIT**): _Manage inbounds, clients, panel settings, and Xray configuration as code with Terraform / OpenTofu._
-- [3X-UI Manager](https://github.com/yukh975/3X-UI-Manager) (License: **MIT**): _Native Android client for 3x-ui — dashboard, inbounds, clients with QR sharing, nodes and multi-panel management. Available on F-Droid._
-- [3x-ui-exporter](https://github.com/nike38rus/3x-ui-exporter) (License: **MIT**): _Lightweight Prometheus exporter and Grafana dashboard for 3x-ui and Xray Core — real-time traffic throughput, active clients, open sockets, balancers, and latency health._
-
-## Support project
-
-**If this project is helpful to you, you may wish to give it a**:star2:
-
-<a href="https://www.huzf.cn/sponsor.html" target="_blank">
-<img src="./media/default-yellow.png" alt="Buy Me A Coffee" style="height: 70px !important;width: 277px !important;" >
-</a>
-
-</br>
-<a href="https://www.huzf.cn/sponsor.html" target="_blank" rel="noreferrer noopener">
-   <img src="./media/donation-button-black.svg" alt="Crypto donation button by NOWPayments">
-</a>
-
-## Star History
-
-<a href="https://www.star-history.com/?repos=mhsanaei%2F3x-ui&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=mhsanaei/3x-ui&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=mhsanaei/3x-ui&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=mhsanaei/3x-ui&type=date&legend=top-left" />
- </picture>
-</a>
-
-<p align="center">
- <a href="https://www.star-history.com/mhsanaei/3x-ui">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=rank&theme=dark" /><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=rank" /><img alt="Star History Rank" src="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=rank" /></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=trending&theme=dark" /><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=trending" /><img alt="GitHub Trending Repository of the Day" src="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=trending" /></picture>
- </a>
-</p>
+For other languages, select a README above. For releases and support, use [GitHub Releases](https://github.com/Mr-huzhifei/Huzfvpn/releases) and [Issues](https://github.com/Mr-huzhifei/Huzfvpn/issues).
