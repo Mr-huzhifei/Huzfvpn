@@ -10,6 +10,9 @@ on:
       - ".nvmrc"
       - "Makefile"
       - "install.sh"
+      - "install-debian.sh"
+      - "install-alpine.sh"
+      - "install-docker-baota.sh"
       - "update.sh"
       - "deploy/test/installer-panel-port.sh"
       - ".github/workflows/ci.yml"
@@ -26,6 +29,9 @@ on:
       - ".nvmrc"
       - "Makefile"
       - "install.sh"
+      - "install-debian.sh"
+      - "install-alpine.sh"
+      - "install-docker-baota.sh"
       - "update.sh"
       - "deploy/test/installer-panel-port.sh"
       - ".github/workflows/ci.yml"
@@ -713,12 +719,17 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y shellcheck socat
       - name: shellcheck
         run: |
-          shellcheck --severity=style DockerInit.sh DockerEntrypoint.sh deploy/test/smoke-noninteractive.sh deploy/test/installer-panel-port.sh
-          shellcheck --severity=error install.sh update.sh huzf.sh
+          shellcheck --severity=style DockerInit.sh DockerEntrypoint.sh install-debian.sh install-alpine.sh install-docker-baota.sh deploy/test/smoke-noninteractive.sh deploy/test/installer-panel-port.sh scripts/test/native-deploy-ssl-test.sh scripts/test/docker-baota-deploy-test.sh
+          shellcheck --severity=error install.sh install-debian.sh install-alpine.sh install-docker-baota.sh update.sh huzf.sh
           shellcheck --severity=style -e SC1091 scripts/lib/ip-ssl.sh scripts/sync-ip-ssl-helpers.sh scripts/test/ip-ssl-*.sh scripts/bt-reverse-proxy-huzf.sh scripts/test/bt-reverse-proxy-huzf-test.sh
       - name: IP certificate regressions (no ACME orders)
         run: |
           bash -n install.sh
+          bash -n install-debian.sh
+          bash -n install-alpine.sh
+          bash -n install-docker-baota.sh
+          bash scripts/test/native-deploy-ssl-test.sh
+          bash scripts/test/docker-baota-deploy-test.sh
           bash -n huzf.sh
           bash scripts/sync-ip-ssl-helpers.sh --check
           bash scripts/test/ip-ssl-test.sh
