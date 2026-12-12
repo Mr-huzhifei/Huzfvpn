@@ -7,8 +7,12 @@
 <p align="center">面向自托管环境的服务管理面板</p>
 
 <p align="center">
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases">发布版本</a> ·
-  <a href="https://mr-huzhifei.github.io/Huzfvpn/">在线文档</a> ·
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn?style=flat-square&logo=github" alt="发布版本"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/ci.yml?style=flat-square&logo=githubactions&label=CI" alt="CI"></a>
+  <a href="https://mr-huzhifei.github.io/Huzfvpn/"><img src="https://img.shields.io/badge/docs-Huzf-22d3ee?style=flat-square" alt="在线文档"></a>
+</p>
+
+<p align="center">
   <a href="../README.zh_CN.md">项目主页 README</a> ·
   <a href="../SECURITY.md">安全问题报告</a>
 </p>

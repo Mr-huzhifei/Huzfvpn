@@ -1,52 +1,47 @@
-[English](/README.md) | [فارسی](/README.fa_IR.md) | [العربية](/README.ar_EG.md) | [中文](/README.zh_CN.md) | [Español](/README.es_ES.md) | [Русский](/README.ru_RU.md) | [Türkçe](/README.tr_TR.md)
+[English](README.md) · [فارسی](README.fa_IR.md) · [العربية](README.ar_EG.md) · [中文](README.zh_CN.md) · [Español](README.es_ES.md) · [Русский](README.ru_RU.md) · [Türkçe](README.tr_TR.md)
 
 <p align="center">
-  <img alt="Huzf" src="./frontend/src/assets/login-logo.png">
+  <img alt="Huzf" src="./frontend/src/assets/login-logo.png" width="200">
 </p>
+
+<h1 align="center">Huzf</h1>
+
+<p align="center">Веб-панель Huzf для управления службами Xray-core, клиентами и серверами.</p>
 
 <p align="center">
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn" alt="Release"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/release.yml.svg" alt="Build"></a>
-  <a href="https://img.shields.io/github/go-mod/go-version/mr-huzhifei/huzfvpn.svg"><img src="https://img.shields.io/github/go-mod/go-version/mr-huzhifei/huzfvpn.svg" alt="Версия Go"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases/latest"><img src="https://img.shields.io/github/downloads/mr-huzhifei/huzfvpn/total.svg" alt="Загрузки"></a>
-  <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true" alt="Лицензия: GPL-3.0"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn?style=flat-square" alt="Последний выпуск"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/release.yml.svg?style=flat-square" alt="Сборка"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases/latest"><img src="https://img.shields.io/github/downloads/mr-huzhifei/huzfvpn/total.svg?style=flat-square" alt="Загрузки"></a>
+  <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL--3.0-blue.svg?style=flat-square" alt="Лицензия GPL-3.0"></a>
 </p>
 
-**Huzf** — веб-панель с открытым исходным кодом для управления прокси- и VPN-серверами на базе [Xray-core](https://github.com/XTLS/Xray-core). Это продукт Huzf, объединяющий настройку, управление клиентами и эксплуатацию серверов в одном интерфейсе.
+Huzf — собственная веб-панель управления для настройки и эксплуатации служб на базе [Xray-core](https://github.com/XTLS/Xray-core). Панель управляет службой и её клиентами; Xray-core — отдельный компонент.
 
-## Основные возможности
+## ✨ Возможности
 
-- Входящие подключения VLESS, VMess, Trojan, Shadowsocks, WireGuard, AmneziaWG, TUIC, Hysteria2, MTProto и другие.
-- Современные транспорты, TLS, REALITY и связанные параметры защиты.
-- Управление клиентами, квотами, сроками действия, IP-лимитами и ссылками подписок.
-- Статистика трафика, маршрутизация, исходящие подключения и управление несколькими узлами.
-- Многоязычный интерфейс, API, боты и хранилище SQLite или PostgreSQL.
+- Управление входящими подключениями VLESS, VMess, Trojan, Shadowsocks, WireGuard, AmneziaWG, TUIC, Hysteria2, MTProto и другими.
+- Настройка транспортов и защиты, включая TLS и REALITY.
+- Управление клиентами, квотами, сроками действия, IP-лимитами, трафиком, подписками и несколькими серверами.
 
-## Быстрый старт
+## 🚀 Быстрая установка
 
-Общая установка в Linux:
+Выберите вариант. Если требуется, запускайте установщик Linux от имени `root`.
+
+### Общий установщик
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
-Установщик поддерживает неинтерактивный режим с `XUI_NONINTERACTIVE=1` или при запуске без TTY у стандартного ввода. Он создаёт случайные учётные данные; способы их получения и защиты доступа описаны в руководстве по установке.
+Неинтерактивный режим включается через `XUI_NONINTERACTIVE=1` или автоматически, если у стандартного ввода нет TTY.
 
-## Скрипты развёртывания
+### Новая нативная установка: Debian или Alpine
 
-Каждая команда — отдельный вариант установки.
-
-### Debian: встроенный HTTPS
-
-Только для новой установки на Debian, запускать от `root`. Панель использует локальный TCP HTTPS-порт `443`; скрипт создаёт самоподписанный сертификат с IP SAN и запрашивает внешний высокий порт, который будет перенаправляться на локальный `443`. Браузеры по умолчанию не доверяют этому сертификату. Для неинтерактивного режима явно задайте `HUZF_SSL_PUBLIC_PORT`.
+Выберите подходящую команду. Только для новой установки, запускать от имени `root`. Панель использует локальный HTTPS на TCP-порту `443` и создаёт самоподписанный сертификат с IP SAN. Перенаправьте внешний высокий порт на локальный `443`. По умолчанию браузеры не доверяют сертификату; для неинтерактивного запуска задайте `HUZF_SSL_PUBLIC_PORT`.
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-debian.sh)
 ```
-
-### Alpine: встроенный HTTPS
-
-Только для новой установки на Alpine, запускать от `root`. Панель использует локальный TCP HTTPS-порт `443`; создаётся самоподписанный сертификат с IP SAN, а скрипт запрашивает внешний высокий порт для перенаправления на локальный `443`. Браузеры по умолчанию не доверяют сертификату. Для неинтерактивного режима явно задайте `HUZF_SSL_PUBLIC_PORT`.
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-alpine.sh)
@@ -54,22 +49,20 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 ### Docker с Baota
 
-Запустите команду из каталога, в котором должен находиться `huzf-baota/`. Скрипт только запускает Compose-развёртывание: панель `2053` и подписки `2096` привязаны к loopback. База данных, сертификаты и состояние ACME сохраняются на диске. Скрипт выводит блоки Nginx `location` для ручного добавления в Baota и не изменяет файлы Baota. Порты TCP/UDP клиентских входящих подключений необходимо публиковать отдельно.
+Выполните команду в каталоге, где нужно создать `huzf-baota/`. Скрипт запускает только Compose: панель `2053` и подписки `2096` доступны через loopback; данные хранятся в `db/`, `cert/` и `acme/`. Он выводит блоки `location`, которые нужно вручную вставить в Baota. Скрипт не меняет конфигурацию Baota и не запрашивает сертификаты. Порты TCP/UDP входящих подключений для клиентов публикуйте отдельно.
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-docker-baota.sh)
 ```
 
-## Безопасное развёртывание
+## 🔒 Безопасность
 
-- Смените начальные учётные данные и защитите доступ к панели с помощью HTTPS и ограничений доступа.
-- При нативной установке перенаправляйте выбранный внешний высокий HTTPS-порт на локальный TCP `443`. Самоподписанному сертификату с IP SAN требуется явное доверие на клиентском устройстве.
-- При использовании Docker с Baota оставьте панель и подписки привязанными к loopback. В список доверенных прокси добавляйте только реальный отдельный IP-адрес шлюза Docker, а не всю подсеть.
-- Открывайте только нужные входящие порты TCP/UDP и настройте соответствующие правила межсетевого экрана.
+Смените созданные учётные данные и защитите панель с помощью HTTPS и ограничений доступа. Для нативного самоподписанного сертификата настройте явное доверие на клиентских устройствах. В Docker оставьте привязки loopback и доверяйте только отдельному IP-адресу реального шлюза Docker, а не всей подсети. Открывайте только необходимые порты входящих подключений и настройте межсетевой экран.
 
-## Документация и участие
+## 📚 Документация и проект
 
-- [Руководство по установке (на английском)](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/)
-- [Лицензия GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.en.html) · [LICENSE](LICENSE)
+Документация не переведена на русский язык; используйте [руководство по установке на английском](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/).
+
+- [Лицензия GPL-3.0](LICENSE) · [Текст GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.en.html)
 - [Участие в разработке](CONTRIBUTING.md)
-- [Политика безопасности](SECURITY.md)
+- [Безопасность](SECURITY.md)
