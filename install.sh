@@ -89,6 +89,25 @@ ip_ssl_ipv4() {
     done
 }
 
+ip_ssl_public_ipv4() {
+    local a b c d
+    ip_ssl_ipv4 "$1" || return 1
+    IFS=. read -r a b c d <<< "$1"
+    a=$((10#$a)); b=$((10#$b)); c=$((10#$c)); d=$((10#$d))
+    ((a != 0 && a != 10 && a != 127 && a < 224)) || return 1
+    ((a != 100 || b < 64 || b > 127)) || return 1
+    ((a != 169 || b != 254)) || return 1
+    ((a != 172 || b < 16 || b > 31)) || return 1
+    ((a != 192 || b != 168)) || return 1
+    ((a != 192 || b != 0 || c != 0)) || return 1
+    ((a != 192 || b != 0 || c != 2)) || return 1
+    ((a != 192 || b != 88 || c != 99)) || return 1
+    ((a != 198 || b < 18 || b > 19)) || return 1
+    ((a != 198 || b != 51 || c != 100)) || return 1
+    ((a != 203 || b != 0 || c != 113)) || return 1
+    ((a != 255 || b != 255 || c != 255 || d != 255)) || return 1
+}
+
 ip_ssl_expand_ipv6() {
     local value="$1" prefix tail group count missing i
     local -a octets left=() right=() groups=()
@@ -771,10 +790,6 @@ normalize_panel_port() {
 select_panel_port() {
     local confirm=n port attempt
     if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == 1 ]]; then
-        if is_port_in_use 443; then
-            echo 'Port 443 is already in use; native HTTPS installation requires local port 443.' >&2
-            return 1
-        fi
         printf '443\n'
         return 0
     fi
@@ -837,22 +852,18 @@ select_ssl_public_port() {
     if [[ -n "${XUI_SSL_PUBLIC_PORT:-}" ]]; then
         port="$XUI_SSL_PUBLIC_PORT"
     elif [[ "$NONINTERACTIVE" == "1" ]]; then
-        echo 'HUZF_SSL_PUBLIC_PORT is required for non-interactive native TLS deployment.' >&2
-        return 1
-    elif ! IFS= read -r -p 'Public HTTPS port forwarded to local 443 (1024-65535): ' port; then
+        port=443
+    elif ! IFS= read -r -p 'Public HTTPS port forwarded to local 443 (default 443): ' port; then
         echo 'Cannot read the public HTTPS port.' >&2
         return 1
     fi
+    port=${port:-443}
     port=$(normalize_panel_port "$port") || {
-        echo 'Public HTTPS port must be a decimal number from 1024 to 65535.' >&2
+        echo 'Public HTTPS port must be a decimal number from 443 to 65535.' >&2
         return 1
     }
-    ((10#$port >= 1024)) || {
-        echo 'Public HTTPS port must be in the high-port range (1024-65535).' >&2
-        return 1
-    }
-    [[ "$port" != 443 ]] || {
-        echo 'Use a public high port; local panel HTTPS always listens on 443.' >&2
+    ((10#$port >= 443)) || {
+        echo 'Public HTTPS port must be between 443 and 65535.' >&2
         return 1
     }
     printf '%s\n' "$port"
@@ -879,18 +890,16 @@ setup_self_signed_certificate() {
             echo 'An incomplete self-signed certificate exists; refusing to overwrite it.' >&2
             return 1
         }
-        openssl x509 -in "$active_dir/fullchain.pem" -noout -checkip "$ipv4" >/dev/null 2>&1 || {
-            echo 'An existing certificate does not match this server IP; refusing to overwrite it.' >&2
-            return 1
-        }
-        cert_pub=$(openssl x509 -in "$active_dir/fullchain.pem" -pubkey -noout) &&
+        cert_pub=$(openssl x509 -in "$active_dir/fullchain.pem" -pubkey -noout 2>/dev/null) &&
             key_pub=$(openssl pkey -in "$active_dir/privkey.pem" -pubout 2>/dev/null) &&
             [[ -n "$cert_pub" && "$cert_pub" == "$key_pub" ]] || {
                 echo 'Existing certificate and private key do not match.' >&2
                 return 1
             }
-        chmod 700 "$active_dir" && chmod 600 "$active_dir/privkey.pem" && chmod 644 "$active_dir/fullchain.pem"
-        return $?
+        if openssl x509 -in "$active_dir/fullchain.pem" -noout -checkip "$ipv4" >/dev/null 2>&1; then
+            chmod 700 "$active_dir" && chmod 600 "$active_dir/privkey.pem" && chmod 644 "$active_dir/fullchain.pem"
+            return $?
+        fi
     fi
     temp_dir=$(mktemp -d "${cert_dir}/.self-signed.XXXXXXXX") || return 1
     chmod 700 "$temp_dir"
@@ -917,17 +926,33 @@ setup_self_signed_certificate() {
             echo 'Generated certificate and private key do not match.' >&2
             return 1
         }
-    [[ ! -e "$active_dir" && ! -L "$active_dir" ]] || {
-        rm -rf -- "$temp_dir"
-        echo 'A self-signed certificate appeared during installation; refusing to replace it.' >&2
-        return 1
-    }
     chmod 700 "$temp_dir" || { rm -rf -- "$temp_dir"; return 1; }
-    mv -- "$temp_dir" "$active_dir" || {
-        rm -rf -- "$temp_dir"
-        echo 'Could not atomically install the generated certificate pair.' >&2
-        return 1
-    }
+    if [[ -e "$active_dir" || -L "$active_dir" ]]; then
+        local backup_dir="${cert_dir}/.self-signed-backup.$$"
+        [[ ! -e "$backup_dir" && ! -L "$backup_dir" ]] || {
+            rm -rf -- "$temp_dir"
+            echo 'A self-signed certificate backup path already exists; refusing to overwrite it.' >&2
+            return 1
+        }
+        mv -- "$active_dir" "$backup_dir" || {
+            rm -rf -- "$temp_dir"
+            echo 'Could not stage the previous self-signed certificate.' >&2
+            return 1
+        }
+        if ! mv -- "$temp_dir" "$active_dir"; then
+            mv -- "$backup_dir" "$active_dir" || echo "Previous certificate remains at $backup_dir" >&2
+            rm -rf -- "$temp_dir"
+            echo 'Could not install the generated certificate pair.' >&2
+            return 1
+        fi
+        rm -rf -- "$backup_dir"
+    else
+        mv -- "$temp_dir" "$active_dir" || {
+            rm -rf -- "$temp_dir"
+            echo 'Could not install the generated certificate pair.' >&2
+            return 1
+        }
+    fi
 }
 
 verify_self_signed_listener() {
@@ -963,18 +988,27 @@ start_native_self_signed_service() {
     fi
 }
 
+stop_native_panel_for_cert() {
+    if [[ "$release" == alpine ]]; then
+        if rc-service huzf status >/dev/null 2>&1; then rc-service huzf stop || return 1; fi
+        if rc-service x-ui status >/dev/null 2>&1; then rc-service x-ui stop || return 1; fi
+    else
+        if systemctl is-active --quiet huzf; then systemctl stop huzf || return 1; fi
+        if systemctl is-active --quiet x-ui; then systemctl stop x-ui || return 1; fi
+    fi
+}
+
 configure_self_signed_panel() {
-    local ipv4="$1" public_port="$2" cert_dir="$3" settings cert_setting key_setting runtime_port env_file temp_env
+    local ipv4="$1" public_port="$2" cert_dir="$3" settings cert_setting key_setting env_file temp_env
     local cert_file="${cert_dir}/current/fullchain.pem" key_file="${cert_dir}/current/privkey.pem"
     local output
     load_xui_env
-    runtime_port="${HUZF_PORT:-${XUI_PORT:-}}"
-    if [[ -n "$runtime_port" && "$runtime_port" != 443 ]]; then
-        echo "Runtime port override ${runtime_port} conflicts with required local HTTPS port 443; refusing to start." >&2
+    stop_native_panel_for_cert || {
+        echo 'Could not stop the existing panel before switching it to native HTTPS.' >&2
         return 1
-    fi
+    }
     if is_port_in_use 443; then
-        echo 'Local TCP port 443 is already in use; refusing to change panel settings.' >&2
+        echo 'Local TCP 443 is still occupied after stopping Huzf; refusing to configure native HTTPS.' >&2
         return 1
     fi
     setup_self_signed_certificate "$ipv4" "$cert_dir" || return 1
@@ -1023,10 +1057,51 @@ configure_self_signed_panel() {
     SSL_URL_PORT="$public_port"
 }
 
+configure_root_prompt() {
+    local root_home="${1:-/root}" file marker='# Huzf managed root prompt'
+    for file in "$root_home/.bashrc" "$root_home/.profile" "$root_home/.bash_profile"; do
+        touch "$file" || return 1
+        if ! grep -Fq "$marker" "$file"; then
+            {
+                printf '\n%s\n' "$marker"
+                if [[ "$file" == "$root_home/.bashrc" ]]; then
+                    printf 'case "$-" in *i*) PS1="root@\\h:\\w# ";; esac\n'
+                else
+                    printf 'if [ -n "${BASH_VERSION:-}" ]; then\n'
+                    printf '    [ ! -f %s/.bashrc ] || . %s/.bashrc\n' "$root_home" "$root_home"
+                    printf 'else\n'
+                    printf '    case "$-" in *i*) PS1="root@$(hostname):# "; export PS1;; esac\n'
+                    printf 'fi\n'
+                fi
+            } >> "$file" || return 1
+        fi
+    done
+}
+
+configure_native_host() {
+    local root_prefix="${1:-}" timezone_file
+    root_prefix="${root_prefix%/}"
+    timezone_file="${root_prefix}/usr/share/zoneinfo/Asia/Shanghai"
+    [[ -r "$timezone_file" ]] || {
+        echo 'Asia/Shanghai timezone data is missing after dependency installation.' >&2
+        return 1
+    }
+    ln -snf "$timezone_file" "${root_prefix}/etc/localtime" || return 1
+    printf 'Asia/Shanghai\n' > "${root_prefix}/etc/timezone" || return 1
+    configure_root_prompt "${root_prefix}/root"
+}
+
 install_base() {
+    local -a native_packages=()
+    if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
+        case "${release}" in
+            ubuntu | debian | armbian) native_packages=(iproute2 util-linux) ;;
+            alpine) native_packages=(iproute2) ;;
+        esac
+    fi
     case "${release}" in
         ubuntu | debian | armbian)
-            apt-get update && apt-get install -y -q cron curl tar tzdata socat ca-certificates openssl
+            apt-get update && DEBIAN_FRONTEND=noninteractive TZ=Asia/Shanghai apt-get install -y -q cron curl tar tzdata socat ca-certificates openssl "${native_packages[@]}"
             ;;
         fedora | amzn | virtuozzo | rhel | almalinux | rocky | ol)
             dnf makecache -y && dnf install -y -q cronie curl tar tzdata socat ca-certificates openssl
@@ -1045,7 +1120,7 @@ install_base() {
             zypper refresh && zypper -q install -y cron curl tar timezone socat ca-certificates openssl
             ;;
         alpine)
-            apk update && apk add dcron curl tar tzdata socat ca-certificates openssl flock
+            apk update && apk add dcron curl tar tzdata socat ca-certificates openssl flock "${native_packages[@]}"
             ;;
         *)
             apt-get update && apt-get install -y -q cron curl tar tzdata socat ca-certificates openssl
@@ -1758,12 +1833,12 @@ prompt_and_setup_ssl() {
 
     if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
         local public_port
-        ip_ssl_ipv4 "$server_ip" || {
+        ip_ssl_public_ipv4 "$server_ip" || {
             echo 'Native self-signed HTTPS requires a valid public IPv4 address.' >&2
             return 1
         }
         public_port=$(select_ssl_public_port) || return 1
-        configure_self_signed_panel "$server_ip" "$panel_port" "$public_port" "${HUZF_SELF_SIGNED_CERT_DIR:-/root/cert/huzf-self-signed}" || return 1
+        configure_self_signed_panel "$server_ip" "$public_port" "${HUZF_SELF_SIGNED_CERT_DIR:-/root/cert/huzf-self-signed}" || return 1
         echo -e "${yellow}Self-signed TLS encrypts traffic, but browsers will show a trust warning until you trust the certificate.${plain}"
         echo -e "${yellow}Certificate to install as trusted: ${HUZF_SELF_SIGNED_CERT_DIR:-/root/cert/huzf-self-signed}/current/fullchain.pem${plain}"
         echo -e "${yellow}Forward public TCP ${SSL_URL_PORT} to this server's local TCP 443.${plain}"
@@ -2006,7 +2081,12 @@ config_after_install() {
         local response=$(curl -s -w "\n%{http_code}" --max-time 3 "${ip_address}" 2> /dev/null)
         local http_code=$(echo "$response" | tail -n1)
         local ip_result=$(echo "$response" | head -n-1 | tr -d '[:space:]"')
-        if [[ "${http_code}" == "200" && "${ip_result}" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        if [[ "${http_code}" == "200" ]]; then
+            if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
+                ip_ssl_public_ipv4 "$ip_result" || continue
+            elif [[ ! "${ip_result}" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                continue
+            fi
             server_ip="${ip_result}"
             break
         fi
@@ -2014,18 +2094,26 @@ config_after_install() {
 
     if [[ -z "$server_ip" ]]; then
         if [[ "$NONINTERACTIVE" == "1" ]]; then
-            # Panel binds 0.0.0.0 regardless; the IP is only used to compose the
-            # displayed access URL. Fall back to XUI_SERVER_IP or leave blank.
-            server_ip="${XUI_SERVER_IP:-}"
+            server_ip="${HUZF_SERVER_IP:-${XUI_SERVER_IP:-}}"
+            if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]] && ! ip_ssl_public_ipv4 "$server_ip"; then
+                echo 'Could not detect a public IPv4 address. Set HUZF_SERVER_IP to the server IPv4 and retry.' >&2
+                return 1
+            fi
         else
             echo -e "${yellow}Could not auto-detect server IP from any provider.${plain}"
             while [[ -z "$server_ip" ]]; do
                 read -rp "Please enter your server's public IPv4 address: " server_ip
                 server_ip="${server_ip// /}"
-                if [[ ! "$server_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-                    echo -e "${red}Invalid IPv4 address. Please try again.${plain}"
+                if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
+                    if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
+                        ip_ssl_public_ipv4 "$server_ip" || server_ip=""
+                    elif [[ ! "$server_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                        server_ip=""
+                    fi
+                elif [[ ! "$server_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
                     server_ip=""
                 fi
+                [[ -n "$server_ip" ]] || echo -e "${red}Invalid IPv4 address. Please try again.${plain}"
             done
         fi
     fi
@@ -2255,7 +2343,7 @@ EOF
             echo -e "${green}New WebBasePath: ${config_webBasePath}${plain}"
 
             # If the panel is already installed but no certificate is configured, prompt for SSL now
-            if [[ -z "${existing_cert}" ]]; then
+            if [[ -z "${existing_cert}" || "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
                 echo ""
                 echo -e "${green}═══════════════════════════════════════════${plain}"
                 echo -e "${green}     SSL Certificate Setup (RECOMMENDED)   ${plain}"
@@ -2263,7 +2351,7 @@ EOF
                 echo -e "${yellow}Let's Encrypt now supports both domains and IP addresses!${plain}"
                 echo ""
                 prompt_and_setup_ssl "${existing_port}" "${config_webBasePath}" "${server_ip}"
-                echo -e "${green}Access URL:  ${SSL_SCHEME}://${SSL_HOST}:${existing_port}/${config_webBasePath}${plain}"
+                echo -e "${green}Access URL:  ${SSL_SCHEME}://${SSL_HOST}:${SSL_URL_PORT:-$existing_port}/${config_webBasePath}${plain}"
             else
                 # If a cert already exists, just show the access URL
                 echo -e "${green}Access URL: https://${server_ip}:${existing_port}/${config_webBasePath}${plain}"
@@ -2293,10 +2381,9 @@ EOF
             echo -e "${green}Username, Password, and WebBasePath are properly set.${plain}"
         fi
 
-        # Existing install: if no cert configured, prompt user for SSL setup
-        # Properly detect empty cert by checking if cert: line exists and has content after it
+        # Native HTTPS entry points always re-apply their managed certificate on install/update.
         existing_cert=$(${xui_folder}/huzf setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
-        if [[ -z "$existing_cert" ]]; then
+        if [[ -z "$existing_cert" || "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
             echo ""
             echo -e "${green}═══════════════════════════════════════════${plain}"
             echo -e "${green}     SSL Certificate Setup (RECOMMENDED)   ${plain}"
@@ -2304,7 +2391,7 @@ EOF
             echo -e "${yellow}Let's Encrypt now supports both domains and IP addresses!${plain}"
             echo ""
             prompt_and_setup_ssl "${existing_port}" "${existing_webBasePath}" "${server_ip}"
-            echo -e "${green}Access URL:  ${SSL_SCHEME}://${SSL_HOST}:${existing_port}/${existing_webBasePath}${plain}"
+            echo -e "${green}Access URL:  ${SSL_SCHEME}://${SSL_HOST}:${SSL_URL_PORT:-$existing_port}/${existing_webBasePath}${plain}"
         else
             echo -e "${green}SSL certificate already configured. No action needed.${plain}"
         fi
@@ -2627,22 +2714,9 @@ install_huzf() {
     fi
     load_xui_env
     if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
-        if [[ -e "$xui_folder" || -e /usr/local/x-ui || -e /usr/local/huzf ]]; then
-            echo 'Native self-signed entry points are for fresh installs only; an existing installation path was found.' >&2
-            exit 1
-        fi
-        local native_port_override="${HUZF_PORT:-${XUI_PORT:-}}"
-        [[ -z "$native_port_override" || "$native_port_override" == 443 ]] || {
-            echo "Runtime port override ${native_port_override} conflicts with required local port 443." >&2
-            exit 1
-        }
         local native_public_port
         native_public_port=$(select_ssl_public_port) || exit 1
         export HUZF_SSL_PUBLIC_PORT="$native_public_port" XUI_SSL_PUBLIC_PORT="$native_public_port"
-        if is_port_in_use 443; then
-            echo 'TCP port 443 is already in use; local HTTPS requires port 443.' >&2
-            exit 1
-        fi
     fi
 
     # Download resources
@@ -2708,15 +2782,6 @@ install_huzf() {
     [[ $release == "alpine" ]] && required_files+=("huzf.rc")
     require_repo_files "${script_ref}" "${required_files[@]}"
     if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
-        local native_port_override="${HUZF_PORT:-${XUI_PORT:-}}"
-        [[ -z "$native_port_override" || "$native_port_override" == 443 ]] || {
-            echo "Runtime port override ${native_port_override} conflicts with required local port 443." >&2
-            exit 1
-        }
-        if is_port_in_use 443; then
-            echo 'TCP port 443 is already in use; native HTTPS requires the port to be free.' >&2
-            exit 1
-        fi
         export HUZF_SSL_PUBLIC_PORT XUI_SSL_PUBLIC_PORT
     fi
     local xui_script_temp="/usr/bin/huzf-temp.$$"
@@ -2733,24 +2798,27 @@ install_huzf() {
         exit 1
     fi
 
-    # Stop Huzf service and remove old resources
+    # Stop the existing panel before replacing files or claiming local TCP 443.
     local custom_bin_backup=""
     if [[ -e ${xui_folder}/ ]]; then
         if [[ $release == "alpine" ]]; then
             rc-service huzf stop > /dev/null 2>&1 || true
-            if [[ -f /etc/init.d/x-ui ]]; then
-                rc-service x-ui stop > /dev/null 2>&1 || true
-                rc-update del x-ui > /dev/null 2>&1 || true
-                rm -f /etc/init.d/x-ui
-            fi
+            [[ ! -f /etc/init.d/x-ui ]] || rc-service x-ui stop > /dev/null 2>&1 || true
         else
             systemctl stop huzf > /dev/null 2>&1 || true
             systemctl stop x-ui > /dev/null 2>&1 || true
-            if [[ -f "${xui_service}/x-ui.service" ]]; then
-                systemctl disable x-ui > /dev/null 2>&1 || true
-                rm -f "${xui_service}/x-ui.service"
-                systemctl daemon-reload > /dev/null 2>&1 || true
-            fi
+        fi
+        if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]] && is_port_in_use 443; then
+            echo 'TCP 443 remains occupied after stopping the existing panel; refusing to replace the installation.' >&2
+            exit 1
+        fi
+        if [[ $release == "alpine" && -f /etc/init.d/x-ui ]]; then
+            rc-update del x-ui > /dev/null 2>&1 || true
+            rm -f /etc/init.d/x-ui
+        elif [[ $release != "alpine" && -f "${xui_service}/x-ui.service" ]]; then
+            systemctl disable x-ui > /dev/null 2>&1 || true
+            rm -f "${xui_service}/x-ui.service"
+            systemctl daemon-reload > /dev/null 2>&1 || true
         fi
         # Kill any leftover mtg (MTProto) sidecars. Huzf runs them outside its own
         # lifecycle, so on Linux a stale one can survive the stop and keep holding
@@ -2784,6 +2852,9 @@ install_huzf() {
         # Cleared once the restore below finishes normally.
         trap '[[ -n "${custom_bin_backup}" ]] && rm -rf "${custom_bin_backup}"' EXIT INT TERM
         rm ${xui_folder}/ -rf
+    elif [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]] && is_port_in_use 443; then
+        echo 'TCP 443 is occupied; native HTTPS requires this port to be free for the new panel.' >&2
+        exit 1
     fi
 
     # Extract into a temporary sibling directory, then atomically place the
@@ -2914,7 +2985,7 @@ install_huzf() {
         fi
         chmod +x /etc/init.d/huzf
         if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
-            start_native_self_signed_service "$SSL_HOST" "${HUZF_SELF_SIGNED_CERT_DIR:-/root/cert/huzf-self-signed}/fullchain.pem" || {
+            start_native_self_signed_service "$SSL_HOST" "${HUZF_SELF_SIGNED_CERT_DIR:-/root/cert/huzf-self-signed}/current/fullchain.pem" || {
                 echo 'OpenRC TLS startup verification failed; the service was stopped and not enabled.' >&2
                 exit 1
             }
@@ -2990,7 +3061,7 @@ install_huzf() {
             chmod 644 ${xui_service}/huzf.service > /dev/null 2>&1
             systemctl daemon-reload
             if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
-                start_native_self_signed_service "$SSL_HOST" "${HUZF_SELF_SIGNED_CERT_DIR:-/root/cert/huzf-self-signed}/fullchain.pem" || {
+                start_native_self_signed_service "$SSL_HOST" "${HUZF_SELF_SIGNED_CERT_DIR:-/root/cert/huzf-self-signed}/current/fullchain.pem" || {
                     echo 'systemd TLS startup verification failed; the service was stopped and not enabled.' >&2
                     exit 1
                 }
@@ -3027,5 +3098,8 @@ install_huzf() {
 }
 
 echo -e "${green}Running...${plain}"
-install_base
-install_huzf $1
+install_base || { echo 'Failed to install required system dependencies.' >&2; exit 1; }
+if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
+    configure_native_host || { echo 'Failed to configure the Shanghai timezone or root login prompt.' >&2; exit 1; }
+fi
+install_huzf "$@"

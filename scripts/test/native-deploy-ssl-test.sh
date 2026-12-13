@@ -12,7 +12,7 @@ load_function() {
     eval "$definition"
 }
 
-for name in ip_ssl_ipv4 normalize_panel_port is_port_in_use select_panel_port select_ssl_public_port setup_self_signed_certificate verify_self_signed_listener start_native_self_signed_service configure_self_signed_panel; do
+for name in ip_ssl_ipv4 ip_ssl_public_ipv4 normalize_panel_port is_port_in_use select_panel_port select_ssl_public_port setup_self_signed_certificate verify_self_signed_listener start_native_self_signed_service stop_native_panel_for_cert configure_self_signed_panel configure_root_prompt configure_native_host; do
     load_function "$name"
 done
 
@@ -28,17 +28,46 @@ load_xui_env() {
 }
 export TEST_ENV_FILE="$TEMP/huzf.env"
 export red='' green='' yellow='' blue='' plain='' release=ubuntu
+mkdir -p "$TEMP/root/usr/share/zoneinfo/Asia" "$TEMP/root/etc" "$TEMP/root/root"
+printf 'test zone data\n' > "$TEMP/root/usr/share/zoneinfo/Asia/Shanghai"
 export NONINTERACTIVE=1 XUI_NATIVE_SELF_SIGNED=1
 # shellcheck disable=SC2317,SC2329
 ss() {
     printf 'State Recv-Q Send-Q Local Address:Port Peer Address:Port\n'
     [[ "${PORT_443_BUSY:-0}" == 1 ]] && printf 'LISTEN 0 128 0.0.0.0:443 0.0.0.0:*\n'
 }
+# shellcheck disable=SC2317,SC2329
+systemctl() { [[ "${1:-}" != is-active ]]; }
 [[ "$(select_panel_port)" == 443 ]] || fail 'native install did not select local panel port 443'
 PORT_443_BUSY=1
-if select_panel_port >/dev/null 2>&1; then fail 'native install selected an occupied local port 443'; fi
+[[ "$(select_panel_port)" == 443 ]] || fail 'native install did not keep local port 443 fixed'
 PORT_443_BUSY=0
-printf 'PASS: native panel port selection is fixed to available local 443\n'
+printf 'PASS: native panel port selection is fixed to local 443\n'
+
+for address in 1.1.1.1 8.8.8.8 9.9.9.9; do
+    ip_ssl_public_ipv4 "$address" || fail "public IPv4 $address was rejected"
+done
+for address in 0.1.2.3 10.0.0.1 100.64.0.1 127.0.0.1 169.254.1.1 172.16.0.1 192.168.1.1 192.0.2.1 198.51.100.1 203.0.113.1 224.0.0.1 255.255.255.255; do
+    if ip_ssl_public_ipv4 "$address"; then fail "non-public IPv4 $address was accepted"; fi
+done
+printf 'PASS: public IPv4 selection rejects private, reserved, and documentation ranges\n'
+
+configure_native_host "$TEMP/root" || fail 'native timezone or root shell configuration failed'
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) ;;
+    *)
+        [[ -L "$TEMP/root/etc/localtime" ]] || fail 'Shanghai timezone link was not created'
+        [[ "$(readlink "$TEMP/root/etc/localtime")" == "$TEMP/root/usr/share/zoneinfo/Asia/Shanghai" ]] || fail 'Shanghai timezone was not selected'
+        ;;
+esac
+[[ "$(cat "$TEMP/root/etc/timezone")" == Asia/Shanghai ]] || fail 'timezone name was not persisted'
+for profile in .bashrc .profile .bash_profile; do
+    [[ -s "$TEMP/root/root/$profile" ]] || fail "root $profile was not configured"
+    grep -Fq '# Huzf managed root prompt' "$TEMP/root/root/$profile" || fail "root prompt is missing from $profile"
+done
+configure_native_host "$TEMP/root" || fail 'native host setup was not repeatable'
+[[ $(grep -Fc '# Huzf managed root prompt' "$TEMP/root/root/.bashrc") == 1 ]] || fail 'root prompt was duplicated on rerun'
+printf 'PASS: native setup applies Shanghai timezone and idempotent root prompts\n'
 
 # Generated panel certificates must carry an IP SAN and a matching private key.
 cert_dir="$TEMP/cert-generation"
@@ -58,6 +87,9 @@ openssl x509 -in "$cert_dir/current/fullchain.pem" -noout -checkip 198.51.100.44
 cert_pub=$(openssl x509 -in "$cert_dir/current/fullchain.pem" -pubkey -noout)
 key_pub=$(openssl pkey -in "$cert_dir/current/privkey.pem" -pubout)
 [[ "$cert_pub" == "$key_pub" ]] || fail 'certificate and private key do not match'
+setup_self_signed_certificate 203.0.113.44 "$cert_dir" || fail 'certificate did not rotate for a changed public IP'
+openssl x509 -in "$cert_dir/current/fullchain.pem" -noout -checkip 203.0.113.44 >/dev/null 2>&1 || fail 'rotated certificate has the wrong IP SAN'
+[[ ! -e "$cert_dir/.self-signed-backup.$$" ]] || fail 'certificate rotation left a backup directory behind'
 if setup_self_signed_certificate 198.51.100.999 "$TEMP/invalid" >/dev/null 2>&1; then
     fail 'invalid IPv4 was accepted'
 fi
@@ -67,8 +99,8 @@ printf 'PASS: self-signed certificate SAN, key pair, permissions, and invalid-IP
 # A NAT/public HTTPS port is separate from the fixed local 443 listener.
 export NONINTERACTIVE=1
 unset XUI_SSL_PUBLIC_PORT
-if select_ssl_public_port >/dev/null 2>&1; then fail 'unattended setup guessed a public port'; fi
-for invalid in abc 0 1023 65536 999999999999; do
+[[ "$(select_ssl_public_port)" == 443 ]] || fail 'noninteractive setup did not default public HTTPS to 443'
+for invalid in abc 0 442 65536 999999999999; do
     XUI_SSL_PUBLIC_PORT=$invalid
     if select_ssl_public_port >/dev/null 2>&1; then fail "invalid public port $invalid was accepted"; fi
 done
@@ -77,7 +109,8 @@ export XUI_SSL_PUBLIC_PORT=24853
 export NONINTERACTIVE=0
 unset XUI_SSL_PUBLIC_PORT
 [[ "$(select_ssl_public_port <<< 24854)" == 24854 ]] || fail 'interactive public port was not read'
-printf 'PASS: public TLS port is explicit and range-checked\n'
+[[ "$(select_ssl_public_port <<< 443)" == 443 ]] || fail 'public port 443 was rejected'
+printf 'PASS: public TLS port defaults to 443 and is range-checked\n'
 
 # Certificate path must be stored and validated before changing the panel to 443.
 xui_folder="$TEMP/bin"
