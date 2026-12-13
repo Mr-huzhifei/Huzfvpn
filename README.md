@@ -65,13 +65,14 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 安装指定版本时可在命令后附加版本标签，例如 `v2.0.0`；滚动开发版本使用 `dev-latest`。
 
-### Debian / Alpine 原生 HTTPS
+### Debian / Ubuntu / Alpine 原生 HTTPS
 
-独立入口会自动安装依赖、设置上海时区、配置 root 登录提示符、探测公网 IPv4，并生成包含 IP SAN 的自签证书后安装面板。可用于全新安装或更新已有 Huzf/x-ui 安装；已有数据目录会按主安装器的更新逻辑保留。面板在本机 TCP `443` 提供 HTTPS，`HUZF_SSL_PUBLIC_PORT` 默认 `443`，仅在云厂商端口映射时设置为实际公网端口。浏览器默认不信任自签证书，如有需要，请在客户端设备上手动信任。
+统一入口会自动安装依赖、设置上海时区、配置 root 登录提示符、探测公网 IPv4，并生成包含 IP SAN 的自签证书后安装面板。可用于全新安装或更新已有 Huzf/x-ui 安装；已有数据目录会按主安装器的更新逻辑保留。面板在本机 TCP `443` 提供 HTTPS，`HUZF_SSL_PUBLIC_PORT` 默认 `443`，仅在云厂商端口映射时设置为实际公网端口。浏览器默认不信任自签证书，如有需要，请在客户端设备上手动信任。
+
+支持的系统会自动识别 Debian/Ubuntu 或 Alpine：
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-debian.sh)
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-alpine.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
 无人值守安装请将 `HUZF_SSL_PUBLIC_PORT` 设为映射到本机 TCP `443` 的公网端口。

@@ -12,6 +12,25 @@ ip_ssl_ipv4() {
     done
 }
 
+ip_ssl_public_ipv4() {
+    local a b c d
+    ip_ssl_ipv4 "$1" || return 1
+    IFS=. read -r a b c d <<< "$1"
+    a=$((10#$a)); b=$((10#$b)); c=$((10#$c)); d=$((10#$d))
+    ((a != 0 && a != 10 && a != 127 && a < 224)) || return 1
+    ((a != 100 || b < 64 || b > 127)) || return 1
+    ((a != 169 || b != 254)) || return 1
+    ((a != 172 || b < 16 || b > 31)) || return 1
+    ((a != 192 || b != 168)) || return 1
+    ((a != 192 || b != 0 || c != 0)) || return 1
+    ((a != 192 || b != 0 || c != 2)) || return 1
+    ((a != 192 || b != 88 || c != 99)) || return 1
+    ((a != 198 || b < 18 || b > 19)) || return 1
+    ((a != 198 || b != 51 || c != 100)) || return 1
+    ((a != 203 || b != 0 || c != 113)) || return 1
+    ((a != 255 || b != 255 || c != 255 || d != 255)) || return 1
+}
+
 ip_ssl_expand_ipv6() {
     local value="$1" prefix tail group count missing i
     local -a octets left=() right=() groups=()

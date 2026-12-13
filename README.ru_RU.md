@@ -35,16 +35,12 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 Неинтерактивный режим включается через `XUI_NONINTERACTIVE=1` или автоматически, если у стандартного ввода нет TTY.
 
-### Новая нативная установка: Debian или Alpine
+### Нативная установка: Debian/Ubuntu или Alpine
 
-Выберите подходящую команду. Только для новой установки, запускать от имени `root`. Панель использует локальный HTTPS на TCP-порту `443` и создаёт самоподписанный сертификат с IP SAN. Перенаправьте внешний высокий порт на локальный `443`. По умолчанию браузеры не доверяют сертификату; для неинтерактивного запуска задайте `HUZF_SSL_PUBLIC_PORT`.
-
-```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-debian.sh)
-```
+Запустите одну команду от имени `root`; установщик определит Debian/Ubuntu или Alpine и подходит как для новой установки, так и для обновления существующей. Панель использует локальный HTTPS на TCP-порту `443` и создаёт самоподписанный сертификат с IP SAN. Перенаправьте внешний HTTPS-порт на локальный `443`. По умолчанию браузеры не доверяют сертификату; для неинтерактивного запуска задайте `HUZF_SSL_PUBLIC_PORT`.
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-alpine.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
 ### Docker с Baota

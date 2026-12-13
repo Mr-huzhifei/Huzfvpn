@@ -38,11 +38,10 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 Etkileşimsiz çalıştırmak için `XUI_NONINTERACTIVE=1` kullanın veya komutu TTY bulunmayan bir ortamda çalıştırın.
 
-**Debian / Alpine:** yalnızca root olarak, yeni kurulumlarda kullanın. Panel yerel HTTPS TCP `443` üzerinde çalışır ve IP adresini SAN olarak içeren kendinden imzalı sertifika oluşturur. Genel yüksek portu yerel `443` portuna yönlendirin. Tarayıcılar sertifikaya varsayılan olarak güvenmez. TTY olmadan çalıştırırken `HUZF_SSL_PUBLIC_PORT` ile genel portu belirtin.
+**Debian / Alpine:** tek komutu root olarak çalıştırın; yükleyici sistemi otomatik algılar ve yeni kurulumların yanı sıra mevcut kurulumu güncelleyebilir. Panel yerel HTTPS TCP `443` üzerinde çalışır ve IP SAN içeren kendinden imzalı sertifika oluşturur. Genel HTTPS portunu yerel `443` portuna yönlendirin. Tarayıcılar sertifikaya varsayılan olarak güvenmez. TTY olmadan çalıştırırken `HUZF_SSL_PUBLIC_PORT` ile genel portu belirtin.
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-debian.sh)
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-alpine.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
 **Docker + Baota:** yükleyici yalnızca Compose hizmetini başlatır. Panel `2053` ve abonelik `2096` portları yalnızca loopback'e bağlanır; `db/`, `cert/` ve `acme/` kalıcı dizinlerdir. Çıktıdaki `location` bloklarını Baota'ya elle ekleyin; betik Baota'yı düzenlemez ve sertifika almaz. İstemcilerin kullandığı proxy inbound portlarını ayrıca yayımlayın. Güvenilir proxy olarak yalnızca Docker gateway'in tek IP adresini tanımlayın.
