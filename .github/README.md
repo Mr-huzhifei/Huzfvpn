@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="../README.zh_CN.md">项目主页 README</a> ·
+  <a href="../README.md">项目主页 README</a> ·
   <a href="../SECURITY.md">安全问题报告</a>
 </p>
 
@@ -46,4 +46,4 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 - [订阅与反向代理](https://mr-huzhifei.github.io/Huzfvpn/docs/config/subscription/) · [多节点运维](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/multi-node/)
 - [数据库和备份](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/database/) · [API 参考](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/api/) · [故障排查](https://mr-huzhifei.github.io/Huzfvpn/docs/help/troubleshooting/)
 
-完整功能、支持平台、许可证和其他语言入口见[仓库主页](../README.zh_CN.md)。
+完整功能、支持平台、许可证和其他语言入口见[仓库主页](../README.md)。

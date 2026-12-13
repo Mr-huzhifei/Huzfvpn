@@ -1,4 +1,4 @@
-[English](README.md) · [简体中文](README.zh_CN.md) · [فارسی](README.fa_IR.md) · [العربية](README.ar_EG.md) · [Español](README.es_ES.md) · [Русский](README.ru_RU.md) · [Türkçe](README.tr_TR.md)
+[简体中文](README.md) · [فارسی](README.fa_IR.md) · [العربية](README.ar_EG.md) · [Español](README.es_ES.md) · [Русский](README.ru_RU.md) · [Türkçe](README.tr_TR.md)
 
 <p align="center">
   <img alt="Huzf" src="./frontend/src/assets/login-logo.png" width="150">
@@ -6,107 +6,107 @@
 
 <h1 align="center">Huzf</h1>
 
-<p align="center">A self-hosted control panel for proxy services, clients, subscriptions, and multi-server operations.</p>
+<p align="center">自托管的代理服务、客户端、订阅与多服务器管理面板</p>
 
 <p align="center">
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn?style=flat-square&logo=github" alt="Latest release"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/ci.yml?style=flat-square&logo=githubactions&label=CI" alt="CI"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/docker.yml?style=flat-square&logo=docker&label=Docker" alt="Docker build"></a>
-  <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="GPL-3.0 license"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn?style=flat-square&logo=github" alt="最新版本"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/ci.yml?style=flat-square&logo=githubactions&label=CI" alt="CI 状态"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/docker.yml?style=flat-square&logo=docker&label=Docker" alt="Docker 构建"></a>
+  <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="GPL-3.0 许可证"></a>
 </p>
 
-[English](README.md) · [简体中文](README.zh_CN.md) · [فارسی](README.fa_IR.md) · [العربية](README.ar_EG.md) · [Español](README.es_ES.md) · [Русский](README.ru_RU.md) · [Türkçe](README.tr_TR.md)
+[简体中文](README.md) · [فارسی](README.fa_IR.md) · [العربية](README.ar_EG.md) · [Español](README.es_ES.md) · [Русский](README.ru_RU.md) · [Türkçe](README.tr_TR.md)
 
-Huzf brings service configuration, client management, traffic monitoring, and subscriptions into one web panel you run on your own server. Use it for a single host or manage multiple nodes from one place.
+Huzf 将服务配置、客户端管理、流量统计和订阅整合在一个运行于自有服务器上的 Web 面板中。既可管理单台服务器，也可从一个面板运维多个节点。
 
-## ✨ Highlights
+## ✨ 核心能力
 
 | | |
 | --- | --- |
-| **Protocols** | VLESS, VMess, Trojan, Shadowsocks, WireGuard, AmneziaWG, TUIC, Hysteria2, MTProto, and more |
-| **Operations** | Client quotas and expiry, IP/device limits, traffic statistics, routing, and multi-node management |
-| **Access** | Built-in subscriptions, share links, QR codes, REST API, Telegram/Discord integrations, and installable PWA |
-| **Storage** | SQLite by default, with PostgreSQL support |
+| **协议** | VLESS、VMess、Trojan、Shadowsocks、WireGuard、AmneziaWG、TUIC、Hysteria2、MTProto 等 |
+| **运维** | 客户端额度与到期、IP/设备限制、流量统计、路由和多节点管理 |
+| **访问** | 内置订阅、分享链接、二维码、REST API、Telegram/Discord 集成及 PWA |
+| **存储** | 默认 SQLite，也支持 PostgreSQL |
 
 <details>
-<summary>🖼️ Screenshots</summary>
+<summary>🖼️ 查看截图</summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./media/01-overview-dark.png">
-  <img alt="Huzf overview" src="./media/01-overview-light.png">
+  <img alt="Huzf 总览" src="./media/01-overview-light.png">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./media/02-add-inbound-dark.png">
-  <img alt="Inbound configuration" src="./media/02-add-inbound-light.png">
+  <img alt="入站配置" src="./media/02-add-inbound-light.png">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./media/03-add-client-dark.png">
-  <img alt="Client configuration" src="./media/03-add-client-light.png">
+  <img alt="客户端配置" src="./media/03-add-client-light.png">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./media/05-add-nodes-dark.png">
-  <img alt="Multi-server configuration" src="./media/05-add-nodes-light.png">
+  <img alt="多服务器配置" src="./media/05-add-nodes-light.png">
 </picture>
 
 </details>
 
-## 🚀 Deploy
+## 🚀 部署
 
-### General installer
+### 通用安装器
 
-Run on a supported Linux server as `root`. The installer creates panel credentials and prints the access address:
+在受支持的 Linux 服务器上以 `root` 运行；安装过程中会生成面板凭据并显示访问地址：
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
-For a specific release, append its tag (for example, `v2.0.0`). To use the rolling development build, pass `dev-latest`.
+安装指定版本时可在命令后附加版本标签，例如 `v2.0.0`；滚动开发版本使用 `dev-latest`。
 
-### Native HTTPS on Debian or Alpine
+### Debian / Alpine 原生 HTTPS
 
-These dedicated installers are for **fresh installations only**. They configure the panel for local HTTPS on TCP `443` and create a self-signed certificate containing the server IP. Enter the public high port forwarded to local `443` when prompted. Browsers do not trust self-signed certificates by default; trust the certificate on your client device if required.
+以下独立入口仅用于**全新安装**。面板在本机 TCP `443` 提供 HTTPS，并生成包含服务器 IP SAN 的自签证书。运行时输入映射到本机 `443` 的公网高端口。浏览器默认不信任自签证书，如有需要，请在客户端设备上手动信任。
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-debian.sh)
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-alpine.sh)
 ```
 
-For unattended native installs, set `HUZF_SSL_PUBLIC_PORT` to the public port forwarded to local TCP `443`.
+无人值守安装请将 `HUZF_SSL_PUBLIC_PORT` 设为映射到本机 TCP `443` 的公网端口。
 
-### Docker + Baota
+### Docker + 宝塔
 
-Run this from the directory where you want the persistent `huzf-baota/` deployment. It starts the Docker Compose stack and prints Nginx `location` blocks for you to paste into Baota. **It does not edit Baota files or request certificates; configure the site and TLS in Baota yourself.**
+在希望保存持久化目录 `huzf-baota/` 的位置运行。脚本启动 Docker Compose，并输出可粘贴到宝塔的 Nginx `location` 配置。**脚本不会修改宝塔文件或申请证书；站点和 TLS 由你在宝塔面板中配置。**
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-docker-baota.sh)
 ```
 
-The panel (`2053/tcp`) and subscription service (`2096/tcp`) bind to host loopback. Data persists under `db/`, `cert/`, and `acme/`. Publish only the proxy inbound TCP/UDP ports your clients need. For forwarded client IPs, trust only the actual Docker gateway as a single-IP CIDR, not the whole subnet.
+面板 (`2053/tcp`) 和订阅 (`2096/tcp`) 仅绑定宿主机 loopback；数据持久化在 `db/`、`cert/`、`acme/`。只映射客户端实际需要的代理入站 TCP/UDP 端口。转发客户端 IP 时，只信任真实 Docker gateway 的单 IP CIDR，不要信任整个子网。
 
-## 🛡️ Security notes
+## 🛡️ 安全提示
 
-- Change generated credentials after the first login.
-- Do not expose the panel publicly without HTTPS or a correctly configured trusted reverse proxy.
-- A self-signed certificate encrypts traffic but is not trusted by clients until you explicitly trust it.
-- Open only the TCP/UDP inbound ports you use and apply matching firewall rules.
+- 首次登录后修改安装器生成的凭据。
+- 面板对公网开放前，必须配置 HTTPS 或可信反向代理。
+- 自签证书可加密连接，但客户端默认不信任；需显式信任后才不会显示警告。
+- 只开放实际使用的入站 TCP/UDP 端口，并配置对应防火墙规则。
 
-## 📚 Documentation
+## 📚 文档
 
-| Guide | Link |
+| 内容 | 文档 |
 | --- | --- |
-| Install and secure the panel | [Installation](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/) · [First login](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/first-login/) |
-| Configure protocols and clients | [Inbounds](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/inbounds/) · [Subscriptions](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/subscription/) |
-| Proxy and operate servers | [Reverse proxy](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/reverse-proxy/) · [Multi-node](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/multi-node/) |
-| Reference and support | [Environment variables](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/api/) · [FAQ](https://mr-huzhifei.github.io/Huzfvpn/en/docs/help/faq/) |
+| 安装和首次登录安全 | [安装指南](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/installation/) · [首次登录](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/first-login/) |
+| 协议和客户端 | [入站配置](https://mr-huzhifei.github.io/Huzfvpn/docs/config/inbounds/) · [订阅](https://mr-huzhifei.github.io/Huzfvpn/docs/config/subscription/) |
+| 反向代理与多服务器 | [反向代理](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/) · [多节点](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/multi-node/) |
+| 配置参考和支持 | [环境变量](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/api/) · [常见问题](https://mr-huzhifei.github.io/Huzfvpn/docs/help/faq/) |
 
-Browser-based tools run locally in your browser. Do not paste credentials, private keys, tokens, or subscription URLs into public issues or screenshots. For unattended cloud installs, see [`deploy/cloud-init/`](deploy/cloud-init/); the general installer runs without prompts when stdin has no TTY or `XUI_NONINTERACTIVE=1` is set.
+浏览器内配置工具在本地运行。不要把凭据、私钥、令牌或订阅地址粘贴到公开 issue 或截图中。云端无人值守部署可使用 [`deploy/cloud-init/`](deploy/cloud-init/)；通用安装器在无 TTY 或设置 `XUI_NONINTERACTIVE=1` 时自动运行。
 
-## 📄 Project
+## 📄 项目信息
 
-- **License:** [GNU GPL-3.0](LICENSE). Third-party components and data may have separate licenses; see their accompanying notices.
-- **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md)
-- **Security reports:** [SECURITY.md](SECURITY.md)
-- **Releases:** [GitHub Releases](https://github.com/Mr-huzhifei/Huzfvpn/releases) · [Issues](https://github.com/Mr-huzhifei/Huzfvpn/issues)
+- **许可证：** [GNU GPL-3.0](LICENSE)。第三方组件或数据可能另有许可，请查看随附声明。
+- **贡献：** [CONTRIBUTING.md](CONTRIBUTING.md)
+- **安全问题：** [SECURITY.md](SECURITY.md)
+- **发布与反馈：** [所有版本](https://github.com/Mr-huzhifei/Huzfvpn/releases) · [问题反馈](https://github.com/Mr-huzhifei/Huzfvpn/issues)
