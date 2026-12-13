@@ -34,13 +34,12 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 ينشئ المثبّت بيانات دخول عشوائية. شغّل `huzf` بعد التثبيت لفتح قائمة الإدارة.
 
-### تثبيت أصلي جديد على Debian أو Alpine
+### تثبيت أصلي على Debian/Ubuntu أو Alpine
 
-شغّل الأمر المناسب بصلاحية root. يستمع HTTPS على TCP المحلي `443`، وينشئ المثبّت شهادة ذاتية التوقيع تتضمن IP في SAN. وجّه منفذ HTTPS عامًّا مرتفعًا إلى TCP المحلي `443`؛ لا تثق المتصفحات بالشهادة ذاتية التوقيع افتراضيًا. هذه الأوامر للتثبيت الجديد فقط.
+شغّل أمرًا واحدًا بصلاحية root؛ يكتشف المثبّت Debian/Ubuntu أو Alpine ويعمل للتثبيت الجديد وتحديث التثبيت الحالي. يستمع HTTPS على TCP المحلي `443`، وينشئ شهادة ذاتية التوقيع تتضمن IP في SAN. وجّه منفذ HTTPS العام إلى TCP المحلي `443`؛ لا تثق المتصفحات بالشهادة افتراضيًا.
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-debian.sh)
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-alpine.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
 ### Docker مع Baota

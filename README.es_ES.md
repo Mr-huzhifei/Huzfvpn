@@ -35,16 +35,12 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 Funciona sin interacción con `XUI_NONINTERACTIVE=1` o si la entrada estándar no tiene TTY.
 
-### Instalación nativa nueva: Debian o Alpine
+### Instalación nativa: Debian/Ubuntu o Alpine
 
-Elige el comando correspondiente. Solo para una instalación nueva, ejecutada como `root`. El panel usa HTTPS en TCP `443` local y crea un certificado autofirmado con IP SAN. Reenvía un puerto público alto al `443` local. Los navegadores no confían en el certificado de forma predeterminada; en modo no interactivo, define `HUZF_SSL_PUBLIC_PORT`.
-
-```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-debian.sh)
-```
+Ejecuta un único comando como `root`; el instalador detecta Debian/Ubuntu o Alpine y sirve tanto para instalaciones nuevas como para actualizar una instalación existente. El panel usa HTTPS en TCP `443` local y crea un certificado autofirmado con IP SAN. Reenvía el puerto HTTPS público al `443` local. Los navegadores no confían en el certificado de forma predeterminada; en modo no interactivo, define `HUZF_SSL_PUBLIC_PORT`.
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-alpine.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
 ### Docker con Baota
