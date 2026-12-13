@@ -15,26 +15,33 @@
   <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="GPL-3.0 license"></a>
 </p>
 
-[English](README.md) · [简体中文](README.zh_CN.md) · [فارسی](README.fa_IR.md) · [العربية](README.ar_EG.md) · [Español](README.es_ES.md) · [Русский](README.ru_RU.md) · [Türkçe](README.tr_TR.md)
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="https://mr-huzhifei.github.io/Huzfvpn/en/docs/">Documentation</a> ·
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases">Releases</a> ·
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/issues">Report an issue</a>
+</p>
 
-Huzf brings service configuration, client management, traffic monitoring, and subscriptions into one web panel you run on your own server. Use it for a single host or manage multiple nodes from one place.
+Huzf is a self-hosted control panel for managing proxy inbounds, clients, subscriptions, and multiple servers from one web interface. Start with one server, then add nodes as your setup grows.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./media/01-overview-dark.png">
+    <img src="./media/01-overview-light.png" alt="Panel overview with resource and traffic monitoring" width="100%">
+  </picture>
+</p>
 
 ## ✨ Highlights
 
 | | |
 | --- | --- |
-| **Protocols** | VLESS, VMess, Trojan, Shadowsocks, WireGuard, AmneziaWG, TUIC, Hysteria2, MTProto, and more |
-| **Operations** | Client quotas and expiry, IP/device limits, traffic statistics, routing, and multi-node management |
-| **Access** | Built-in subscriptions, share links, QR codes, REST API, Telegram/Discord integrations, and installable PWA |
-| **Storage** | SQLite by default, with PostgreSQL support |
+| **Protocols** | VLESS, VMess, Trojan, Shadowsocks, WireGuard, AmneziaWG, TUIC, Hysteria2, MTProto, and MASQUE |
+| **Client management** | Traffic quotas, expiry, IP/device limits, share links, QR codes, and subscriptions |
+| **Operations** | Traffic monitoring, routing, multi-node management, REST API, Telegram/Discord integrations, and PWA |
+| **Storage** | SQLite by default; PostgreSQL is also supported |
 
 <details>
 <summary>🖼️ Screenshots</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./media/01-overview-dark.png">
-  <img alt="Huzf overview" src="./media/01-overview-light.png">
-</picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./media/02-add-inbound-dark.png">
@@ -53,11 +60,13 @@ Huzf brings service configuration, client management, traffic monitoring, and su
 
 </details>
 
-## 🚀 Deploy
+<a id="quick-start"></a>
 
-### General installer
+## 🚀 Quick start & deployment
 
-Run on a supported Linux server as `root`. The installer creates panel credentials and prints the access address:
+### Recommended: General installer
+
+For most supported Linux servers, run the installer as `root`. It creates random panel credentials and prints the access address; save those details for your first login.
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)

@@ -15,26 +15,33 @@
   <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="GPL-3.0 许可证"></a>
 </p>
 
-[简体中文](README.zh_CN.md) · [English](README.md) · [فارسی](README.fa_IR.md) · [العربية](README.ar_EG.md) · [Español](README.es_ES.md) · [Русский](README.ru_RU.md) · [Türkçe](README.tr_TR.md)
+<p align="center">
+  <a href="#quick-start">快速开始</a> ·
+  <a href="https://mr-huzhifei.github.io/Huzfvpn/docs/">项目文档</a> ·
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases">版本发布</a> ·
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/issues">反馈问题</a>
+</p>
 
-Huzf 将服务配置、客户端管理、流量统计和订阅整合在一个运行于自有服务器上的 Web 面板中。既可管理单台服务器，也可从一个面板运维多个节点。
+Huzf 是一个自托管管理面板，可在统一的 Web 界面中管理代理入站、客户端、订阅和多台服务器。先从单台服务器开始，之后按需扩展节点。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./media/01-overview-dark.png">
+    <img src="./media/01-overview-light.png" alt="面板总览及资源、流量监控界面" width="100%">
+  </picture>
+</p>
 
 ## ✨ 核心能力
 
 | | |
 | --- | --- |
-| **协议** | VLESS、VMess、Trojan、Shadowsocks、WireGuard、AmneziaWG、TUIC、Hysteria2、MTProto 等 |
-| **运维** | 客户端额度与到期、IP/设备限制、流量统计、路由和多节点管理 |
-| **访问** | 内置订阅、分享链接、二维码、REST API、Telegram/Discord 集成及 PWA |
-| **存储** | 默认 SQLite，也支持 PostgreSQL |
+| **协议** | VLESS、VMess、Trojan、Shadowsocks、WireGuard、AmneziaWG、TUIC、Hysteria2、MTProto 和 MASQUE |
+| **客户端管理** | 流量限额、到期时间、IP/设备限制、分享链接、二维码和订阅 |
+| **运维能力** | 流量监控、路由、多节点管理、REST API、Telegram/Discord 集成及 PWA |
+| **数据存储** | 默认使用 SQLite，也支持 PostgreSQL |
 
 <details>
 <summary>🖼️ 查看截图</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./media/01-overview-dark.png">
-  <img alt="Huzf 总览" src="./media/01-overview-light.png">
-</picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./media/02-add-inbound-dark.png">
@@ -53,11 +60,13 @@ Huzf 将服务配置、客户端管理、流量统计和订阅整合在一个运
 
 </details>
 
-## 🚀 部署
+<a id="quick-start"></a>
 
-### 通用安装器
+## 🚀 快速开始与部署
 
-在受支持的 Linux 服务器上以 `root` 运行；安装过程中会生成面板凭据并显示访问地址：
+### 推荐：通用安装器
+
+大多数受支持的 Linux 服务器直接使用通用安装器即可。以 `root` 运行；安装器会生成随机面板凭据并显示访问地址，首次登录时需要用到，请妥善保存：
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
