@@ -37,14 +37,10 @@ Funciona sin interacción con `XUI_NONINTERACTIVE=1` o si la entrada estándar n
 
 ### Instalación nativa nueva: Debian o Alpine
 
-Elige el comando correspondiente. Solo para una instalación nueva, ejecutada como `root`. El panel usa HTTPS en TCP `443` local y crea un certificado autofirmado con IP SAN. Reenvía un puerto público alto al `443` local. Los navegadores no confían en el certificado de forma predeterminada; en modo no interactivo, define `HUZF_SSL_PUBLIC_PORT`.
+El instalador unificado detecta si el sistema es Debian o Alpine, selecciona los gestores de paquetes y servicios adecuados, configura la zona horaria `Asia/Shanghai` y el prompt de la shell de `root`. Ejecútalo como `root`; solo sirve para instalaciones nuevas. El panel usa HTTPS en el TCP local `443` con un certificado autofirmado cuyo SAN incluye la dirección IP. Mapea un puerto TCP público alto al TCP local `443`. Los navegadores no confían en el certificado de forma predeterminada; para ejecutarlo sin interacción, especifica `HUZF_SSL_PUBLIC_PORT`.
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-debian.sh)
-```
-
-```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-alpine.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
 ### Docker con Baota

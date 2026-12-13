@@ -27,11 +27,10 @@ Huzf 用一个 Web 面板管理代理服务、客户端、订阅、流量和多�
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
-Debian / Alpine 原生全新安装：本机 HTTPS `443`，IP SAN 自签证书，输入公网映射高端口；浏览器默认不信任自签证书。需要 root，拒绝覆盖已有安装。
+Debian / Alpine 原生全新安装：自动识别系统、配置上海时区和 root shell 提示符；本机 HTTPS `443` 使用 IP SAN 自签证书。输入公网映射高端口；浏览器默认不信任自签证书。需要 root，拒绝覆盖已有安装。
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-debian.sh)
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-alpine.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
 Docker + 宝塔：在目标目录运行，启动 loopback-only Compose 并输出宝塔 Nginx 配置供你手动粘贴；脚本不会编辑宝塔配置。面板 `2053`、订阅 `2096` 不会直接对公网开放，数据保存在 `huzf-baota/`。

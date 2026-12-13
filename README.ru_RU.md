@@ -37,14 +37,10 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 ### Новая нативная установка: Debian или Alpine
 
-Выберите подходящую команду. Только для новой установки, запускать от имени `root`. Панель использует локальный HTTPS на TCP-порту `443` и создаёт самоподписанный сертификат с IP SAN. Перенаправьте внешний высокий порт на локальный `443`. По умолчанию браузеры не доверяют сертификату; для неинтерактивного запуска задайте `HUZF_SSL_PUBLIC_PORT`.
+Единый установщик определяет, установлена ли Debian или Alpine, выбирает соответствующие менеджеры пакетов и служб, устанавливает часовой пояс `Asia/Shanghai` и настраивает приглашение командной оболочки `root`. Запускайте от имени `root`; установщик предназначен только для новой установки. Панель использует HTTPS на локальном TCP-порту `443` с самоподписанным сертификатом, в SAN которого указан IP-адрес. Перенаправьте внешний TCP-порт с высоким номером на локальный TCP-порт `443`. Браузеры по умолчанию не доверяют сертификату; при неинтерактивном запуске явно задайте `HUZF_SSL_PUBLIC_PORT`.
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-debian.sh)
-```
-
-```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-alpine.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
 ### Docker с Baota

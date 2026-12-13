@@ -36,11 +36,10 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 ### تثبيت أصلي جديد على Debian أو Alpine
 
-شغّل الأمر المناسب بصلاحية root. يستمع HTTPS على TCP المحلي `443`، وينشئ المثبّت شهادة ذاتية التوقيع تتضمن IP في SAN. وجّه منفذ HTTPS عامًّا مرتفعًا إلى TCP المحلي `443`؛ لا تثق المتصفحات بالشهادة ذاتية التوقيع افتراضيًا. هذه الأوامر للتثبيت الجديد فقط.
+شغّل هذا المثبّت الموحد بصلاحية root لتثبيت جديد على Debian أو Alpine. يكتشف تلقائيًا ما إذا كان النظام Debian أو Alpine، ويضبط المنطقة الزمنية `Asia/Shanghai` وprompt لصدفة root. يستمع HTTPS على TCP المحلي `443`، وينشئ شهادة ذاتية التوقيع تتضمن IP في SAN. وجّه منفذ HTTPS عامًّا مرتفعًا إلى TCP المحلي `443`؛ لا تثق المتصفحات بالشهادة ذاتية التوقيع افتراضيًا. للتشغيل دون تفاعل، عيّن `HUZF_SSL_PUBLIC_PORT` إلى رقم المنفذ العام المرتفع المُحوّل.
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-debian.sh)
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-alpine.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
 ### Docker مع Baota

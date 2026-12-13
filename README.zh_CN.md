@@ -67,11 +67,10 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 ### Debian / Alpine 原生 HTTPS
 
-以下独立入口仅用于**全新安装**。面板在本机 TCP `443` 提供 HTTPS，并生成包含服务器 IP SAN 的自签证书。运行时输入映射到本机 `443` 的公网高端口。浏览器默认不信任自签证书，如有需要，请在客户端设备上手动信任。
+合并入口会自动识别 Debian 或 Alpine，选择对应的包管理器与服务管理方式，设置系统时区为 `Asia/Shanghai`，并配置 root 的 shell 提示符。脚本需要 root 权限，且仅用于**全新安装**。面板在本机 TCP `443` 提供 HTTPS，并生成包含服务器 IP SAN 的自签证书。输入映射到本机 `443` 的公网高端口；浏览器默认不信任自签证书。
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-debian.sh)
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-alpine.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
 无人值守安装请将 `HUZF_SSL_PUBLIC_PORT` 设为映射到本机 TCP `443` 的公网端口。

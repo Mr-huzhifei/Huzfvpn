@@ -67,11 +67,10 @@ For a specific release, append its tag (for example, `v2.0.0`). To use the rolli
 
 ### Native HTTPS on Debian or Alpine
 
-These dedicated installers are for **fresh installations only**. They configure the panel for local HTTPS on TCP `443` and create a self-signed certificate containing the server IP. Enter the public high port forwarded to local `443` when prompted. Browsers do not trust self-signed certificates by default; trust the certificate on your client device if required.
+This entry point detects Debian or Alpine and selects the matching package and service managers. It is for **fresh installations only** and configures local HTTPS on TCP `443` with an IP-SAN self-signed certificate. It also sets the system timezone to `Asia/Shanghai` and configures the root shell prompt for Bash or Alpine `ash`. Enter the public high port forwarded to local `443` when prompted. Browsers do not trust self-signed certificates by default.
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-debian.sh)
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-alpine.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
 For unattended native installs, set `HUZF_SSL_PUBLIC_PORT` to the public port forwarded to local TCP `443`.
