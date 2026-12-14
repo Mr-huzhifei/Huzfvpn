@@ -946,13 +946,24 @@ export class LanguageManager {
     { name: 'Slovenčina', value: 'sk-SK', icon: '🇸🇰' },
   ];
 
+  static normalizeLanguage(language: string): string {
+    const normalized = language.trim().toLowerCase().replace(/_/g, '-');
+    if (!normalized.startsWith('zh')) return language;
+    if (/(^|-)hant($|-)|(^|-)tw($|-)|(^|-)hk($|-)|(^|-)mo($|-)/.test(normalized)) {
+      return 'zh-TW';
+    }
+    return 'zh-CN';
+  }
+
   static getLanguage(scope: LanguageScope = 'panel'): string {
     const cookieName = languageCookieNames[scope];
     let lang = CookieManager.getCookie(cookieName);
-    if (lang) return lang;
+    if (lang) return LanguageManager.normalizeLanguage(lang);
 
     if (scope === 'subscription') {
-      const legacyLang = CookieManager.getCookie(languageCookieNames.panel);
+      const legacyLang = LanguageManager.normalizeLanguage(
+        CookieManager.getCookie(languageCookieNames.panel),
+      );
       if (LanguageManager.isSupportLanguage(legacyLang)) {
         CookieManager.setCookie(cookieName, legacyLang, 365);
         return legacyLang;
@@ -961,7 +972,7 @@ export class LanguageManager {
 
     if (window.navigator) {
       const nav = window.navigator as Navigator & { userLanguage?: string };
-      lang = nav.language || nav.userLanguage || '';
+      lang = LanguageManager.normalizeLanguage(nav.language || nav.userLanguage || '');
 
       const simularLangs: [string, string][] = [
         ['ar', LanguageManager.supportedLanguages[0].value],
@@ -998,6 +1009,7 @@ export class LanguageManager {
   }
 
   static setLanguage(language: string, scope: LanguageScope = 'panel'): void {
+    language = LanguageManager.normalizeLanguage(language);
     if (!LanguageManager.isSupportLanguage(language)) {
       language = 'en-US';
     }
