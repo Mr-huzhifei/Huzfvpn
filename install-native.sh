@@ -74,37 +74,45 @@ detect_public_ipv4() {
     fail 'Could not detect the public IPv4 address. Set HUZF_SERVER_IP and retry.'
 }
 
+append_managed_block() {
+    local file="$1" marker="$2" block="$3" target temp
+    touch "$file" || return 1
+    target=$(readlink -f -- "$file") || return 1
+    if grep -Fq "$marker" "$target"; then
+        return 0
+    fi
+    temp=$(mktemp "${target}.tmp.XXXXXX") || return 1
+    if ! cp -p -- "$target" "$temp" || ! printf '\n%s\n' "$marker" >> "$temp" || ! cat -- "$block" >> "$temp"; then
+        rm -f -- "$temp"
+        return 1
+    fi
+    mv -f -- "$temp" "$target" || { rm -f -- "$temp"; return 1; }
+}
+
 configure_root_shell() {
-    local file
+    local block marker
     if [[ "$native_os" == alpine ]]; then
-        touch /root/.ashrc /root/.profile || return 1
-        if ! grep -Fq '# Huzf managed Alpine ash prompt' /root/.ashrc; then
-            {
-                printf '\n# Huzf managed Alpine ash prompt\n'
-                printf '%s\n' 'PS1="\[\e[1;36m\]\t\[\e[0m\] \[\e[1;35m\]\u\[\e[1;34m\]@hzf\[\e[0m\]:\[\e[1;37m\]\w\[\e[0m\]\$ "'
-            } >> /root/.ashrc || return 1
-        fi
-        if ! grep -Fq '# Huzf managed Alpine ash prompt' /root/.profile; then
-            {
-                printf '\n# Huzf managed Alpine ash prompt\n'
-                printf 'export ENV="/root/.ashrc"\n'
-            } >> /root/.profile || return 1
-        fi
+        marker='# Huzf managed Alpine ash prompt'
+        block=$(mktemp) || return 1
+        printf '%s\n' 'PS1="\[\e[1;36m\]\t\[\e[0m\] \[\e[1;35m\]\u\[\e[1;34m\]@hzf\[\e[0m\]:\[\e[1;37m\]\w\[\e[0m\]\$ "' > "$block"
+        append_managed_block /root/.ashrc "$marker" "$block" || { rm -f "$block"; return 1; }
+        printf 'export ENV="/root/.ashrc"\n' > "$block"
+        append_managed_block /root/.profile "$marker" "$block" || { rm -f "$block"; return 1; }
+        rm -f "$block"
     else
-        for file in /root/.bashrc /root/.profile /root/.bash_profile; do
-            touch "$file" || return 1
-            if ! grep -Fq '# Huzf managed root prompt' "$file"; then
-                {
-                    printf '\n# Huzf managed root prompt\n'
-                    if [[ "$file" == /root/.bashrc ]]; then
-                        printf 'case "$-" in *i*) PS1="root@\\h:\\w# ";; esac\n'
-                    else
-                        printf 'if [ -n "${BASH_VERSION:-}" ] && [ -f /root/.bashrc ]; then . /root/.bashrc; fi\n'
-                        printf 'case "$-" in *i*) PS1="root@%s:\\w# "; export PS1;; esac\n' "$(hostname)"
-                    fi
-                } >> "$file" || return 1
-            fi
-        done
+        marker='# Huzf managed root prompt'
+        block=$(mktemp) || return 1
+        printf '%s\n' 'case "$-" in *i*) PS1="root@\h:\w# ";; esac' > "$block"
+        append_managed_block /root/.bashrc "$marker" "$block" || { rm -f "$block"; return 1; }
+        {
+            cat <<'PROFILE'
+if [ -n "${BASH_VERSION:-}" ] && [ -f /root/.bashrc ]; then . /root/.bashrc; fi
+PROFILE
+            printf 'case "$-" in *i*) PS1="root@%s:\\w# "; export PS1;; esac\n' "$(hostname)"
+        } > "$block"
+        append_managed_block /root/.profile "$marker" "$block" || { rm -f "$block"; return 1; }
+        append_managed_block /root/.bash_profile "$marker" "$block" || { rm -f "$block"; return 1; }
+        rm -f "$block"
     fi
 }
 
@@ -141,8 +149,9 @@ prepare_self_signed_certificate() {
         minimum_year=$(($(date +%Y) + 99))
         if [[ -n "$cert_pub" && "$cert_pub" == "$key_pub" && "$expiry_year" =~ ^[0-9]{4}$ ]] && \
             ((10#$expiry_year >= minimum_year)); then
-            chmod 700 "$cert_dir/current" && chmod 600 "$key_file" && chmod 644 "$cert_file" || \
+            if ! chmod 700 "$cert_dir/current" || ! chmod 600 "$key_file" || ! chmod 644 "$cert_file"; then
                 fail 'Could not secure the existing certificate files.'
+            fi
             return
         fi
     fi
@@ -155,10 +164,10 @@ prepare_self_signed_certificate() {
         rm -rf -- "$stage"
         fail 'OpenSSL could not create the 100-year self-signed certificate.'
     fi
-    chmod 600 "$stage/privkey.pem" && chmod 644 "$stage/fullchain.pem" || {
+    if ! chmod 600 "$stage/privkey.pem" || ! chmod 644 "$stage/fullchain.pem"; then
         rm -rf -- "$stage"
         fail 'Could not set certificate permissions.'
-    }
+    fi
     openssl x509 -in "$stage/fullchain.pem" -noout -checkip "$server_ip" >/dev/null 2>&1 || {
         rm -rf -- "$stage"
         fail 'Generated certificate IP SAN verification failed.'
@@ -204,7 +213,10 @@ write_panel_port_environment() {
         awk '!/^(HUZF_PORT|XUI_PORT)=/' "$env_file" > "$temp" || { rm -f "$temp"; return 1; }
     fi
     printf 'HUZF_PORT=2053\nXUI_PORT=2053\n' >> "$temp" || { rm -f "$temp"; return 1; }
-    chmod 600 "$temp" && mv -f "$temp" "$env_file" || { rm -f "$temp"; return 1; }
+    if ! chmod 600 "$temp" || ! mv -f "$temp" "$env_file"; then
+        rm -f "$temp"
+        return 1
+    fi
 }
 
 server_ip=$(detect_public_ipv4)
@@ -248,7 +260,7 @@ XUI_PASSWORD=huzf HUZF_PASSWORD=huzf \
 XUI_WEB_BASE_PATH=/ HUZF_WEB_BASE_PATH=/ \
 XUI_SERVER_IP="$server_ip" HUZF_SERVER_IP="$server_ip" \
 XUI_DB_TYPE=sqlite HUZF_DB_TYPE=sqlite \
-XUI_DB_DSN= HUZF_DB_DSN= \
+XUI_DB_DSN='' HUZF_DB_DSN='' \
     bash "$installer" "$@" >"$installer_log" 2>&1 || status=$?
 if ((status != 0)); then
     cat "$installer_log" >&2
@@ -337,7 +349,10 @@ result_tmp=$(mktemp /etc/huzf/install-result.env.tmp.XXXXXX) || fail 'Could not 
             "https://${server_ip}:2053/" "$api_token" "$saved_db_type"
     } > "$result_tmp"
 ) || fail 'Could not write installation result.'
-chmod 600 "$result_tmp" && mv -f "$result_tmp" "$result_file" || fail 'Could not save installation result.'
+if ! chmod 600 "$result_tmp" || ! mv -f "$result_tmp" "$result_file"; then
+    rm -f "$result_tmp"
+    fail 'Could not save installation result.'
+fi
 
 printf '\nInstallation complete.\nAccess URL: https://%s:2053/\nPort: 2053\nUsername: huzf\nPassword: huzf\nDatabase: %s\nSelf-signed certificate: 100-year validity.\n' \
     "$server_ip" "$saved_db_type"
