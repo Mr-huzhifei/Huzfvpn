@@ -1,15 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Card, Col, ConfigProvider, Layout, Row, Spin, Tabs, Typography } from 'antd';
 import SwaggerUI from 'swagger-ui-react';
 import 'swagger-ui-react/swagger-ui.css';
 
-import { useTheme } from '@/hooks/useTheme';
 import AppSidebar from '@/layouts/AppSidebar';
+import { useTheme } from '@/hooks/useTheme';
+import { LanguageManager } from '@/utils';
 import { EXAMPLES } from '@/generated/examples';
 import { localizeApiSpec, type OpenApiDocument } from './localize';
 import { zhCNApiDocTranslations, zhCNWebSocketDocs } from './zh-CN';
 import { buildWebSocketEvents } from './websocket-events';
+import { localizeSwaggerUiToChinese } from './swagger-zh';
 import './ApiDocsPage.css';
 
 const basePath = window.X_UI_BASE_PATH || '';
@@ -74,8 +76,8 @@ const sectionTabsPlugin = {
 export default function ApiDocsPage() {
   const { isDark, isUltra, antdThemeConfig } = useTheme();
   const { t, i18n } = useTranslation();
-  const language = i18n.resolvedLanguage || i18n.language;
-  const isChinese = language.toLowerCase() === 'zh-cn';
+  const language = LanguageManager.normalizeLanguage(i18n.resolvedLanguage || i18n.language);
+  const isChinese = language === 'zh-CN';
   const events = useMemo(
     () =>
       isChinese
@@ -89,12 +91,19 @@ export default function ApiDocsPage() {
         : websocketEvents,
     [isChinese],
   );
+  const swaggerRootRef = useRef<HTMLDivElement>(null);
   const [specState, setSpecState] = useState<
     { language: string; spec: OpenApiDocument } | { language: string; error: true } | null
   >(null);
   const localizedSpec =
     specState?.language === language && 'spec' in specState ? specState.spec : null;
   const specError = specState?.language === language && 'error' in specState;
+
+  useEffect(() => {
+    if (!isChinese || !swaggerRootRef.current) return;
+    const observer = localizeSwaggerUiToChinese(swaggerRootRef.current);
+    return () => observer.disconnect();
+  }, [isChinese, localizedSpec]);
 
   useEffect(() => {
     if (!isChinese) return;
@@ -142,7 +151,12 @@ export default function ApiDocsPage() {
                   key: 'panel-api',
                   label: isChinese ? 'huzf 面板 API' : 'huzf Panel API',
                   children: (
-                    <div className="docs-wrapper" role="region" aria-label={t('menu.apiDocs')}>
+                    <div
+                      ref={swaggerRootRef}
+                      className="docs-wrapper"
+                      role="region"
+                      aria-label={t('menu.apiDocs')}
+                    >
                       {specError ? (
                         <Alert
                           type="error"

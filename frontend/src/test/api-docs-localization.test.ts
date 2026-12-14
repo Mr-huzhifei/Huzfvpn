@@ -5,7 +5,26 @@ import { SCHEMAS } from '@/generated/schemas';
 import { sections } from '@/pages/api-docs/endpoints';
 import { localizeApiSpec } from '@/pages/api-docs/localize';
 import { zhCNApiDocTranslations, zhCNWebSocketDocs } from '@/pages/api-docs/zh-CN';
+import { translateSwaggerText } from '@/pages/api-docs/swagger-zh';
 import { buildWebSocketEvents } from '@/pages/api-docs/websocket-events';
+import { LanguageManager } from '@/utils';
+
+test('normalizes common Chinese locale forms', () => {
+  expect(LanguageManager.normalizeLanguage('zh')).toBe('zh-CN');
+  expect(LanguageManager.normalizeLanguage('zh_cn')).toBe('zh-CN');
+  expect(LanguageManager.normalizeLanguage('zh-CN')).toBe('zh-CN');
+  expect(LanguageManager.normalizeLanguage('zh-Hans-CN')).toBe('zh-CN');
+  expect(LanguageManager.normalizeLanguage('zh-TW')).toBe('zh-TW');
+  expect(LanguageManager.normalizeLanguage('zh-Hant-HK')).toBe('zh-TW');
+  expect(LanguageManager.normalizeLanguage('en-US')).toBe('en-US');
+});
+
+test('translates common Swagger UI controls to Chinese', () => {
+  expect(translateSwaggerText('Try it out')).toBe('试一下');
+  expect(translateSwaggerText('Authorize')).toBe('授权');
+  expect(translateSwaggerText('Responses')).toBe('响应');
+  expect(translateSwaggerText('untouched')).toBe('untouched');
+});
 
 test('provides Chinese labels and descriptions for every API section', () => {
   const missing = sections
