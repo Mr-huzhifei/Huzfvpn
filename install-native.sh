@@ -1,49 +1,224 @@
-#!/bin/sh
-set -eu
+#!/usr/bin/env bash
+set -euo pipefail
 
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
-[ "$(id -u)" -eq 0 ] || fail 'Run this installer as root.'
-[ -r /etc/os-release ] || fail 'Cannot identify the operating system.'
+[[ $EUID -eq 0 ]] || fail 'Run this installer as root.'
+[[ -r /etc/os-release ]] || fail 'Cannot identify the operating system.'
 # shellcheck disable=SC1091
-. /etc/os-release
+source /etc/os-release
 
 case "${ID:-}" in
     debian | ubuntu) native_os=debian ;;
     alpine) native_os=alpine ;;
     *) fail "This entry point supports Debian/Ubuntu and Alpine (detected ${ID:-unknown})." ;;
 esac
+
 case "$native_os" in
     debian)
-        if ! command -v bash >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1 || \
-            ! command -v openssl >/dev/null 2>&1 || ! command -v update-ca-certificates >/dev/null 2>&1; then
-            apt-get update || fail 'Could not refresh Debian package indexes.'
-            DEBIAN_FRONTEND=noninteractive apt-get install -y bash curl openssl ca-certificates || \
-                fail 'Could not bootstrap Bash, curl, OpenSSL, and CA certificates.'
-        fi
+        apt-get update || fail 'Could not refresh Debian package indexes.'
+        DEBIAN_FRONTEND=noninteractive apt-get install -y bash curl openssl ca-certificates tzdata iproute2 util-linux || \
+            fail 'Could not install Bash, curl, OpenSSL, timezone data, and port tools.'
         ;;
     alpine)
         command -v apk >/dev/null 2>&1 || fail 'apk is required on Alpine.'
-        if ! command -v bash >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1 || \
-            ! command -v openssl >/dev/null 2>&1 || ! command -v update-ca-certificates >/dev/null 2>&1; then
-            apk add --no-cache bash curl openssl ca-certificates || \
-                fail 'Could not bootstrap Bash, curl, OpenSSL, and CA certificates.'
-        fi
+        apk add --no-cache bash curl openssl ca-certificates tzdata iproute2 || \
+            fail 'Could not install Bash, curl, OpenSSL, timezone data, and port tools.'
         ;;
 esac
 
-public_port=${HUZF_SSL_PUBLIC_PORT:-443}
-case "$public_port" in
-    '' | *[!0-9]*) fail 'Public HTTPS port must be a decimal integer.' ;;
-esac
-public_port=$(printf '%s' "$public_port" | sed 's/^0*//')
-[ -n "$public_port" ] || fail 'Public HTTPS port must be between 443 and 65535.'
-[ "${#public_port}" -le 5 ] || fail 'Public HTTPS port must be between 443 and 65535.'
-[ "$public_port" -ge 443 ] 2>/dev/null && [ "$public_port" -le 65535 ] 2>/dev/null || \
-    fail 'Public HTTPS port must be between 443 and 65535.'
+valid_public_ipv4() {
+    awk -F. '
+        NF != 4 { exit 1 }
+        {
+            for (i = 1; i <= 4; i++) {
+                if ($i !~ /^[0-9]+$/ || $i + 0 > 255) exit 1
+                octet[i] = $i + 0
+            }
+            a = octet[1]; b = octet[2]; c = octet[3]; d = octet[4]
+            if (a == 0 || a == 10 || a == 127 || a >= 224 ||
+                (a == 100 && b >= 64 && b <= 127) ||
+                (a == 169 && b == 254) ||
+                (a == 172 && b >= 16 && b <= 31) ||
+                (a == 192 && b == 168) ||
+                (a == 192 && b == 0 && (c == 0 || c == 2)) ||
+                (a == 192 && b == 88 && c == 99) ||
+                (a == 198 && (b == 18 || b == 19)) ||
+                (a == 198 && b == 51 && c == 100) ||
+                (a == 203 && b == 0 && c == 113) ||
+                (a == 255 && b == 255 && c == 255 && d == 255)) exit 1
+        }
+    ' <<< "${1:-}"
+}
 
+detect_public_ipv4() {
+    if [[ -n "${HUZF_SERVER_IP:-}" ]]; then
+        valid_public_ipv4 "$HUZF_SERVER_IP" || fail 'HUZF_SERVER_IP must be a public IPv4 address.'
+        printf '%s\n' "$HUZF_SERVER_IP"
+        return
+    fi
+    local url ip
+    for url in \
+        https://api4.ipify.org \
+        https://ipv4.icanhazip.com \
+        https://v4.api.ipinfo.io/ip \
+        https://ipv4.myexternalip.com/raw \
+        https://4.ident.me \
+        https://check-host.net/ip; do
+        ip=$(curl -4 -fsS --connect-timeout 5 --max-time 8 "$url" 2>/dev/null | tr -d '[:space:]') || ip=''
+        if valid_public_ipv4 "$ip"; then
+            printf '%s\n' "$ip"
+            return
+        fi
+    done
+    fail 'Could not detect the public IPv4 address. Set HUZF_SERVER_IP and retry.'
+}
+
+configure_root_shell() {
+    local file
+    if [[ "$native_os" == alpine ]]; then
+        touch /root/.ashrc /root/.profile || return 1
+        if ! grep -Fq '# Huzf managed Alpine ash prompt' /root/.ashrc; then
+            {
+                printf '\n# Huzf managed Alpine ash prompt\n'
+                printf '%s\n' 'PS1="\[\e[1;36m\]\t\[\e[0m\] \[\e[1;35m\]\u\[\e[1;34m\]@hzf\[\e[0m\]:\[\e[1;37m\]\w\[\e[0m\]\$ "'
+            } >> /root/.ashrc || return 1
+        fi
+        if ! grep -Fq '# Huzf managed Alpine ash prompt' /root/.profile; then
+            {
+                printf '\n# Huzf managed Alpine ash prompt\n'
+                printf 'export ENV="/root/.ashrc"\n'
+            } >> /root/.profile || return 1
+        fi
+    else
+        for file in /root/.bashrc /root/.profile /root/.bash_profile; do
+            touch "$file" || return 1
+            if ! grep -Fq '# Huzf managed root prompt' "$file"; then
+                {
+                    printf '\n# Huzf managed root prompt\n'
+                    if [[ "$file" == /root/.bashrc ]]; then
+                        printf 'case "$-" in *i*) PS1="root@\\h:\\w# ";; esac\n'
+                    else
+                        printf 'if [ -n "${BASH_VERSION:-}" ] && [ -f /root/.bashrc ]; then . /root/.bashrc; fi\n'
+                        printf 'case "$-" in *i*) PS1="root@%s:\\w# "; export PS1;; esac\n' "$(hostname)"
+                    fi
+                } >> "$file" || return 1
+            fi
+        done
+    fi
+}
+
+configure_timezone() {
+    [[ -r /usr/share/zoneinfo/Asia/Shanghai ]] || fail 'Shanghai timezone data is unavailable.'
+    ln -snf /usr/share/zoneinfo/Asia/Shanghai /etc/localtime || fail 'Could not select Asia/Shanghai timezone.'
+    printf 'Asia/Shanghai\n' > /etc/timezone || fail 'Could not save the timezone setting.'
+    configure_root_shell || fail 'Could not configure the root login prompt.'
+}
+
+stop_panel() {
+    if [[ "$native_os" == alpine ]]; then
+        rc-service huzf stop >/dev/null 2>&1 || true
+        rc-service x-ui stop >/dev/null 2>&1 || true
+    else
+        systemctl stop huzf >/dev/null 2>&1 || true
+        systemctl stop x-ui >/dev/null 2>&1 || true
+    fi
+}
+
+prepare_self_signed_certificate() {
+    local stage backup cert_pub key_pub expiry expiry_year minimum_year
+    [[ ! -L "$cert_dir" ]] || fail 'Certificate directory must not be a symlink.'
+    mkdir -p "$cert_dir" || fail 'Could not create certificate directory.'
+    chmod 700 "$cert_dir" || fail 'Could not secure certificate directory.'
+    [[ ! -L "$cert_dir/current" ]] || fail 'Current certificate directory must not be a symlink.'
+
+    if [[ -s "$cert_file" && -s "$key_file" ]] && \
+        openssl x509 -in "$cert_file" -noout -checkip "$server_ip" >/dev/null 2>&1; then
+        cert_pub=$(openssl x509 -in "$cert_file" -pubkey -noout 2>/dev/null) || cert_pub=''
+        key_pub=$(openssl pkey -in "$key_file" -pubout 2>/dev/null) || key_pub=''
+        expiry=$(openssl x509 -in "$cert_file" -noout -enddate 2>/dev/null) || expiry=''
+        expiry_year=$(awk '{print $(NF-1)}' <<< "${expiry#notAfter=}")
+        minimum_year=$(($(date +%Y) + 99))
+        if [[ -n "$cert_pub" && "$cert_pub" == "$key_pub" && "$expiry_year" =~ ^[0-9]{4}$ ]] && \
+            ((10#$expiry_year >= minimum_year)); then
+            chmod 700 "$cert_dir/current" && chmod 600 "$key_file" && chmod 644 "$cert_file" || \
+                fail 'Could not secure the existing certificate files.'
+            return
+        fi
+    fi
+
+    stage=$(mktemp -d "$cert_dir/.self-signed.XXXXXXXX") || fail 'Could not stage the self-signed certificate.'
+    chmod 700 "$stage" || fail 'Could not secure the certificate staging directory.'
+    if ! openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
+        -days 36500 -subj '/CN=Huzf Panel' -addext "subjectAltName=IP:${server_ip}" \
+        -keyout "$stage/privkey.pem" -out "$stage/fullchain.pem" >/dev/null 2>&1; then
+        rm -rf -- "$stage"
+        fail 'OpenSSL could not create the 100-year self-signed certificate.'
+    fi
+    chmod 600 "$stage/privkey.pem" && chmod 644 "$stage/fullchain.pem" || {
+        rm -rf -- "$stage"
+        fail 'Could not set certificate permissions.'
+    }
+    openssl x509 -in "$stage/fullchain.pem" -noout -checkip "$server_ip" >/dev/null 2>&1 || {
+        rm -rf -- "$stage"
+        fail 'Generated certificate IP SAN verification failed.'
+    }
+    cert_pub=$(openssl x509 -in "$stage/fullchain.pem" -pubkey -noout) || {
+        rm -rf -- "$stage"
+        fail 'Could not read generated certificate public key.'
+    }
+    key_pub=$(openssl pkey -in "$stage/privkey.pem" -pubout 2>/dev/null) || {
+        rm -rf -- "$stage"
+        fail 'Could not read generated private key.'
+    }
+    [[ "$cert_pub" == "$key_pub" ]] || { rm -rf -- "$stage"; fail 'Generated certificate and key do not match.'; }
+
+    if [[ -e "$cert_dir/current" ]]; then
+        backup="$cert_dir/.self-signed-backup.$$"
+        [[ ! -e "$backup" ]] || { rm -rf -- "$stage"; fail 'Certificate backup path already exists.'; }
+        mv -- "$cert_dir/current" "$backup" || { rm -rf -- "$stage"; fail 'Could not stage the previous certificate.'; }
+        if ! mv -- "$stage" "$cert_dir/current"; then
+            mv -- "$backup" "$cert_dir/current" || printf 'Previous certificate remains at %s\n' "$backup" >&2
+            rm -rf -- "$stage"
+            fail 'Could not install the new certificate.'
+        fi
+        rm -rf -- "$backup"
+    else
+        mv -- "$stage" "$cert_dir/current" || { rm -rf -- "$stage"; fail 'Could not install the certificate.'; }
+    fi
+}
+
+is_port_in_use() {
+    ss -ltn 2>/dev/null | awk -v port=":${1}$" '$4 ~ port {busy=1} END {exit !busy}'
+}
+
+write_panel_port_environment() {
+    local env_file temp
+    case "$native_os" in
+        debian) env_file=/etc/default/huzf ;;
+        alpine) env_file=/etc/conf.d/huzf ;;
+    esac
+    install -d -m 755 "${env_file%/*}" || return 1
+    temp=$(mktemp "${env_file}.tmp.XXXXXX") || return 1
+    if [[ -f "$env_file" ]]; then
+        awk '!/^(HUZF_PORT|XUI_PORT)=/' "$env_file" > "$temp" || { rm -f "$temp"; return 1; }
+    fi
+    printf 'HUZF_PORT=2053\nXUI_PORT=2053\n' >> "$temp" || { rm -f "$temp"; return 1; }
+    chmod 600 "$temp" && mv -f "$temp" "$env_file" || { rm -f "$temp"; return 1; }
+}
+
+server_ip=$(detect_public_ipv4)
+configure_timezone
+stop_panel
+if is_port_in_use 2053; then
+    fail 'TCP 2053 is occupied. Stop its listener before running the installer.'
+fi
+cert_dir=${HUZF_SELF_SIGNED_CERT_DIR:-/root/cert/huzf-self-signed}
+cert_file="$cert_dir/current/fullchain.pem"
+key_file="$cert_dir/current/privkey.pem"
+installer_url=https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh
 script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-if [ -f "$script_dir/install.sh" ]; then
+if [[ -f "$script_dir/install.sh" ]]; then
     installer=$script_dir/install.sh
 else
     installer_tmp=$(mktemp)
@@ -51,14 +226,118 @@ else
     trap 'exit 129' HUP
     trap 'exit 130' INT
     trap 'exit 143' TERM
-    curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh -o "$installer_tmp" || \
-        fail 'Could not download install.sh.'
+    curl -fLsS "$installer_url" -o "$installer_tmp" || fail 'Could not download install.sh.'
     installer=$installer_tmp
 fi
 
+installer_log=$(mktemp) || fail 'Could not create installer log.'
+trap 'rm -f "$installer_log"; [[ -z "${installer_tmp:-}" ]] || rm -f "$installer_tmp"' EXIT
+prepare_self_signed_certificate
+
+printf 'Installing Huzf for %s; public IPv4: %s\n' "$native_os" "$server_ip"
+printf 'Final panel settings: https://%s:2053/ — SQLite for new installs — username/password huzf/huzf.\n' "$server_ip"
+printf 'Warning: change the fixed credentials before allowing untrusted users to access the panel.\n'
+
 status=0
-HUZF_SSL_PUBLIC_PORT=$public_port XUI_SSL_PUBLIC_PORT=$public_port \
-HUZF_NATIVE_SELF_SIGNED=1 XUI_NATIVE_SELF_SIGNED=1 \
-    bash "$installer" "$@" || status=$?
-[ -z "${installer_tmp:-}" ] || rm -f "$installer_tmp"
-exit "$status"
+XUI_NONINTERACTIVE=1 HUZF_NONINTERACTIVE=1 \
+XUI_NATIVE_SELF_SIGNED=0 HUZF_NATIVE_SELF_SIGNED=0 \
+XUI_SSL_MODE=none HUZF_SSL_MODE=none \
+XUI_PANEL_PORT=2053 HUZF_PANEL_PORT=2053 \
+XUI_USERNAME=huzf HUZF_USERNAME=huzf \
+XUI_PASSWORD=huzf HUZF_PASSWORD=huzf \
+XUI_WEB_BASE_PATH=/ HUZF_WEB_BASE_PATH=/ \
+XUI_SERVER_IP="$server_ip" HUZF_SERVER_IP="$server_ip" \
+XUI_DB_TYPE=sqlite HUZF_DB_TYPE=sqlite \
+XUI_DB_DSN= HUZF_DB_DSN= \
+    bash "$installer" "$@" >"$installer_log" 2>&1 || status=$?
+if ((status != 0)); then
+    cat "$installer_log" >&2
+    fail "Base installer failed with exit status $status."
+fi
+
+if [[ -n "${HUZF_MAIN_FOLDER:-${XUI_MAIN_FOLDER:-}}" ]]; then
+    panel_folder=${HUZF_MAIN_FOLDER:-${XUI_MAIN_FOLDER}}
+elif [[ -d /usr/local/x-ui && ! -d /usr/local/huzf ]]; then
+    panel_folder=/usr/local/x-ui
+else
+    panel_folder=/usr/local/huzf
+fi
+panel="$panel_folder/huzf"
+[[ -x "$panel" ]] || { cat "$installer_log" >&2; fail "Panel binary not found at $panel."; }
+
+stop_panel
+if is_port_in_use 2053; then
+    cat "$installer_log" >&2
+    fail 'TCP 2053 is occupied by another process; stop it and retry.'
+fi
+
+settings_output=$("$panel" setting -username huzf -password huzf -port 2053 -webBasePath / 2>&1) || {
+    cat "$installer_log" >&2
+    printf '%s\n' "$settings_output" >&2
+    fail 'Could not apply the fixed account, root path, and TCP 2053.'
+}
+for expected in 'Port set successfully: 2053' 'Username and password updated successfully' 'Base URI path set successfully'; do
+    grep -Fxq "$expected" <<< "$settings_output" || {
+        printf '%s\n' "$settings_output" >&2
+        fail "Panel did not confirm: $expected"
+    }
+done
+"$panel" cert -webCert "$cert_file" -webCertKey "$key_file" >/dev/null 2>&1 || fail 'Could not set the generated self-signed certificate.'
+[[ -s "$cert_file" && -s "$key_file" ]] || fail 'The generated certificate or key is missing.'
+openssl x509 -in "$cert_file" -noout -checkip "$server_ip" >/dev/null 2>&1 || fail 'Certificate IP SAN verification failed.'
+cert_expiry=$(openssl x509 -in "$cert_file" -noout -enddate | cut -d= -f2-)
+printf 'Generated certificate expires: %s\n' "$cert_expiry"
+
+settings=$("$panel" setting -show true 2>&1) || fail 'Could not read back panel settings.'
+grep -Fxq 'port: 2053' <<< "$settings" || fail 'Panel port verification failed.'
+grep -Fxq 'webBasePath: /' <<< "$settings" || fail 'Panel root path verification failed.'
+grep -Fxq 'hasDefaultCredential: false' <<< "$settings" || fail 'Fixed credentials were not saved.'
+cert_settings=$("$panel" setting -getCert true 2>&1) || fail 'Could not read back certificate settings.'
+grep -Fxq "cert: $cert_file" <<< "$cert_settings" || fail 'Panel certificate path verification failed.'
+grep -Fxq "key: $key_file" <<< "$cert_settings" || fail 'Panel private key path verification failed.'
+write_panel_port_environment || fail 'Could not persist panel port 2053 in the service configuration.'
+
+if [[ "$native_os" == alpine ]]; then
+    rc-update add huzf default >/dev/null 2>&1 || true
+    rc-service huzf restart || fail 'Could not restart Huzf on TCP 2053.'
+else
+    systemctl restart huzf || fail 'Could not restart Huzf on TCP 2053.'
+fi
+
+attempt=0
+while ((attempt < 20)); do
+    if openssl s_client -connect 127.0.0.1:2053 -CAfile "$cert_file" -verify_ip "$server_ip" \
+        -verify_return_error -brief </dev/null >/dev/null 2>&1; then
+        break
+    fi
+    ((attempt += 1))
+    sleep 1
+done
+((attempt < 20)) || fail 'HTTPS did not become ready on TCP 2053 with the IP-SAN certificate.'
+
+api_token=$("$panel" setting -getApiToken 2>/dev/null | awk -F': ' '/^apiToken: / {print $2; exit}')
+result_file=/etc/huzf/install-result.env
+saved_db_type=sqlite
+if [[ -r "$result_file" ]]; then
+    saved_db_type=$(awk -F= '$1 == "HUZF_DB_TYPE" {print $2; exit}' "$result_file")
+fi
+case "$saved_db_type" in sqlite|postgres) ;; *) saved_db_type=sqlite ;; esac
+install -d -m 700 /etc/huzf || fail 'Could not create installation result directory.'
+result_tmp=$(mktemp /etc/huzf/install-result.env.tmp.XXXXXX) || fail 'Could not stage installation result.'
+(
+    umask 077
+    {
+        printf 'HUZF_USERNAME=%q\nHUZF_PASSWORD=%q\n' huzf huzf
+        printf 'HUZF_PANEL_PORT=%q\nHUZF_WEB_BASE_PATH=%q\n' 2053 /
+        printf 'HUZF_ACCESS_URL=%q\nHUZF_API_TOKEN=%q\nHUZF_DB_TYPE=%q\n' \
+            "https://${server_ip}:2053/" "$api_token" "$saved_db_type"
+        printf 'XUI_USERNAME=%q\nXUI_PASSWORD=%q\n' huzf huzf
+        printf 'XUI_PANEL_PORT=%q\nXUI_WEB_BASE_PATH=%q\n' 2053 /
+        printf 'XUI_ACCESS_URL=%q\nXUI_API_TOKEN=%q\nXUI_DB_TYPE=%q\n' \
+            "https://${server_ip}:2053/" "$api_token" "$saved_db_type"
+    } > "$result_tmp"
+) || fail 'Could not write installation result.'
+chmod 600 "$result_tmp" && mv -f "$result_tmp" "$result_file" || fail 'Could not save installation result.'
+
+printf '\nInstallation complete.\nAccess URL: https://%s:2053/\nPort: 2053\nUsername: huzf\nPassword: huzf\nDatabase: %s\nSelf-signed certificate: 100-year validity.\n' \
+    "$server_ip" "$saved_db_type"
