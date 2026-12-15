@@ -470,7 +470,7 @@ func testServerUDPStreamE2E(t *testing.T, controller string) {
 	}
 	closeUniStream(t, authStream)
 
-	target := &Address{Type: AddrTypeIPv4, IP: net.ParseIP("8.8.8.8"), Port: 53}
+	target := &Address{Type: AddrTypeIPv4, IP: net.ParseIP("127.0.0.1"), Port: 53}
 	udpMsg := bytes.Repeat([]byte("s"), 8500)
 	fragmentTotal := (len(udpMsg) + maxStreamFragmentSize - 1) / maxStreamFragmentSize
 	for i := 0; i < fragmentTotal; i++ {

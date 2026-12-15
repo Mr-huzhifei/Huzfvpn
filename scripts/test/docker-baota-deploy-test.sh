@@ -68,19 +68,13 @@ EOF
 set -eu
 printf '%s\\n' "\$*" >> "\$CURL_LOG"
 [[ "\${CURL_FAIL:-0}" == 0 ]] || exit 22
-out=''
 url=''
 while ((\$#)); do
     case "\$1" in
-        --output) out="\$2"; shift 2 ;;
         http://*) url="\$1"; shift ;;
         *) shift ;;
     esac
 done
-if [[ -n "\$out" ]]; then
-    cp "\$COMPOSE_FIXTURE" "\$out"
-    exit
-fi
 [[ "\$url" == 'http://127.0.0.1:2053/' && "\${READY_FAIL:-0}" == 0 ]]
 EOF
     cat > "${MOCK_BIN}/nginx" <<EOF
@@ -117,7 +111,10 @@ run_case() {
             export "$override"
         done
         "${BASH_BIN}" "${INSTALLER}"
-    ) > "${CASE_DIR}/output.log" 2>&1
+    ) > "${CASE_DIR}/output.log" 2>&1 || {
+        cat "${CASE_DIR}/output.log" >&2
+        return 1
+    }
 }
 
 expect_failure() {
@@ -130,7 +127,9 @@ setup_case success
 run_case "${MOCK_BIN}:${SYSTEM_PATH}"
 DEPLOY_DIR="${CASE_DIR}/work/huzf-baota"
 [[ -f "${DEPLOY_DIR}/docker-compose.baota.yml" ]] || fail 'Compose file was not installed'
-cmp -s "$COMPOSE_FIXTURE" "${DEPLOY_DIR}/docker-compose.baota.yml" || fail 'downloaded Compose file differs from the Baota compose fixture'
+for expected in 'image: ghcr.io/mr-huzhifei/huzfvpn:latest' 'container_name: huzf-baota' '127.0.0.1:2053:2053/tcp' '127.0.0.1:2096:2096/tcp' './db:/etc/huzf' './cert:/root/cert' './acme:/root/.acme.sh'; do
+    contains "${DEPLOY_DIR}/docker-compose.baota.yml" "$expected"
+done
 for path in db cert acme; do [[ -d "${DEPLOY_DIR}/${path}" ]] || fail "persistent directory was not created: ${path}"; done
 contains "${CASE_DIR}/docker.log" 'compose -f'
 contains "${CASE_DIR}/docker.log" 'pull'
@@ -158,7 +157,7 @@ setup_case missing-curl
 mkdir -p "${CASE_DIR}/bin-no-curl"
 cp "${MOCK_BIN}/docker" "${CASE_DIR}/bin-no-curl/docker"
 expect_failure 'missing curl' "${CASE_DIR}/bin-no-curl"
-contains "${CASE_DIR}/output.log" 'curl is required'
+contains "${CASE_DIR}/output.log" 'curl is required for panel readiness checks'
 [[ ! -e "${CASE_DIR}/work/huzf-baota" ]] || fail 'missing curl created deployment files'
 printf 'PASS: missing curl is rejected before filesystem changes\n'
 
@@ -184,20 +183,28 @@ printf 'PASS: panel readiness timeout reports failure without removing the runni
 setup_case invalid-config
 expect_failure 'invalid Compose configuration' "${MOCK_BIN}:${SYSTEM_PATH}" CONFIG_FAIL=1
 contains "${CASE_DIR}/output.log" 'Docker Compose configuration validation failed'
-[[ ! -e "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml" ]] || fail 'invalid downloaded Compose file was installed'
+[[ ! -e "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml" ]] || fail 'invalid Compose file was installed'
 not_contains "${CASE_DIR}/docker.log" ' pull'
 not_contains "${CASE_DIR}/docker.log" ' up -d'
-printf 'PASS: Compose validation failure prevents pull, install, and startup\n'
+printf 'PASS: Compose validation failure prevents pull and startup\n'
 
-setup_case download-failure
-expect_failure 'Compose download failure' "${MOCK_BIN}:${SYSTEM_PATH}" CURL_FAIL=1
-contains "${CASE_DIR}/output.log" 'Could not download docker-compose.baota.yml'
-[[ ! -e "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml" ]] || fail 'failed download left an installed Compose file'
-for temporary in "${CASE_DIR}/work/huzf-baota"/.docker-compose.baota.yml.*; do
-    [[ ! -e "$temporary" ]] || fail 'failed download left a temporary Compose file'
-done
+setup_case compose-rejects-privileged
+mkdir -p "${CASE_DIR}/work/huzf-baota"
+cp "$COMPOSE_FIXTURE" "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml"
+printf '    privileged: true\n' >> "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml"
+expect_failure 'privileged Compose override' "${MOCK_BIN}:${SYSTEM_PATH}"
+contains "${CASE_DIR}/output.log" 'only reviewed container settings and explicit port mappings are accepted'
 not_contains "${CASE_DIR}/docker.log" ' config'
-printf 'PASS: failed Compose download removes its temporary file and makes no Docker changes\n'
+printf 'PASS: privileged Compose overrides are rejected before Docker\n'
+
+setup_case compose-rejects-volume
+mkdir -p "${CASE_DIR}/work/huzf-baota"
+cp "$COMPOSE_FIXTURE" "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml"
+printf '      - /:/host\n' >> "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml"
+expect_failure 'host volume Compose override' "${MOCK_BIN}:${SYSTEM_PATH}"
+contains "${CASE_DIR}/output.log" 'only reviewed container settings and explicit port mappings are accepted'
+not_contains "${CASE_DIR}/docker.log" ' config'
+printf 'PASS: unapproved host mounts are rejected before Docker\n'
 
 for action in pull up; do
     setup_case "${action}-failure"
@@ -231,7 +238,7 @@ printf '# existing local compose state\n' >> "${CASE_DIR}/work/huzf-baota/docker
 cp "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml" "${CASE_DIR}/expected-compose.yml"
 run_case "${MOCK_BIN}:${SYSTEM_PATH}"
 cmp -s "${CASE_DIR}/expected-compose.yml" "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml" || fail 'existing Compose file was overwritten'
-not_contains "${CASE_DIR}/curl.log" 'raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.baota.yml'
+not_contains "${CASE_DIR}/curl.log" 'raw.githubusercontent.com/Mr-huzhifei/Huzfvpn'
 for path in db cert acme; do
     [[ "$(<"${CASE_DIR}/work/huzf-baota/${path}/state")" == "keep-${path}" ]] || fail "existing data in ${path} changed"
 done
@@ -240,11 +247,11 @@ printf 'PASS: existing Compose file and database, certificate, and ACME data are
 setup_case unsafe-compose
 mkdir -p "${CASE_DIR}/work/huzf-baota/db" "${CASE_DIR}/work/huzf-baota/cert" "${CASE_DIR}/work/huzf-baota/acme"
 cp "$COMPOSE_FIXTURE" "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml"
-printf '      - "2053:2053/tcp"\n' >> "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml"
-expect_failure 'unsafe compose published port' "${MOCK_BIN}:${SYSTEM_PATH}" UNSAFE_COMPOSE=1
-contains "${CASE_DIR}/output.log" 'Compose may publish only panel/subscription TCP on host loopback'
+printf '    network_mode: host\n' >> "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml"
+expect_failure 'unsafe Compose network mode' "${MOCK_BIN}:${SYSTEM_PATH}" UNSAFE_COMPOSE=1
+contains "${CASE_DIR}/output.log" 'only reviewed container settings and explicit port mappings are accepted'
 not_contains "${CASE_DIR}/docker.log" ' config'
-printf 'PASS: non-loopback/unapproved port mappings are rejected before Compose\n'
+printf 'PASS: unapproved host-network Compose settings are rejected before Compose\n'
 
 setup_case container-collision
 mkdir -p "${CASE_DIR}/work/huzf-baota/db"

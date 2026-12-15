@@ -18,6 +18,15 @@ on:
       - "huzf.service.debian"
       - "huzf.service.arch"
       - "huzf.service.rhel"
+      - "huzf.rc"
+      - "windows_files/**"
+      - "internal/config/version"
+      - "internal/config/name"
+      - "Dockerfile"
+      - "DockerInit.sh"
+      - "DockerEntrypoint.sh"
+      - "docker-compose.yml"
+      - "docker-compose.baota.yml"
       - ".github/workflows/release.yml"
 
 jobs:
@@ -39,10 +48,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Setup Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
           go-version-file: go.mod
           check-latest: true
@@ -52,7 +61,7 @@ jobs:
       # at compile time. internal/web/dist/ is .gitignored, so on a fresh CI
       # checkout it doesn't exist until vite emits it.
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version-file: .nvmrc
           cache: 'npm'
@@ -67,6 +76,17 @@ jobs:
       - name: Build 3X-UI
         run: |
           CURL_RETRY="--retry 5 --retry-all-errors --retry-delay 3"
+          fetch_verified_asset() {
+            repo="$1"; tag="$2"; asset="$3"; output="$4"
+            digest=$(curl -fsSL $CURL_RETRY "https://api.github.com/repos/${repo}/releases/tags/${tag}" | jq -r --arg name "$asset" '.assets[] | select(.name == $name) | .digest // empty')
+            case "$digest" in
+              sha256:????????????????????????????????????????????????????????????????) ;;
+              *) echo "missing SHA-256 digest for ${repo}/${tag}/${asset}" >&2; exit 1 ;;
+            esac
+            curl -fsSL $CURL_RETRY -o "$output" "https://github.com/${repo}/releases/download/${tag}/${asset}"
+            actual=$(sha256sum "$output" | awk '{print $1}')
+            [ "${digest#sha256:}" = "$actual" ] || { echo "checksum mismatch for ${asset}" >&2; exit 1; }
+          }
           fetch() { wget -q --tries=5 --waitretry=10 --retry-on-http-error=429,500,502,503 "$@"; }
           export CGO_ENABLED=1
           export GOOS=linux
@@ -126,21 +146,17 @@ jobs:
             s390x) XRAY_ARCH="s390x" ;;
           esac
           XRAY_ASSET="Xray-linux-${XRAY_ARCH}.zip"
-          if ! fetch "${Xray_URL}${XRAY_ASSET}"; then
-            # HuzfXray currently publishes amd64 assets; use the identical
-            # upstream v26.11.9 asset until the remaining architectures are mirrored.
-            fetch "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/${XRAY_ASSET}"
+          if curl -fsSL $CURL_RETRY "https://api.github.com/repos/Mr-huzhifei/HuzfXray/releases/tags/v26.11.9" | jq -e --arg name "$XRAY_ASSET" '.assets[] | select(.name == $name)' >/dev/null 2>&1; then
+            fetch_verified_asset "Mr-huzhifei/HuzfXray" "v26.11.9" "$XRAY_ASSET" "$XRAY_ASSET"
+          else
+            fetch_verified_asset "XTLS/Xray-core" "v26.11.9" "$XRAY_ASSET" "$XRAY_ASSET"
           fi
           unzip "${XRAY_ASSET}"
           rm -f "${XRAY_ASSET}"
           rm -f geoip.dat geosite.dat
-          GEO_DATA_URL="https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest"
-          fetch "${GEO_DATA_URL}/geoip.dat"
-          fetch "${GEO_DATA_URL}/geosite.dat"
-          fetch -O geoip_IR.dat "${GEO_DATA_URL}/geoip_IR.dat"
-          fetch -O geosite_IR.dat "${GEO_DATA_URL}/geosite_IR.dat"
-          fetch -O geoip_RU.dat "${GEO_DATA_URL}/geoip_RU.dat"
-          fetch -O geosite_RU.dat "${GEO_DATA_URL}/geosite_RU.dat"
+          for asset in geoip.dat geosite.dat geoip_IR.dat geosite_IR.dat geoip_RU.dat geosite_RU.dat; do
+            fetch_verified_asset "Mr-huzhifei/Huzfvpn" "geodata-latest" "$asset" "$asset"
+          done
           mv xray xray-linux-${{ matrix.platform }}
           # HuzfXray's Linux assets are packaged on Windows, so the ZIP carries
           # no exec bit — chmod before the archive ships.
@@ -157,7 +173,7 @@ jobs:
               MTG_MULTI_VER=$(curl -sf $CURL_RETRY -o /dev/null -w '%{redirect_url}' "https://github.com/mhsanaei/mtg-multi/releases/latest" | sed -n 's#.*/releases/tag/##p')
               if [ -z "$MTG_MULTI_VER" ]; then echo "could not resolve the latest mtg-multi release tag"; exit 1; fi
               MTG_PKG="mtg-multi-${MTG_MULTI_VER#v}-linux-${{ matrix.platform }}"
-              curl -sfLRO $CURL_RETRY "https://github.com/mhsanaei/mtg-multi/releases/download/${MTG_MULTI_VER}/${MTG_PKG}.tar.gz"
+              fetch_verified_asset "mhsanaei/mtg-multi" "$MTG_MULTI_VER" "${MTG_PKG}.tar.gz" "${MTG_PKG}.tar.gz"
               tar -xzf "${MTG_PKG}.tar.gz"
               mv "${MTG_PKG}/mtg-multi" "mtg-linux-${{ matrix.platform }}"
               rm -rf "${MTG_PKG}" "${MTG_PKG}.tar.gz"
@@ -171,7 +187,7 @@ jobs:
           sha256sum huzf-linux-${{ matrix.platform }}.tar.gz > huzf-linux-${{ matrix.platform }}.tar.gz.sha256
 
       - name: Upload files to Artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: huzf-linux-${{ matrix.platform }}
           path: |
@@ -179,7 +195,7 @@ jobs:
             ./huzf-linux-${{ matrix.platform }}.tar.gz.sha256
 
       - name: Upload files to GH release
-        uses: svenstaro/upload-release-action@v2
+        uses: svenstaro/upload-release-action@29e53e917877a24fad85510ded594ab3c9ca12de
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
@@ -187,7 +203,7 @@ jobs:
           file: huzf-linux-${{ matrix.platform }}.tar.gz*
           file_glob: true
           overwrite: true
-          prerelease: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
 
   # =================================
   #  Windows Build
@@ -203,10 +219,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Setup Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
           go-version-file: go.mod
           check-latest: true
@@ -215,7 +231,7 @@ jobs:
       # Linux job above. This step is identical except npm runs on the
       # Windows runner here.
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version-file: .nvmrc
           cache: 'npm'
@@ -229,7 +245,7 @@ jobs:
         working-directory: frontend
 
       - name: Install MSYS2
-        uses: msys2/setup-msys2@v2
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c
         with:
           msystem: UCRT64
           update: true
@@ -313,7 +329,7 @@ jobs:
           [IO.File]::WriteAllText("$PWD\huzf-windows-amd64.zip.sha256", "$hash  huzf-windows-amd64.zip`n")
 
       - name: Upload files to Artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: huzf-windows-amd64
           path: |
@@ -321,7 +337,7 @@ jobs:
             ./huzf-windows-amd64.zip.sha256
 
       - name: Upload files to GH release
-        uses: svenstaro/upload-release-action@v2
+        uses: svenstaro/upload-release-action@29e53e917877a24fad85510ded594ab3c9ca12de
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
@@ -329,7 +345,7 @@ jobs:
           file: huzf-windows-amd64.zip*
           file_glob: true
           overwrite: true
-          prerelease: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
 
   # =================================
   #  Rolling dev channel (per-commit)
@@ -353,10 +369,10 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Download all build artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           path: dev-artifacts
           merge-multiple: true

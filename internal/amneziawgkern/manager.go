@@ -2,6 +2,7 @@ package amneziawgkern
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"net/netip"
@@ -100,7 +101,6 @@ func (m *Manager) ensureLocked(d Desired) error {
 	id := d.Instance.Id
 	cur, isManaged := m.ifaces[id]
 	linkUp := m.host.linkExists(s.name)
-
 	owned, found, err := readOwnedConfig(m.confDir, id)
 	if err != nil {
 		return err
@@ -116,6 +116,14 @@ func (m *Manager) ensureLocked(d Desired) error {
 
 	if linkUp && isManaged && cur.spec.structFP == s.structFP {
 		changed := cur.spec.conf != s.conf || cur.spec.nat != s.nat || cur.spec.forward != s.forward
+		if cur.spec.forward != s.forward && s.forward.egress != "" {
+			if !m.host.hasCommand("iptables") {
+				return fmt.Errorf("amneziawgkern: iptables is required to safely enable FORWARD traffic for %s", s.name)
+			}
+			if out, err := m.host.run("", "iptables", "-w", "5", "-S", "FORWARD"); err != nil {
+				return fmt.Errorf("amneziawgkern: checking FORWARD chain for %s: %w (%s)", s.name, err, out)
+			}
+		}
 		if err := m.reconfigure(cur.spec, s); err != nil {
 			return err
 		}
@@ -134,6 +142,14 @@ func (m *Manager) ensureLocked(d Desired) error {
 			return nil
 		}
 		logger.Warning("amneziawgkern: could not adopt ", s.name, ", rebuilding: ", err)
+	}
+	if s.forward.egress != "" && (!linkUp || !isManaged) {
+		if !m.host.hasCommand("iptables") {
+			return fmt.Errorf("amneziawgkern: iptables is required to safely enable FORWARD traffic for %s", s.name)
+		}
+		if out, err := m.host.run("", "iptables", "-w", "5", "-S", "FORWARD"); err != nil {
+			return fmt.Errorf("amneziawgkern: checking FORWARD chain for %s: %w (%s)", s.name, err, out)
+		}
 	}
 
 	// The old config stays on disk until its link is gone, so an interrupted
@@ -161,7 +177,21 @@ func (m *Manager) ensureLocked(d Desired) error {
 		prevForward = cur.spec.forward
 	}
 	if err := m.applyEgress(s, prevForward, true); err != nil {
-		return err
+		var cleanupErr error
+		if m.host.linkExists(s.name) {
+			cleanupErr = errors.Join(cleanupErr, m.deleteLink(s.name))
+		}
+		cleanupErr = errors.Join(cleanupErr, m.removeNATTable(id))
+		if m.host.hasCommand("iptables") {
+			cleanupErr = errors.Join(cleanupErr, m.removeForwardRules(s.name))
+		}
+		if !m.host.linkExists(s.name) {
+			if removeErr := os.Remove(ConfPathIn(m.confDir, s.name)); removeErr != nil && !os.IsNotExist(removeErr) {
+				cleanupErr = errors.Join(cleanupErr, removeErr)
+			}
+			delete(m.ifaces, id)
+		}
+		return errors.Join(err, cleanupErr)
 	}
 	m.ifaces[id] = m.newManaged(s, false)
 	logger.Info("amneziawgkern: started kernel interface ", s.name, " for inbound ", id)
@@ -232,48 +262,64 @@ func (m *Manager) deleteLink(name string) error {
 	return nil
 }
 
-// applyEgress converges NAT (when natChanged) and the FORWARD accepts.
+// applyEgress applies forwarding first, so a failed rule update cannot activate NAT without permits.
 func (m *Manager) applyEgress(s spec, prevForward forwardRules, natChanged bool) error {
+	if prevForward != s.forward {
+		if s.forward.egress != "" {
+			if err := m.host.enableIPv4Forwarding(); err != nil {
+				return fmt.Errorf("amneziawgkern: enabling IPv4 forwarding: %w", err)
+			}
+		}
+		if err := m.syncForwardRules(s.name, s.forward); err != nil {
+			rollbackErr := m.syncForwardRules(s.name, prevForward)
+			return errors.Join(err, rollbackErr)
+		}
+	}
 	if natChanged {
 		if out, err := m.host.run(s.nat, "nft", "-f", "-"); err != nil {
-			return fmt.Errorf("amneziawgkern: applying NAT for %s: %w (%s)", s.name, err, out)
+			rollbackErr := error(nil)
+			if prevForward != s.forward {
+				rollbackErr = m.syncForwardRules(s.name, prevForward)
+			}
+			return errors.Join(fmt.Errorf("amneziawgkern: applying NAT for %s: %w (%s)", s.name, err, out), rollbackErr)
 		}
-	}
-	if s.forward.egress != "" {
-		if err := m.host.enableIPv4Forwarding(); err != nil {
-			return fmt.Errorf("amneziawgkern: enabling IPv4 forwarding: %w", err)
-		}
-	}
-	if prevForward != s.forward {
-		m.syncForwardRules(s.name, s.forward)
 	}
 	return nil
 }
 
-// syncForwardRules is best effort: with a FORWARD policy of ACCEPT the rules
-// are redundant, so a host without iptables still forwards.
-func (m *Manager) syncForwardRules(name string, f forwardRules) {
-	if !m.host.hasCommand("iptables") {
-		return
-	}
-	m.removeForwardRules(name)
-	for _, rule := range f.rules() {
-		if out, err := m.host.run("", "iptables", append([]string{"-w", "5", "-I", "FORWARD", "1"}, rule...)...); err != nil {
-			logger.Warning("amneziawgkern: adding FORWARD accept for ", name, ": ", err, " ", out)
+func (m *Manager) removeNATTable(id int) error {
+	transaction := fmt.Sprintf("delete table ip %s\n", natTableName(id))
+	if out, err := m.host.run(transaction, "nft", "-f", "-"); err != nil {
+		if strings.Contains(out, "No such file or directory") || strings.Contains(out, "does not exist") {
+			return nil
 		}
+		return fmt.Errorf("amneziawgkern: removing NAT for inbound %d: %w (%s)", id, err, out)
 	}
+	return nil
 }
 
-// removeForwardRules deletes every FORWARD rule tagged with name's comment,
-// whatever egress it was written for.
-func (m *Manager) removeForwardRules(name string) {
+func (m *Manager) syncForwardRules(name string, f forwardRules) error {
 	if !m.host.hasCommand("iptables") {
-		return
+		return fmt.Errorf("amneziawgkern: iptables is required to manage FORWARD rules for %s", name)
+	}
+	if err := m.removeForwardRules(name); err != nil {
+		return err
+	}
+	for _, rule := range f.rules() {
+		if out, err := m.host.run("", "iptables", append([]string{"-w", "5", "-I", "FORWARD", "1"}, rule...)...); err != nil {
+			return fmt.Errorf("amneziawgkern: adding FORWARD accept for %s: %w (%s)", name, err, out)
+		}
+	}
+	return nil
+}
+
+func (m *Manager) removeForwardRules(name string) error {
+	if !m.host.hasCommand("iptables") {
+		return fmt.Errorf("amneziawgkern: iptables is required to remove FORWARD rules for %s", name)
 	}
 	listing, err := m.host.run("", "iptables", "-w", "5", "-S", "FORWARD")
 	if err != nil {
-		logger.Warning("amneziawgkern: listing FORWARD rules: ", err, " ", listing)
-		return
+		return fmt.Errorf("amneziawgkern: listing FORWARD rules: %w (%s)", err, listing)
 	}
 	tag := forwardComment(name)
 	for _, line := range strings.Split(listing, "\n") {
@@ -290,9 +336,10 @@ func (m *Manager) removeForwardRules(name string) {
 		}
 		fields[0] = "-D"
 		if out, err := m.host.run("", "iptables", append([]string{"-w", "5"}, fields...)...); err != nil {
-			logger.Warning("amneziawgkern: removing FORWARD accept for ", name, ": ", err, " ", out)
+			return fmt.Errorf("amneziawgkern: removing FORWARD accept for %s: %w (%s)", name, err, out)
 		}
 	}
+	return nil
 }
 
 func forwardComment(name string) string { return "3x-ui:" + name }
@@ -495,10 +542,12 @@ func (m *Manager) teardown(id int) error {
 			return err
 		}
 	}
-	if out, err := m.host.run(natTransaction(id, ""), "nft", "-f", "-"); err != nil {
-		return fmt.Errorf("amneziawgkern: removing NAT for %s: %w (%s)", name, err, out)
+	if err := m.removeNATTable(id); err != nil {
+		return err
 	}
-	m.removeForwardRules(name)
+	if err := m.removeForwardRules(name); err != nil {
+		return err
+	}
 	if found {
 		if err := os.Remove(ConfPathIn(m.confDir, name)); err != nil && !os.IsNotExist(err) {
 			return fmt.Errorf("amneziawgkern: removing private config %s: %w", name, err)

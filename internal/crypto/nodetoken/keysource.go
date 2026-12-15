@@ -61,12 +61,16 @@ func validateKeyID(id string) error {
 
 func decodeKey(b64 string) ([keyLen]byte, error) {
 	var out [keyLen]byte
-	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(b64))
+	encoded := strings.TrimSpace(b64)
+	raw, err := base64.StdEncoding.DecodeString(encoded)
 	if err != nil {
-		// tolerate url-safe / unpadded encodings too
-		if raw2, err2 := base64.RawStdEncoding.DecodeString(strings.TrimSpace(b64)); err2 == nil {
-			raw = raw2
-		} else {
+		for _, encoding := range []*base64.Encoding{base64.RawStdEncoding, base64.URLEncoding, base64.RawURLEncoding} {
+			if decoded, decodeErr := encoding.DecodeString(encoded); decodeErr == nil {
+				raw, err = decoded, nil
+				break
+			}
+		}
+		if err != nil {
 			return out, fmt.Errorf("base64 decode: %w", err)
 		}
 	}

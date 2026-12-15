@@ -6,7 +6,6 @@ import { parseMsg } from '@/utils/zodValidate';
 import type { GroupBulkScope, GroupClientSelection } from '@/api/groupClients';
 import { keys } from '@/api/queryKeys';
 import { clientManagementPath } from '@/api/client-management';
-import { markLocalInvalidate } from '@/api/invalidationTracker';
 import {
   ClientHydrateSchema,
   ClientPageResponseSchema,
@@ -329,7 +328,6 @@ export function useClients(options: UseClientsOptions = {}) {
   const summary = listQuery.data?.summary ?? DEFAULT_SUMMARY;
 
   const invalidateAll = useCallback(() => {
-    markLocalInvalidate();
     return Promise.all([
       queryClient.invalidateQueries({ queryKey: keys.clients.root() }),
       queryClient.invalidateQueries({ queryKey: keys.inbounds.root() }),

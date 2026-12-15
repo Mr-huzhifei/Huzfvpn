@@ -45,21 +45,52 @@ case $PLATFORM in
         MTG_BIN="mtg-linux-${PLATFORM}"
         ;;
 esac
-MTG_MULTI_VER=$(curl -sfL "https://api.github.com/repos/mhsanaei/mtg-multi/releases/latest" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)
+MTG_MULTI_VER=$(curl -sfL "https://api.github.com/repos/mhsanaei/mtg-multi/releases/latest" | jq -r '.tag_name // empty')
 if [ -z "$MTG_MULTI_VER" ]; then
     echo "DockerInit: could not resolve the latest mtg-multi release tag" >&2
     exit 1
 fi
 mkdir -p build/bin
 cd build/bin
+verify_github_asset() {
+    repo=$1
+    tag=$2
+    asset=$3
+    output=$4
+    api="https://api.github.com/repos/${repo}/releases/tags/${tag}"
+    release_json=$(curl -sfL "$api")
+    digest=$(printf '%s' "$release_json" | jq -r --arg name "$asset" '.assets[] | select(.name == $name) | .digest // empty' | head -n1)
+    case "$digest" in
+        sha256:????????????????????????????????????????????????????????????????) expected=${digest#sha256:} ;;
+        *)
+            checksum_asset=$(printf '%s' "$release_json" | jq -r --arg asset "$asset" '[.assets[] | select(.name == ($asset + ".sha256") or .name == ($asset + ".sha256sum") or .name == ($asset + ".dgst") or .name == "SHA256SUMS" or .name == "checksums.txt")][0].name // empty')
+            if [ -z "$checksum_asset" ]; then
+                echo "DockerInit: no SHA-256 digest or checksum asset published for ${repo}/${tag}/${asset}" >&2
+                exit 1
+            fi
+            checksum_file=$(mktemp)
+            curl -sfL -o "$checksum_file" "https://github.com/${repo}/releases/download/${tag}/${checksum_asset}"
+            expected=$(awk -v wanted="$asset" '$1 == "SHA2-256=" { print $2; exit } {name=$2; sub(/^\*/, "", name); sub(/^.*\//, "", name); if (name == wanted) { print $1; exit }}' "$checksum_file")
+            rm -f "$checksum_file"
+            if ! printf '%s\n' "$expected" | grep -Eq '^[0-9a-fA-F]{64}$'; then
+                echo "DockerInit: malformed checksum for ${repo}/${tag}/${asset}" >&2
+                exit 1
+            fi
+            expected=$(printf '%s' "$expected" | tr 'A-F' 'a-f')
+            ;;
+    esac
+    curl -sfL -o "$output" "https://github.com/${repo}/releases/download/${tag}/${asset}"
+    actual=$(sha256sum "$output" | awk '{print $1}' | tr 'A-F' 'a-f')
+    [ "$expected" = "$actual" ] || { echo "DockerInit: checksum mismatch for ${asset}" >&2; exit 1; }
+}
 XRAY_ASSET="Xray-linux-${XRAY_ZIP}.zip"
-if ! curl -sfL -o "${XRAY_ASSET}" "https://github.com/Mr-huzhifei/HuzfXray/releases/download/v26.11.9/${XRAY_ASSET}"; then
-    # HuzfXray currently publishes amd64 assets; use the identical upstream
-    # v26.11.9 asset until the remaining architectures are mirrored.
-    curl -sfL -o "${XRAY_ASSET}" "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/${XRAY_ASSET}"
+if curl -sfL "https://api.github.com/repos/Mr-huzhifei/HuzfXray/releases/tags/v26.11.9" | jq -e --arg name "$XRAY_ASSET" '.assets[] | select(.name == $name)' >/dev/null 2>&1; then
+    verify_github_asset "Mr-huzhifei/HuzfXray" "v26.11.9" "$XRAY_ASSET" "$XRAY_ASSET"
+else
+    verify_github_asset "XTLS/Xray-core" "v26.11.9" "$XRAY_ASSET" "$XRAY_ASSET"
 fi
-unzip "${XRAY_ASSET}"
-rm -f "${XRAY_ASSET}" geoip.dat geosite.dat
+unzip "$XRAY_ASSET"
+rm -f "$XRAY_ASSET" geoip.dat geosite.dat
 mv xray "${XRAY_BIN}"
 # HuzfXray's Linux assets are packaged on Windows, so the ZIP carries no
 # exec bit — chmod before the image ships, or the panel cannot launch Xray.
@@ -67,16 +98,12 @@ chmod +x "${XRAY_BIN}"
 # mtg-multi (MTProto sidecar) ships prebuilt release binaries for every target
 # we package, so download and unpack the matching one instead of compiling.
 MTG_PKG="mtg-multi-${MTG_MULTI_VER#v}-linux-${PLATFORM}"
-curl -sfLRO "https://github.com/mhsanaei/mtg-multi/releases/download/${MTG_MULTI_VER}/${MTG_PKG}.tar.gz"
+verify_github_asset "mhsanaei/mtg-multi" "$MTG_MULTI_VER" "${MTG_PKG}.tar.gz" "${MTG_PKG}.tar.gz"
 tar -xzf "${MTG_PKG}.tar.gz"
 mv "${MTG_PKG}/mtg-multi" "${MTG_BIN}"
 rm -rf "${MTG_PKG}" "${MTG_PKG}.tar.gz"
 chmod +x "${MTG_BIN}"
-GEODATA_URL="https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest"
-curl -sfL -o geoip.dat "${GEODATA_URL}/geoip.dat"
-curl -sfL -o geosite.dat "${GEODATA_URL}/geosite.dat"
-curl -sfL -o geoip_IR.dat "${GEODATA_URL}/geoip_IR.dat"
-curl -sfL -o geosite_IR.dat "${GEODATA_URL}/geosite_IR.dat"
-curl -sfL -o geoip_RU.dat "${GEODATA_URL}/geoip_RU.dat"
-curl -sfL -o geosite_RU.dat "${GEODATA_URL}/geosite_RU.dat"
+for asset in geoip.dat geosite.dat geoip_IR.dat geosite_IR.dat geoip_RU.dat geosite_RU.dat; do
+    verify_github_asset "Mr-huzhifei/Huzfvpn" "geodata-latest" "$asset" "$asset"
+done
 cd ../../

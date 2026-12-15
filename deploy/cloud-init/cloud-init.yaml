@@ -44,7 +44,7 @@ write_files:
       #   export HUZF_DB_DSN="postgres://user:pass@host:5432/db?sslmode=disable"
       # ------------------------------------------------------------------------
 
-      curl -fsSL https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh | bash
+      curl -fsSL https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/7c92ad0af93051ade52f253ba73751cb51ef95ac/install.sh | bash
 
       # Surface the generated credentials. Full creds (incl. password + API token)
       # go ONLY to the serial console (/dev/console, owner-only). /etc/motd is

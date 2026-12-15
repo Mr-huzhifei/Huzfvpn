@@ -268,10 +268,10 @@ func GetNodeTokenKeyFile() string {
 // GetNodeTokenKeyEnv returns the name of the env var holding a single base64
 // 32-byte node-token key (secondary to the key file). Empty value => unused.
 func GetNodeTokenKeyEnv() string {
-	if _, ok := os.LookupEnv("HUZF_NODE_TOKEN_KEY"); ok {
+	if value, ok := os.LookupEnv("HUZF_NODE_TOKEN_KEY"); ok && strings.TrimSpace(value) != "" {
 		return "HUZF_NODE_TOKEN_KEY"
 	}
-	if _, ok := os.LookupEnv("XUI_NODE_TOKEN_KEY"); ok {
+	if value, ok := os.LookupEnv("XUI_NODE_TOKEN_KEY"); ok && strings.TrimSpace(value) != "" {
 		return "XUI_NODE_TOKEN_KEY"
 	}
 	return "HUZF_NODE_TOKEN_KEY"

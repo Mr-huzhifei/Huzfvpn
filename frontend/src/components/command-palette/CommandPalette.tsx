@@ -33,7 +33,7 @@ import {
   ToolOutlined,
 } from '@ant-design/icons';
 
-import { ClipboardManager, HttpUtil, SizeFormatter } from '@/utils';
+import { ClipboardManager, HttpUtil, isAbortError, SizeFormatter } from '@/utils';
 import { activateOnKey } from '@/utils/a11y';
 import { useInboundOptions } from '@/api/queries/useInboundOptions';
 import { useAllSettings } from '@/api/queries/useAllSettings';
@@ -205,6 +205,10 @@ export default function CommandPalette() {
         } else {
           setClientSearch({ query: debouncedQuery, items: [] });
         }
+      })
+      .catch((error: unknown) => {
+        if (!isAbortError(error) && isCurrent)
+          setClientSearch({ query: debouncedQuery, items: [] });
       })
       .finally(() => {
         if (isCurrent) setLoadingClients(false);

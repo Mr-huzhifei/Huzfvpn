@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestExtractOutboundEndpointsVLESS(t *testing.T) {
@@ -135,6 +136,12 @@ func TestOutboundTCPIPv6ReachesListener(t *testing.T) {
 		}
 	}()
 	port := listener.Addr().(*net.TCPAddr).Port
+	probe, dialErr := net.DialTimeout("tcp6", listener.Addr().String(), time.Second)
+	if dialErr != nil {
+		_ = listener.Close()
+		t.Skipf("IPv6 loopback listener is not reachable: %v", dialErr)
+	}
+	_ = probe.Close()
 	for _, tc := range []struct {
 		protocol string
 		flat     bool

@@ -8,6 +8,7 @@ import (
 	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/model"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // EnsureClientGroup returns the canonical group row for name, creating it if
@@ -29,15 +30,17 @@ func EnsureClientGroup(tx *gorm.DB, name string) (*model.ClientGroup, error) {
 		return nil, err
 	}
 	group = model.ClientGroup{Name: name}
-	if err := tx.Create(&group).Error; err != nil {
-		// A concurrent writer may have created it between the lookup and insert.
-		var existing model.ClientGroup
-		if e := tx.Where("LOWER(name) = LOWER(?)", name).Order("id ASC").First(&existing).Error; e == nil {
-			return &existing, nil
-		}
+	if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&group).Error; err != nil {
 		return nil, err
 	}
-	return &group, nil
+	if group.Id != 0 {
+		return &group, nil
+	}
+	var existing model.ClientGroup
+	if err := tx.Where("LOWER(TRIM(name)) = LOWER(TRIM(?))", name).Order("id ASC").First(&existing).Error; err != nil {
+		return nil, err
+	}
+	return &existing, nil
 }
 
 // PruneHostGroupClientGroups drops bindings whose host group no longer has any

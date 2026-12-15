@@ -681,18 +681,32 @@ func TestTeardownRemovesOnlyItsOwnForwardRules(t *testing.T) {
 	}
 }
 
-// TestEnsureWithoutIptablesStillForwards: on a pure nftables host the
-// FORWARD accepts are an optimisation, not a requirement.
-func TestEnsureWithoutIptablesStillForwards(t *testing.T) {
+// A host without iptables cannot prove that its default FORWARD policy permits egress.
+func TestEnsureWithoutIptablesRefusesUnsafeForwarding(t *testing.T) {
 	m, h, _ := newTestManager(t)
 	h.iptables = false
-	if err := m.Ensure(managerDesired(1)); err != nil {
-		t.Fatalf("Ensure without iptables: %v", err)
+	err := m.Ensure(managerDesired(1))
+	if err == nil || !strings.Contains(err.Error(), "iptables is required") {
+		t.Fatalf("Ensure without iptables error = %v, want explicit forwarding readiness error", err)
 	}
-	if h.ran("iptables") || h.nat["xui_awg1"] == "" {
-		t.Fatalf("commands = %v nat = %v", h.commands, h.nat)
+	if h.ran("ip link add") || h.ran("nft") {
+		t.Fatalf("unsafe host was modified before readiness refusal: commands = %v", h.commands)
 	}
-	if err := m.Remove(1); err != nil {
-		t.Fatalf("Remove without iptables: %v", err)
+}
+
+func TestEnsureCleansUpInterfaceWhenForwardRuleApplyFails(t *testing.T) {
+	m, h, dir := newTestManager(t)
+	h.failing["iptables -w 5 -I FORWARD"] = errInjected
+	if err := m.Ensure(managerDesired(1)); err == nil || !strings.Contains(err.Error(), "adding FORWARD accept") {
+		t.Fatalf("Ensure error = %v, want FORWARD rule failure", err)
+	}
+	if h.linkExists("xui-awg1") || m.HasRunning() {
+		t.Fatalf("failed forwarding setup left interface managed=%v link=%v", m.HasRunning(), h.linkExists("xui-awg1"))
+	}
+	if _, err := os.Stat(ConfPathIn(dir, "xui-awg1")); !os.IsNotExist(err) {
+		t.Fatalf("failed forwarding setup left private config: %v", err)
+	}
+	if len(h.forward) != 0 || len(h.nat) != 0 {
+		t.Fatalf("failed forwarding setup left firewall state: forward=%v nat=%v", h.forward, h.nat)
 	}
 }

@@ -72,7 +72,7 @@ export function buildDockerRun(options: InstallOptions): string {
     `  -v "$PWD/db:/etc/huzf"`,
     `  -v "$PWD/cert:/root/cert"`,
     `  -v "$PWD/acme:/root/.acme.sh"`,
-    `  -p ${port}:${port}`,
+    `  -p 127.0.0.1:${port}:${port}`,
     `  --restart=unless-stopped`,
     `  --name huzf`,
     `  ${image}`,
@@ -102,7 +102,7 @@ export function buildDockerCompose(options: InstallOptions): string {
     '      - ./cert/:/root/cert/',
     '      - ./acme/:/root/.acme.sh/',
     '    ports:',
-    `      - '${port}:${port}'`,
+    `      - '127.0.0.1:${port}:${port}'`,
     '    environment:',
     `      HUZF_ENABLE_FAIL2BAN: '${options.enableFail2ban ? 'true' : 'false'}'`,
   );

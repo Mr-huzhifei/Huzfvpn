@@ -21,7 +21,8 @@ RUN apk --no-cache --update add \
   build-base \
   gcc \
   curl \
-  unzip
+  unzip \
+  jq
 
 COPY . .
 COPY --from=frontend /src/internal/web/dist ./internal/web/dist
@@ -42,6 +43,8 @@ RUN apk add --no-cache --update \
   ca-certificates \
   tzdata \
   fail2ban \
+  iptables \
+  dcron \
   bash \
   curl \
   openssl

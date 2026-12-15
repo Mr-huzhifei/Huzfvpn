@@ -22,16 +22,31 @@ function LOGI() {
 # Port helpers: detect listener and owning process (best effort)
 is_port_in_use() {
     local port="$1"
+    [[ "$port" =~ ^[0-9]{1,5}$ ]] && ((10#$port >= 1 && 10#$port <= 65535)) || return 1
     if command -v ss > /dev/null 2>&1; then
-        ss -ltn 2> /dev/null | awk -v p=":${port}$" '$4 ~ p {exit 0} END {exit 1}'
+        ss -H -ltn 2> /dev/null | awk -v port="$port" '
+            function endpoint_port(endpoint, value) {
+                if (endpoint ~ /]:[0-9]+$/) { sub(/^.*]:/, "", endpoint); return endpoint + 0 }
+                sub(/^.*:/, "", endpoint); return endpoint + 0
+            }
+            endpoint_port($4) == port { found = 1 }
+            END { exit !found }
+        '
         return
     fi
     if command -v netstat > /dev/null 2>&1; then
-        netstat -lnt 2> /dev/null | awk -v p=":${port} " '$4 ~ p {exit 0} END {exit 1}'
+        netstat -lnt 2> /dev/null | awk -v port="$port" '
+            function endpoint_port(endpoint) {
+                if (endpoint ~ /]:[0-9]+$/) { sub(/^.*]:/, "", endpoint); return endpoint + 0 }
+                sub(/^.*:/, "", endpoint); return endpoint + 0
+            }
+            endpoint_port($4) == port { found = 1 }
+            END { exit !found }
+        '
         return
     fi
     if command -v lsof > /dev/null 2>&1; then
-        lsof -nP -iTCP:${port} -sTCP:LISTEN > /dev/null 2>&1 && return 0
+        lsof -nP -iTCP:"$port" -sTCP:LISTEN > /dev/null 2>&1 && return 0
     fi
     return 1
 }
@@ -821,8 +836,45 @@ before_show_menu() {
     show_menu
 }
 
+resolve_repo_ref_sha() {
+    local ref="$1" tag sha
+    if [[ "$ref" == "latest" ]]; then
+        tag=$(curl -fsSL --retry 3 --connect-timeout 15 --max-time 30 \
+            "https://api.github.com/repos/Mr-huzhifei/Huzfvpn/releases/latest" |
+            sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
+        [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
+        ref="$tag"
+    fi
+    sha=$(curl -fsSL --retry 3 --connect-timeout 15 --max-time 30 \
+        "https://api.github.com/repos/Mr-huzhifei/Huzfvpn/commits/${ref}" |
+        sed -n 's/.*"sha"[[:space:]]*:[[:space:]]*"\([0-9a-fA-F]\{40\}\)".*/\1/p' | head -n1)
+    [[ "$sha" =~ ^[0-9a-fA-F]{40}$ ]] || return 1
+    printf '%s\n' "$sha"
+}
+
+run_repo_script() {
+    local ref="$1" script="$2" sha tmp status
+    shift 2
+    sha=$(resolve_repo_ref_sha "$ref") || { LOGE "Could not resolve immutable repository ref: $ref"; return 1; }
+    tmp=$(mktemp) || return 1
+    if ! curl -fLsS --retry 3 --connect-timeout 15 --max-time 120 \
+        "https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/${sha}/${script}" -o "$tmp" || [[ ! -s "$tmp" ]]; then
+        rm -f "$tmp"
+        LOGE "Could not download ${script} at ${sha}."
+        return 1
+    fi
+    if [[ -n "${XUI_UPDATE_TAG:-}" ]]; then
+        XUI_UPDATE_TAG="$XUI_UPDATE_TAG" bash "$tmp" "$@"
+    else
+        bash "$tmp" "$@"
+    fi
+    status=$?
+    rm -f "$tmp"
+    return "$status"
+}
+
 install() {
-    bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
+    run_repo_script latest install.sh
     if [[ $? == 0 ]]; then
         if [[ $# == 0 ]]; then
             start
@@ -841,7 +893,7 @@ update() {
         fi
         return 0
     fi
-    bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/update.sh)
+    run_repo_script latest update.sh
     if [[ $? == 0 ]]; then
         LOGI "Update is complete, Panel has automatically restarted "
         before_show_menu
@@ -859,7 +911,7 @@ update_dev() {
     fi
     # XUI_UPDATE_TAG tells update.sh to install the dev-latest pre-release
     # instead of the latest stable tag.
-    XUI_UPDATE_TAG="dev-latest" bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/update.sh)
+    XUI_UPDATE_TAG="dev-latest" run_repo_script dev-latest update.sh
     if [[ $? == 0 ]]; then
         LOGI "Dev update is complete, Panel has automatically restarted "
         before_show_menu
@@ -938,16 +990,30 @@ update_menu() {
 legacy_version() {
     echo -n "Enter the panel version (like 2.4.0):"
     read -r tag_version
+    tag_version="${tag_version#v}"
 
-    if [ -z "$tag_version" ]; then
-        echo "Panel version cannot be empty. Exiting."
-        exit 1
+    if [[ ! "$tag_version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+        echo "Panel version must be a numeric release such as 2.4.0. Exiting."
+        return 1
     fi
-    # Use the entered panel version in the download link
-    install_command="bash <(curl -Ls "https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/v$tag_version/install.sh") v$tag_version"
 
+    local installer_tmp status
+    installer_tmp=$(mktemp) || {
+        echo "Could not create a temporary installer file."
+        return 1
+    }
     echo "Downloading and installing panel version $tag_version..."
-    eval $install_command
+    if ! curl --proto '=https' --tlsv1.2 -fsSL \
+        "https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/v${tag_version}/install.sh" \
+        -o "$installer_tmp"; then
+        rm -f -- "$installer_tmp"
+        echo "Could not download panel version $tag_version."
+        return 1
+    fi
+    bash "$installer_tmp" "v${tag_version}"
+    status=$?
+    rm -f -- "$installer_tmp"
+    return "$status"
 }
 
 # Function to handle the deletion of the script file
@@ -3572,24 +3638,34 @@ before = iptables-allports.conf
 actionstart = <iptables> -N f2b-<name>
               <iptables> -A f2b-<name> -j <returntype>
               <iptables> -I <chain> -j f2b-<name>
+              <ip6tables> -N f2b-<name>
+              <ip6tables> -A f2b-<name> -j <returntype>
+              <ip6tables> -I <chain> -j f2b-<name>
+
+actionflush = <iptables> -F f2b-<name>
+              <ip6tables> -F f2b-<name>
 
 actionstop = <iptables> -D <chain> -j f2b-<name>
+             <ip6tables> -D <chain> -j f2b-<name>
              <actionflush>
              <iptables> -X f2b-<name>
+             <ip6tables> -X f2b-<name>
 
-actioncheck = <iptables> -n -L <chain> | grep -q 'f2b-<name>[ \t]'
+actioncheck = <iptables> -n -L <chain> | grep -q 'f2b-<name>[ \t]' && <ip6tables> -n -L <chain> | grep -q 'f2b-<name>[ \t]'
 
-actionban = <iptables> -I f2b-<name> 1 -s <ip> -p tcp -m multiport ! --dports <exemptports> -j <blocktype>
-            <iptables> -I f2b-<name> 1 -s <ip> -p udp -m multiport ! --dports <exemptports> -j <blocktype>
+actionban = if echo '<ip>' | grep -q ':'; then <ip6tables> -I f2b-<name> 1 -s <ip> -p tcp -m multiport ! --dports <exemptports> -j <ip6blocktype> && <ip6tables> -I f2b-<name> 1 -s <ip> -p udp -m multiport ! --dports <exemptports> -j <ip6blocktype>; else <iptables> -I f2b-<name> 1 -s <ip> -p tcp -m multiport ! --dports <exemptports> -j <blocktype> && <iptables> -I f2b-<name> 1 -s <ip> -p udp -m multiport ! --dports <exemptports> -j <blocktype>; fi
             echo "\$(date +"%%Y/%%m/%%d %%H:%%M:%%S")   BAN   [Email] = <F-USER> [IP] = <ip> banned for <bantime> seconds." >> ${iplimit_banned_log_path}
 
-actionunban = <iptables> -D f2b-<name> -s <ip> -p tcp -m multiport ! --dports <exemptports> -j <blocktype>
-              <iptables> -D f2b-<name> -s <ip> -p udp -m multiport ! --dports <exemptports> -j <blocktype>
+actionunban = if echo '<ip>' | grep -q ':'; then <ip6tables> -D f2b-<name> -s <ip> -p tcp -m multiport ! --dports <exemptports> -j <ip6blocktype> && <ip6tables> -D f2b-<name> -s <ip> -p udp -m multiport ! --dports <exemptports> -j <ip6blocktype>; else <iptables> -D f2b-<name> -s <ip> -p tcp -m multiport ! --dports <exemptports> -j <blocktype> && <iptables> -D f2b-<name> -s <ip> -p udp -m multiport ! --dports <exemptports> -j <blocktype>; fi
               echo "\$(date +"%%Y/%%m/%%d %%H:%%M:%%S")   UNBAN   [Email] = <F-USER> [IP] = <ip> unbanned." >> ${iplimit_banned_log_path}
 
 [Init]
 name = default
 chain = INPUT
+iptables = iptables
+ip6tables = ip6tables
+blocktype = DROP
+ip6blocktype = DROP
 exemptports = ${exempt_ports}
 EOF
 

@@ -181,12 +181,6 @@ func TestPipeBiDirectional(t *testing.T) {
 
 func udpEchoLoopback(t *testing.T) string {
 	t.Helper()
-	conn, err := net.ListenPacket("udp6", "[::1]:0")
-	if err == nil {
-		_ = conn.Close()
-		return "::1"
-	}
-	t.Logf("IPv6 loopback unavailable for SOCKS UDP echo: %v; using IPv4 loopback", err)
 	return "127.0.0.1"
 }
 
@@ -298,7 +292,11 @@ func handleMockSocksConnWithUDPLoopback(conn net.Conn, udpIP, expectedUser, expe
 		_, _ = io.Copy(conn, conn)
 	case 0x03: // UDP ASSOCIATE
 		// Bind a UDP listener for the mock
-		u, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.ParseIP(udpIP), Port: 0})
+		network := "udp4"
+		if strings.Contains(udpIP, ":") {
+			network = "udp6"
+		}
+		u, err := net.ListenUDP(network, &net.UDPAddr{IP: net.ParseIP(udpIP), Port: 0})
 		if err != nil {
 			return
 		}
