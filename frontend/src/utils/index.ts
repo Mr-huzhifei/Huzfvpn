@@ -31,6 +31,10 @@ export interface HttpModal {
   close: () => void;
 }
 
+export function isAbortError(error: unknown): boolean {
+  return !!error && typeof error === 'object' && 'name' in error && error.name === 'AbortError';
+}
+
 export class HttpUtil {
   static _handleMsg(msg: unknown, silentSuccess = false): void {
     if (!(msg instanceof Msg) || msg.msg === '') {
@@ -79,6 +83,7 @@ export class HttpUtil {
       if (!silent) this._handleMsg(msg, silentSuccess);
       return msg;
     } catch (error) {
+      if (isAbortError(error)) throw error;
       const err = error as {
         response?: { data?: { msg?: string; message?: string } };
         message?: string;
@@ -108,6 +113,7 @@ export class HttpUtil {
       if (!silent) this._handleMsg(msg, silentSuccess);
       return msg;
     } catch (error) {
+      if (isAbortError(error)) throw error;
       const err = error as {
         response?: { data?: { msg?: string; message?: string } };
         message?: string;
@@ -133,6 +139,7 @@ export class HttpUtil {
       if (!silent) this._handleMsg(msg, silentSuccess);
       return msg;
     } catch (error) {
+      if (isAbortError(error)) throw error;
       console.error('DELETE request failed:', error);
       const err = error as {
         response?: { data?: { msg?: string; message?: string } };

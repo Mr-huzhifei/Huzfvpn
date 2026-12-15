@@ -49,7 +49,7 @@ describe('buildDockerRun', () => {
     expect(cmd).toContain("-e HUZF_INIT_WEB_BASE_PATH='/panel'");
     expect(cmd).toContain('-v "$PWD/db:/etc/huzf"');
     expect(cmd).toContain('-v "$PWD/acme:/root/.acme.sh"');
-    expect(cmd).toContain('-p 8443:8443');
+    expect(cmd).toContain('-p 127.0.0.1:8443:8443');
     expect(cmd).toContain('--cap-add=NET_ADMIN');
     expect(cmd).toContain('--cap-add=NET_RAW');
     expect(cmd).not.toContain('--network=host');
@@ -78,7 +78,7 @@ describe('buildDockerRun', () => {
 
   it('uses the default panel port and omits unnecessary capabilities when Fail2ban is off', () => {
     const cmd = buildDockerRun({ ...base, enableFail2ban: false });
-    expect(cmd).toContain('-p 2053:2053');
+    expect(cmd).toContain('-p 127.0.0.1:2053:2053');
     expect(cmd).toContain('-e HUZF_ENABLE_FAIL2BAN=false');
     expect(cmd).not.toContain('--cap-add');
     expect(cmd).not.toContain('HUZF_PORT');
@@ -90,7 +90,7 @@ describe('buildDockerCompose', () => {
   it('generates a Huzf Compose service with published ports and persistent paths', () => {
     const yaml = buildDockerCompose({ ...base, panelPort: '2096', webBasePath: '/panel' });
     expect(yaml).toContain('image: ghcr.io/mr-huzhifei/huzfvpn:latest');
-    expect(yaml).toContain("- '2096:2096'");
+    expect(yaml).toContain("- '127.0.0.1:2096:2096'");
     expect(yaml).toContain("HUZF_PORT: '2096'");
     expect(yaml).toContain('HUZF_INIT_WEB_BASE_PATH: "/panel"');
     expect(yaml).toContain('- ./db/:/etc/huzf/');

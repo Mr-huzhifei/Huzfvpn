@@ -21,7 +21,8 @@ import type {
   DetachJobStatus as JobStatus,
   DetachScopeSummary as FrozenSelection,
 } from '@/generated/types';
-import { HttpUtil, PromiseUtil, RandomUtil } from '@/utils';
+import { HttpUtil, isAbortError, PromiseUtil, RandomUtil } from '@/utils';
+import type { Msg } from '@/utils';
 import type { DBInbound } from '@/models/dbinbound';
 
 const PAGE_SIZE = 100;
@@ -77,11 +78,21 @@ function DetachClientPicker({
     const request = new AbortController();
     const timer = window.setTimeout(
       async () => {
-        const response = await HttpUtil.get<CandidatePage>(
-          CANDIDATES,
-          { inboundId: id, page, search, scopeToken },
-          { signal: request.signal, silent: true },
-        );
+        let response: Msg<CandidatePage>;
+        try {
+          response = await HttpUtil.get<CandidatePage>(
+            CANDIDATES,
+            { inboundId: id, page, search, scopeToken },
+            { signal: request.signal, silent: true },
+          );
+        } catch (error) {
+          if (!request.signal.aborted && !isAbortError(error)) {
+            setRows(undefined);
+            setLoadError(t('somethingWentWrong'));
+            setLoading(false);
+          }
+          return;
+        }
         if (request.signal.aborted) return;
         if (response?.success && response.obj) {
           const lastPage = Math.max(1, Math.ceil(response.obj.total / PAGE_SIZE));
@@ -155,6 +166,10 @@ function DetachClientPicker({
       changeSelection(new Map());
       setExclusionPage(1);
       setFrozen(response.obj);
+    } catch (error) {
+      if (!operation.signal.aborted && !isAbortError(error)) {
+        messages.error(t('somethingWentWrong'));
+      }
     } finally {
       action.current = undefined;
       if (!operation.signal.aborted) setBusy(undefined);
@@ -239,6 +254,10 @@ function DetachClientPicker({
         await PromiseUtil.sleep(750);
       }
       if (!operation.signal.aborted) messages.error(t('somethingWentWrong'));
+    } catch (error) {
+      if (!operation.signal.aborted && !isAbortError(error)) {
+        messages.error(error instanceof Error ? error.message : t('somethingWentWrong'));
+      }
     } finally {
       action.current = undefined;
       if (!operation.signal.aborted) setBusy(undefined);

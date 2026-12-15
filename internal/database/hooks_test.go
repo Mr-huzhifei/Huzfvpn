@@ -50,12 +50,33 @@ func TestInitHooksRunBeforePublishAndPropagateErrors(t *testing.T) {
 	}
 
 	wantErr := errors.New("hook install failed")
-	prevPublished := GetDB()
+	previous := GetDB()
+	if previous == nil {
+		t.Fatal("database pool disappeared before failed replacement was attempted")
+	}
+	var failedPool *gorm.DB
+	RegisterInitHook(func(d *gorm.DB) error {
+		failedPool = d
+		return nil
+	})
 	RegisterInitHook(func(*gorm.DB) error { return wantErr })
 	if err := InitDB(filepath.Join(t.TempDir(), "hooks-fail.db")); !errors.Is(err, wantErr) {
 		t.Fatalf("InitDB err = %v, want %v", err, wantErr)
 	}
-	if GetDB() != prevPublished {
-		t.Fatal("failed init hook still published replacement DB")
+	if GetDB() != previous {
+		t.Fatal("failed init hook replaced the previous published pool")
+	}
+	if err := GetDB().Exec("SELECT 1").Error; err != nil {
+		t.Fatalf("previous pool became unusable after failed replacement: %v", err)
+	}
+	failedSQL, err := failedPool.DB()
+	if err != nil {
+		t.Fatalf("get failed pool: %v", err)
+	}
+	if err := failedSQL.Ping(); err == nil || err.Error() != "sql: database is closed" {
+		t.Fatalf("failed replacement pool Ping() = %v, want sql: database is closed", err)
+	}
+	if err := CloseDB(); err != nil {
+		t.Fatalf("close retained database pool: %v", err)
 	}
 }

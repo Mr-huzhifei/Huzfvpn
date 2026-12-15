@@ -140,6 +140,15 @@ func TestServerAddress(t *testing.T) {
 	}
 }
 
+func TestServerAddressV6RejectsHostPrefix(t *testing.T) {
+	if got, ok := serverAddressV6("fd86:ea04:1115::1/128"); ok || got != "" {
+		t.Fatalf("serverAddressV6(/128) = (%q, %t), want (empty, false)", got, ok)
+	}
+	if got, ok := serverAddressV6("fd86:ea04:1115::/64"); !ok || got != "fd86:ea04:1115::1/64" {
+		t.Fatalf("serverAddressV6(/64) = (%q, %t), want (fd86:ea04:1115::1/64, true)", got, ok)
+	}
+}
+
 func TestInterfaceNameForID(t *testing.T) {
 	if got := interfaceNameForID(42); got != "awg42" {
 		t.Errorf("interfaceNameForID(42) = %q, want awg42", got)

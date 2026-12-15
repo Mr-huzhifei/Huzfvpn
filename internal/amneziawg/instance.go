@@ -108,7 +108,7 @@ func serverAddress(subnetIP string, cidr int) string {
 // valid IPv6 prefix.
 func serverAddressV6(subnetCIDR string) (addr string, ok bool) {
 	prefix, err := netip.ParsePrefix(subnetCIDR)
-	if err != nil || !prefix.Addr().Is6() {
+	if err != nil || !prefix.Addr().Is6() || prefix.Bits() == 128 {
 		return "", false
 	}
 	host := prefix.Masked().Addr().Next()

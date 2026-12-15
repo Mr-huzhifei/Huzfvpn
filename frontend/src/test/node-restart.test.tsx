@@ -25,11 +25,21 @@ vi.mock('@/api/queries/useNodesQuery', async (importOriginal) => ({
 vi.mock('@/pages/nodes/NodeFormModal', () => ({ default: () => null }));
 vi.mock('@/layouts/AppSidebar', () => ({ default: () => null }));
 
+let clipboardDescriptor: PropertyDescriptor | undefined;
+let execCommandDescriptor: PropertyDescriptor | undefined;
+let copiedText = '';
+
 beforeEach(() => {
   state.nodes = [{ id: 7, name: 'edge-seven', guid: 'seven', enable: true, status: 'offline' }];
   vi.spyOn(HttpUtil, 'get').mockResolvedValue(new Msg(true, '', {}));
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  if (clipboardDescriptor) Object.defineProperty(navigator, 'clipboard', clipboardDescriptor);
+  else Reflect.deleteProperty(navigator, 'clipboard');
+  if (execCommandDescriptor) Object.defineProperty(document, 'execCommand', execCommandDescriptor);
+  else Reflect.deleteProperty(document, 'execCommand');
+});
 
 async function openRestart(label: string) {
   fireEvent.click(screen.getByRole('button', { name: /^more$/i }));
@@ -38,6 +48,31 @@ async function openRestart(label: string) {
 }
 
 describe('remote node restart', () => {
+  it('copies the panel CA through the legacy clipboard when the async API is unavailable', async () => {
+    copiedText = '';
+    clipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    execCommandDescriptor = Object.getOwnPropertyDescriptor(document, 'execCommand');
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    Object.defineProperty(document, 'execCommand', {
+      configurable: true,
+      value: vi.fn((command: string) => {
+        if (command !== 'copy') return false;
+        copiedText = window.getSelection()?.toString() ?? '';
+        return true;
+      }),
+    });
+    vi.spyOn(HttpUtil, 'post').mockResolvedValue(
+      new Msg(true, '', { caCert: '-----BEGIN CERTIFICATE-----\\ntrusted-ca' }),
+    );
+    renderWithProviders(<NodesPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Node mTLS' }));
+    fireEvent.click(await screen.findByRole('button', { name: "Copy this panel's CA" }));
+
+    await screen.findByText('CA certificate copied to clipboard');
+    expect(copiedText).toBe('-----BEGIN CERTIFICATE-----\\ntrusted-ca');
+  });
+
   it('confirms each action and sends only the selected request', async () => {
     const post = vi
       .spyOn(HttpUtil, 'post')

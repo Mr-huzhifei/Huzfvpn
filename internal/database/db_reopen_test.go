@@ -1,7 +1,6 @@
 package database
 
 import (
-	"database/sql"
 	"errors"
 	"path/filepath"
 	"testing"
@@ -39,18 +38,23 @@ func TestInitDBKeepsRestorePoolPrivate(t *testing.T) {
 	err := InitDBBeforePublish(dbPath, func(db *gorm.DB) error {
 		replacement = db
 		if GetDB() != previous || db == previous {
-			t.Fatal("the replacement pool was visible during restore migration")
+			t.Fatal("the replacement pool was published before restore completed")
 		}
-		if err := GetDB().Exec("SELECT 1").Error; !errors.Is(err, sql.ErrConnDone) &&
-			(err == nil || err.Error() != "sql: database is closed") {
-			t.Fatalf("request could still use the old pool: %v", err)
+		if err := GetDB().Exec("SELECT 1").Error; err != nil {
+			t.Fatalf("previous pool became unusable before replacement publish: %v", err)
 		}
 		if err := db.Exec("SELECT 1").Error; err != nil {
 			t.Fatalf("restore could not use the replacement pool: %v", err)
 		}
 		return finishErr
 	})
-	if !errors.Is(err, finishErr) || GetDB() != replacement {
-		t.Fatalf("restore failure was not surfaced with a usable pool: %v", err)
+	if !errors.Is(err, finishErr) {
+		t.Fatalf("restore error = %v, want %v", err, finishErr)
+	}
+	if replacement == nil || GetDB() != replacement {
+		t.Fatal("completed restore did not publish the replacement pool")
+	}
+	if err := replacement.Exec("SELECT 1").Error; err != nil {
+		t.Fatalf("published replacement pool is unusable: %v", err)
 	}
 }

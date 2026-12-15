@@ -42,6 +42,8 @@ RUN apk add --no-cache --update \
   ca-certificates \
   tzdata \
   fail2ban \
+  iptables \
+  dcron \
   bash \
   curl \
   openssl

@@ -140,8 +140,8 @@ func (c *Codec) EncryptBound(bound []byte, plaintext string) (string, error) {
 
 // DecryptBound is Decrypt with an explicit AAD.
 func (c *Codec) DecryptBound(bound []byte, stored string) (string, error) {
-	if c.mode == ModeOff {
-		return stored, nil
+	if IsEncrypted(stored) && c.mode == ModeOff {
+		return "", errors.New("nodetoken: encrypted token encountered but encryption is disabled")
 	}
 	if !IsEncrypted(stored) {
 		return stored, nil

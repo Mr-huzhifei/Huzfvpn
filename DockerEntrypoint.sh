@@ -1,4 +1,5 @@
 #!/bin/sh
+set -u
 
 # Start fail2ban with the 3x-ipl jail
 if [ "${HUZF_ENABLE_FAIL2BAN:-${XUI_ENABLE_FAIL2BAN:-}}" = "true" ]; then
@@ -37,6 +38,30 @@ EOF
     EXEMPT_PORTS="$SSH_PORTS"
     [ -n "$PANEL_PORT" ] && EXEMPT_PORTS="$EXEMPT_PORTS,$PANEL_PORT"
 
+    IPV6_FIREWALL=0
+    if command -v ip6tables >/dev/null 2>&1 && ip6tables -n -L INPUT >/dev/null 2>&1; then
+        IPV6_FIREWALL=1
+    fi
+    IPV6_START=''
+    IPV6_FLUSH=''
+    IPV6_STOP=''
+    IPV6_CHECK=''
+    if [ "$IPV6_FIREWALL" = 1 ]; then
+        IPV6_START='
+              <ip6tables> -N f2b-<name>
+              <ip6tables> -A f2b-<name> -j <returntype>
+              <ip6tables> -I <chain> -j f2b-<name>'
+        IPV6_FLUSH='
+              <ip6tables> -F f2b-<name>'
+        IPV6_STOP='
+             <ip6tables> -D <chain> -j f2b-<name>
+             <ip6tables> -F f2b-<name>
+             <ip6tables> -X f2b-<name>'
+        IPV6_CHECK=" && <ip6tables> -n -L <chain> | grep -q 'f2b-<name>[ \\t]'"
+    else
+        printf 'WARNING: IPv6 firewall unavailable; Fail2ban will enforce IPv4 bans only.\n' >&2
+    fi
+
     cat > /etc/fail2ban/action.d/3x-ipl.conf << EOF
 [INCLUDES]
 before = iptables-allports.conf
@@ -44,29 +69,36 @@ before = iptables-allports.conf
 [Definition]
 actionstart = <iptables> -N f2b-<name>
               <iptables> -A f2b-<name> -j <returntype>
-              <iptables> -I <chain> -j f2b-<name>
+              <iptables> -I <chain> -j f2b-<name>$IPV6_START
+
+actionflush = <iptables> -F f2b-<name>$IPV6_FLUSH
 
 actionstop = <iptables> -D <chain> -j f2b-<name>
              <actionflush>
-             <iptables> -X f2b-<name>
+             <iptables> -X f2b-<name>$IPV6_STOP
 
-actioncheck = <iptables> -n -L <chain> | grep -q 'f2b-<name>[ \t]'
+actioncheck = <iptables> -n -L <chain> | grep -q 'f2b-<name>[ \\t]'$IPV6_CHECK
 
-actionban = <iptables> -I f2b-<name> 1 -s <ip> -p tcp -m multiport ! --dports <exemptports> -j <blocktype>
-            <iptables> -I f2b-<name> 1 -s <ip> -p udp -m multiport ! --dports <exemptports> -j <blocktype>
+actionban = if echo '<ip>' | grep -q ':'; then if [ "$IPV6_FIREWALL" = 1 ]; then <ip6tables> -I f2b-<name> 1 -s <ip> -p tcp -m multiport ! --dports <exemptports> -j <ip6blocktype> && <ip6tables> -I f2b-<name> 1 -s <ip> -p udp -m multiport ! --dports <exemptports> -j <ip6blocktype>; else true; fi; else <iptables> -I f2b-<name> 1 -s <ip> -p tcp -m multiport ! --dports <exemptports> -j <blocktype> && <iptables> -I f2b-<name> 1 -s <ip> -p udp -m multiport ! --dports <exemptports> -j <blocktype>; fi
             echo "\$(date +"%%Y/%%m/%%d %%H:%%M:%%S")   BAN   [Email] = <F-USER> [IP] = <ip> banned for <bantime> seconds." >> $LOG_FOLDER/3xipl-banned.log
 
-actionunban = <iptables> -D f2b-<name> -s <ip> -p tcp -m multiport ! --dports <exemptports> -j <blocktype>
-              <iptables> -D f2b-<name> -s <ip> -p udp -m multiport ! --dports <exemptports> -j <blocktype>
+actionunban = if echo '<ip>' | grep -q ':'; then if [ "$IPV6_FIREWALL" = 1 ]; then <ip6tables> -D f2b-<name> -s <ip> -p tcp -m multiport ! --dports <exemptports> -j <ip6blocktype> && <ip6tables> -D f2b-<name> -s <ip> -p udp -m multiport ! --dports <exemptports> -j <ip6blocktype>; else true; fi; else <iptables> -D f2b-<name> -s <ip> -p tcp -m multiport ! --dports <exemptports> -j <blocktype> && <iptables> -D f2b-<name> -s <ip> -p udp -m multiport ! --dports <exemptports> -j <blocktype>; fi
               echo "\$(date +"%%Y/%%m/%%d %%H:%%M:%%S")   UNBAN   [Email] = <F-USER> [IP] = <ip> unbanned." >> $LOG_FOLDER/3xipl-banned.log
 
 [Init]
 name = default
 chain = INPUT
+iptables = iptables
+ip6tables = ip6tables
+blocktype = DROP
+ip6blocktype = DROP
 exemptports = $EXEMPT_PORTS
 EOF
 
-    fail2ban-client -x start
+    if ! fail2ban-client -x start; then
+        printf 'ERROR: Fail2ban failed to start with the configured 3x-ipl jail.\n' >&2
+        exit 1
+    fi
 fi
 
 # Certificate auto-renewal: acme.sh (installed by the panel's SSL menu) relies

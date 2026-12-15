@@ -190,8 +190,15 @@ func TestBuildUAPIConfigHeaderProtectionAndContentPaddingLines(t *testing.T) {
 	if !strings.Contains(conf, "header_protection_key="+strings.Repeat("0", 64)+"\n") {
 		t.Fatalf("an unset key must be emitted as the all-zero key, got:\n%s", conf)
 	}
-	if strings.Contains(conf, "content_padding_addition=") {
-		t.Fatalf("empty DeviceOptions must not emit AWG 3.0 lines, got:\n%s", conf)
+	for _, line := range []string{
+		"h1=1\n", "h2=2\n", "h3=3\n", "h4=4\n",
+		"i1=\n", "i2=\n", "i3=\n", "i4=\n", "i5=\n",
+		"content_padding_addition=0\n", "rekey_after_time=0\n", "rekey_timeout=0\n",
+		"reject_after_time=0\n", "keepalive_timeout=0\n", "max_handshake_attempts=0\n",
+	} {
+		if !strings.Contains(conf, line) {
+			t.Fatalf("cleared optional UAPI field %q was not emitted, got:\n%s", line, conf)
+		}
 	}
 
 	key, err := wireguard.GenerateWireguardPSK()

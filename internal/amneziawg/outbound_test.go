@@ -140,6 +140,8 @@ func TestValidateAmneziaWGOutbound_AcceptsValidAndRejectsBroken(t *testing.T) {
 		name   string
 		breakF func(m map[string]any)
 	}{
+		{"negative listenPort", func(m map[string]any) { m["listenPort"] = -1 }},
+		{"listenPort above TCP/UDP maximum", func(m map[string]any) { m["listenPort"] = 65536 }},
 		{"empty secretKey", func(m map[string]any) { m["secretKey"] = "" }},
 		{"empty peer publicKey", func(m map[string]any) { peer(m)["publicKey"] = "" }},
 		{"whitespace secretKey", func(m map[string]any) { m["secretKey"] = "   " }},

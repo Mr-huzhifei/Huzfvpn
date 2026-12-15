@@ -761,16 +761,31 @@ acme_listen_flag() {
 # Port helpers
 is_port_in_use() {
     local port="$1"
+    [[ "$port" =~ ^[0-9]{1,5}$ ]] && ((10#$port >= 1 && 10#$port <= 65535)) || return 1
     if command -v ss > /dev/null 2>&1; then
-        ss -ltn 2> /dev/null | awk -v p=":${port}$" '$4 ~ p {found = 1} END {exit !found}'
+        ss -H -ltn 2> /dev/null | awk -v port="$port" '
+            function endpoint_port(endpoint) {
+                if (endpoint ~ /]:[0-9]+$/) { sub(/^.*]:/, "", endpoint); return endpoint + 0 }
+                sub(/^.*:/, "", endpoint); return endpoint + 0
+            }
+            endpoint_port($4) == port { found = 1 }
+            END { exit !found }
+        '
         return
     fi
     if command -v netstat > /dev/null 2>&1; then
-        netstat -lnt 2> /dev/null | awk -v p=":${port}$" '$4 ~ p {found = 1} END {exit !found}'
+        netstat -lnt 2> /dev/null | awk -v port="$port" '
+            function endpoint_port(endpoint) {
+                if (endpoint ~ /]:[0-9]+$/) { sub(/^.*]:/, "", endpoint); return endpoint + 0 }
+                sub(/^.*:/, "", endpoint); return endpoint + 0
+            }
+            endpoint_port($4) == port { found = 1 }
+            END { exit !found }
+        '
         return
     fi
     if command -v lsof > /dev/null 2>&1; then
-        lsof -nP -iTCP:${port} -sTCP:LISTEN > /dev/null 2>&1 && return 0
+        lsof -nP -iTCP:"$port" -sTCP:LISTEN > /dev/null 2>&1 && return 0
     fi
     return 1
 }
@@ -2446,9 +2461,9 @@ setup_fail2ban() {
         return 0
     fi
     if ! /usr/bin/huzf setup-fail2ban "${1:-install}"; then
-        echo -e "${yellow}Fail2ban setup did not finish. Use the IP Limit menu to check its configuration.${plain}"
+        echo -e "${red}Fail2ban setup did not finish; aborting installation.${plain}" >&2
+        return 1
     fi
-    return 0
 }
 
 # Major version of the local systemd, 0 when it cannot be determined. The
@@ -2951,7 +2966,7 @@ install_huzf() {
         echo -e "${red}ERROR: Database migration failed; stopping installation.${plain}" >&2
         exit 1
     fi
-    setup_fail2ban "$fail2ban_mode"
+    setup_fail2ban "$fail2ban_mode" || exit 1
 
     # Etckeeper compatibility for the new database and any legacy database.
     if [ -d "/etc/.git" ]; then

@@ -349,6 +349,22 @@ func TestValidateSubnetIPv4AcceptsValidBases(t *testing.T) {
 	}
 }
 
+func TestValidateIPv6SubnetRejectsHostPrefixAndAcceptsSubnets(t *testing.T) {
+	for _, tc := range []struct {
+		subnet  string
+		wantErr bool
+	}{
+		{"fd86:ea04:1115::/64", false},
+		{"fd86:ea04:1115::/127", false},
+		{"fd86:ea04:1115::1/128", true},
+	} {
+		err := ValidateIPv6Subnet(true, tc.subnet)
+		if (err != nil) != tc.wantErr {
+			t.Errorf("ValidateIPv6Subnet(%q) error = %v, wantErr %t", tc.subnet, err, tc.wantErr)
+		}
+	}
+}
+
 func TestValidateSubnetIPv4RejectsMalformedOrInjectedValues(t *testing.T) {
 	cases := []struct {
 		ip   string
@@ -507,7 +523,10 @@ func TestValidateObfuscationHOverlap(t *testing.T) {
 func TestValidateObfuscationRejectsMalformedSignaturePackets(t *testing.T) {
 	base := Obfuscation31{Jc: 4, Jmin: 40, Jmax: 70, S1: 20, S2: 30, S3: 20, S4: 20}
 
-	bad := []string{"<rand 100>", "<r 100", "<>", "<  >", "<r 10><nope 2>"}
+	bad := []string{
+		"<rand 100>", "<r 100", "<>", "<  >", "<r 10><nope 2>",
+		"<b>", "<b ff0>", "<b gg>", "<b ff00 extra>",
+	}
 	for _, spec := range bad {
 		t.Run("reject "+spec, func(t *testing.T) {
 			o := base

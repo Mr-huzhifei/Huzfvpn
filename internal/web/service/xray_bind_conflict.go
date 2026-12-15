@@ -9,6 +9,7 @@ import (
 	"net"
 	"slices"
 	"strconv"
+	"strings"
 	"syscall"
 
 	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/model"
@@ -102,13 +103,18 @@ func bindRefusal(bind bindAddr, port int, transport transportBits, transparent b
 			_ = listener.Close()
 		}
 	}
+	if err == nil {
+		return ""
+	}
 	switch {
-	case errors.Is(err, syscall.EADDRINUSE):
+	case errors.Is(err, syscall.EADDRINUSE), strings.Contains(err.Error(), "address already in use"), strings.Contains(err.Error(), "Only one usage"):
 		return "another process holds it"
 	// IP_TRANSPARENT lets a tproxy inbound bind an address the host does not hold.
-	case errors.Is(err, syscall.EADDRNOTAVAIL) && !transparent:
-		return "this host has no such address"
-	case errors.Is(err, syscall.EACCES):
+	case errors.Is(err, syscall.EADDRNOTAVAIL), strings.Contains(err.Error(), "cannot assign requested address"):
+		if !transparent {
+			return "this host has no such address"
+		}
+	case errors.Is(err, syscall.EACCES), strings.Contains(err.Error(), "forbidden by its access permissions"):
 		return "the panel may not bind it"
 	}
 	return ""

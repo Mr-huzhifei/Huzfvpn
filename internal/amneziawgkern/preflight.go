@@ -86,7 +86,7 @@ func probeHost() Readiness {
 	if os.Geteuid() != 0 {
 		r.Blockers = append(r.Blockers, Blocker{Code: BlockerNotRoot})
 	}
-	for _, bin := range []string{"awg", "ip"} {
+	for _, bin := range []string{"awg", "ip", "iptables"} {
 		if _, err := exec.LookPath(bin); err != nil {
 			r.Blockers = append(r.Blockers, Blocker{Code: BlockerToolsMissing, Detail: bin})
 		}
@@ -98,7 +98,6 @@ func probeHost() Readiness {
 	if _, err := exec.LookPath("nft"); err != nil {
 		r.Blockers = append(r.Blockers, Blocker{Code: BlockerNftMissing})
 	}
-
 	r.Ready = len(r.Blockers) == 0
 	return r
 }
@@ -149,7 +148,11 @@ func describe(blockers []Blocker) []string {
 		case BlockerNotRoot:
 			out = append(out, "the panel is not running as root, so it cannot create a network interface")
 		case BlockerToolsMissing:
-			out = append(out, fmt.Sprintf("%s not found in PATH (install amneziawg-tools and iproute2)", b.Detail))
+			if b.Detail == "iptables" {
+				out = append(out, "iptables not found in PATH (required for safe host FORWARD rules)")
+			} else {
+				out = append(out, fmt.Sprintf("%s not found in PATH (install amneziawg-tools and iproute2)", b.Detail))
+			}
 		case BlockerModuleMissing:
 			out = append(out, "the amneziawg kernel module is not installed (run "+installCommand()+")")
 		case BlockerNftMissing:

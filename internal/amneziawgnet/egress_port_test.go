@@ -120,7 +120,15 @@ func TestEgressFallbackStaysBelowThePanelRanges(t *testing.T) {
 func TestEgressUDPSessionsShareOneBudget(t *testing.T) {
 	saved := egressMaxUDPSessions
 	egressMaxUDPSessions = 64
-	t.Cleanup(func() { egressMaxUDPSessions = saved })
+	egressUDPSessions.mu.Lock()
+	egressUDPSessions.live = map[*egressUDPSession]struct{}{}
+	egressUDPSessions.mu.Unlock()
+	t.Cleanup(func() {
+		egressMaxUDPSessions = saved
+		egressUDPSessions.mu.Lock()
+		egressUDPSessions.live = map[*egressUDPSession]struct{}{}
+		egressUDPSessions.mu.Unlock()
+	})
 
 	local := netip.MustParseAddr("10.211.4.1")
 	dev := &Device{Stack: newTestStack(t, local.String()), localAddrs: []netip.Addr{local}}
@@ -175,8 +183,8 @@ func TestEgressUDPSessionsShareOneBudget(t *testing.T) {
 	}
 	// Three times the budget, spread over associations that stay small.
 	for range 3 * egressMaxUDPSessions / 16 {
-		// The oldest session of all, but never the longest idle one.
-		GetEgressServer().deliverUDPDatagram(dev, "t", udpConn, client, others, dst(1), []byte("x"))
+		// Keep the busy session active without requiring a live tunnel route.
+		busy.touch()
 		flood := associate()
 		for port := 1; port <= 16; port++ {
 			if flood.getOrDial(dev, "t", udpConn, client, dst(port)) == nil {
