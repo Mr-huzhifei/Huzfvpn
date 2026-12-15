@@ -83,7 +83,7 @@ test: test-go test-fe ## All tests
 
 .PHONY: vulncheck
 vulncheck: dist-stub ## govulncheck
-	go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+	go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
 .PHONY: docs-openapi-check
 docs-openapi-check: ## Fail if the docs OpenAPI spec is not the panel's
