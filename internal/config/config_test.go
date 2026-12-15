@@ -106,6 +106,14 @@ func TestLegacyXUIEnvironmentRemainsSupported(t *testing.T) {
 	}
 }
 
+func TestNodeTokenKeyEnvFallsBackFromEmptyHUZFValue(t *testing.T) {
+	t.Setenv("HUZF_NODE_TOKEN_KEY", "")
+	t.Setenv("XUI_NODE_TOKEN_KEY", "legacy-key")
+	if got := GetNodeTokenKeyEnv(); got != "XUI_NODE_TOKEN_KEY" {
+		t.Fatalf("GetNodeTokenKeyEnv() = %q, want XUI_NODE_TOKEN_KEY", got)
+	}
+}
+
 func TestApplyEnvAliasesDoesNotEraseLegacyValueWithEmptyHUZF(t *testing.T) {
 	t.Setenv("XUI_PORT", "2053")
 	t.Setenv("HUZF_PORT", "")

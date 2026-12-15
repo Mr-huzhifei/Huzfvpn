@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-compose_url='https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.baota.yml'
 install_dir="$(pwd -P)/huzf-baota"
 if [[ -d "$install_dir" ]]; then
     install_dir="$(cd -- "$install_dir" && pwd -P)"
@@ -22,7 +21,7 @@ cleanup() {
 trap cleanup EXIT
 
 command -v docker >/dev/null 2>&1 || fail 'Docker CLI is required.'
-command -v curl >/dev/null 2>&1 || fail 'curl is required.'
+command -v curl >/dev/null 2>&1 || fail 'curl is required for panel readiness checks.'
 docker compose version >/dev/null 2>&1 || fail 'Docker Compose plugin is required.'
 docker info >/dev/null 2>&1 || fail 'Docker daemon is unavailable.'
 
@@ -34,19 +33,35 @@ mkdir -p -- "$install_dir" "$install_dir/db" "$install_dir/cert" "$install_dir/a
 
 if [[ -e "$compose_file" || -L "$compose_file" ]]; then
     [[ -f "$compose_file" && ! -L "$compose_file" ]] || fail "${compose_file} must be a regular file, not a symlink."
+    candidate_compose="$compose_file"
 else
     temporary_compose="$(mktemp "${install_dir}/.docker-compose.baota.yml.XXXXXX")" || fail 'Could not create a temporary Compose file.'
-    curl --fail --location --silent --show-error --output "$temporary_compose" "$compose_url" || fail 'Could not download docker-compose.baota.yml.'
-fi
-
-candidate_compose="$compose_file"
-if [[ -n "$temporary_compose" ]]; then
     candidate_compose="$temporary_compose"
+    cat > "$candidate_compose" <<'COMPOSE'
+services:
+  huzf:
+    image: ghcr.io/mr-huzhifei/huzfvpn:latest
+    container_name: huzf-baota
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    volumes:
+      - ./db:/etc/huzf
+      - ./cert:/root/cert
+      - ./acme:/root/.acme.sh
+    environment:
+      XRAY_VMESS_AEAD_FORCED: "false"
+      HUZF_ENABLE_FAIL2BAN: "true"
+    tty: true
+    ports:
+      - "127.0.0.1:2053:2053/tcp"
+      - "127.0.0.1:2096:2096/tcp"
+COMPOSE
 fi
 
 for required in \
     '  huzf:' \
-    'image: ghcr.io/mr-huzhifei/huzfvpn:v2.0.0' \
     'container_name: huzf-baota' \
     '"127.0.0.1:2053:2053/tcp"' \
     '"127.0.0.1:2096:2096/tcp"' \
@@ -55,26 +70,32 @@ for required in \
     './acme:/root/.acme.sh'; do
     grep -Fq -- "$required" "$candidate_compose" || fail "Compose file is missing required loopback binding or persistent mount: ${required}"
 done
+grep -Eq '^    image: ghcr\.io/mr-huzhifei/huzfvpn:(latest|v?[0-9]+\.[0-9]+\.[0-9]+)$' "$candidate_compose" || fail 'Compose file must use the Huzf image with latest or a stable semver tag.'
 
-active_service_count=$(awk '/^  [[:alnum:]_-]+:$/ { count++ } END { print count+0 }' "$candidate_compose")
-[[ "$active_service_count" == 1 ]] || fail 'Compose file must define only the Huzf service.'
 awk '
-    /^[[:space:]]*ports:[[:space:]]*$/ { blocks++; in_ports=1; next }
-    in_ports && /^[[:space:]]*-[[:space:]]*/ {
-        line=$0
-        sub(/^[[:space:]]*-[[:space:]]*/, "", line)
-        gsub(/^["\047]|["\047]$/, "", line)
-        if (line != "127.0.0.1:2053:2053/tcp" && line != "127.0.0.1:2096:2096/tcp") invalid=1
-        count++
+    /^[[:space:]]*#/ || /^[[:space:]]*$/ { next }
+    /^services:$/ { if (top++) bad=1; next }
+    /^  huzf:$/ { if (service++) bad=1; next }
+    /^    image: ghcr\.io\/mr-huzhifei\/huzfvpn:(latest|v?[0-9]+\.[0-9]+\.[0-9]+)$/ { if (!service || image++) bad=1; next }
+    /^    container_name: huzf-baota$/ { if (!service || container_name++) bad=1; next }
+    /^    restart: unless-stopped$/ { if (!service || restart++) bad=1; next }
+    /^    tty: (true|false)$/ { if (!service || tty++) bad=1; next }
+    /^    (cap_add|volumes|environment|ports):$/ {
+        if (!service) bad=1
+        key=$1; sub(/:$/, "", key)
+        if (allowed[key]++) bad=1
         next
     }
-    in_ports && /^[[:space:]]*(#.*)?$/ { next }
-    in_ports { in_ports=0 }
-    END { if (blocks != 1 || count != 2 || invalid) exit 1 }
-' "$candidate_compose" || fail 'Compose may publish only panel/subscription TCP on host loopback.'
-if grep -Eq '^[[:space:]]*(privileged:[[:space:]]*true|network_mode:[[:space:]]*host|pid:[[:space:]]*host)' "$candidate_compose"; then
-    fail 'Compose file contains a host-network or privileged override; refusing to deploy it.'
-fi
+    /^      - (NET_ADMIN|NET_RAW)$/ { if (!allowed["cap_add"]) bad=1; next }
+    /^      - \.\/(db|cert|acme):\/[^[:space:]]+$/ { if (!allowed["volumes"]) bad=1; next }
+    /^      XRAY_VMESS_AEAD_FORCED: "false"$/ { if (!allowed["environment"]) bad=1; next }
+    /^      HUZF_ENABLE_FAIL2BAN: "(true|false)"$/ { if (!allowed["environment"]) bad=1; next }
+    /^      - "127\.0\.0\.1:2053:2053\/tcp"$/ { if (!allowed["ports"]) bad=1; panel++; next }
+    /^      - "127\.0\.0\.1:2096:2096\/tcp"$/ { if (!allowed["ports"]) bad=1; subpage++; next }
+    /^      - "127\.0\.0\.1:[0-9]{1,5}:[0-9]{1,5}(\/(tcp|udp))?"$/ { if (!allowed["ports"]) bad=1; next }
+    { bad=1 }
+    END { if (top != 1 || service != 1 || image != 1 || container_name != 1 || restart != 1 || tty != 1 || panel != 1 || subpage != 1 || bad) exit 1 }
+' "$candidate_compose" || fail 'Compose file contains unsupported or privileged configuration; only reviewed container settings and explicit port mappings are accepted.'
 
 docker compose -f "$candidate_compose" config --quiet || fail 'Docker Compose configuration validation failed; no containers were changed.'
 

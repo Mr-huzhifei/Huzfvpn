@@ -206,15 +206,24 @@ func buildUAPIConfig(inst amneziawg.Instance, opts DeviceOptions) (string, error
 	o := inst.Obfuscation
 	fmt.Fprintf(&b, "jc=%d\njmin=%d\njmax=%d\n", o.Jc, o.Jmin, o.Jmax)
 	fmt.Fprintf(&b, "s1=%d\ns2=%d\ns3=%d\ns4=%d\n", o.S1, o.S2, o.S3, o.S4)
-	writeOptionalLine(&b, "h1", o.H1)
-	writeOptionalLine(&b, "h2", o.H2)
-	writeOptionalLine(&b, "h3", o.H3)
-	writeOptionalLine(&b, "h4", o.H4)
+	writeOptionalLine(&b, "h1", valueOrDefault(o.H1, "1"))
+	writeOptionalLine(&b, "h2", valueOrDefault(o.H2, "2"))
+	writeOptionalLine(&b, "h3", valueOrDefault(o.H3, "3"))
+	writeOptionalLine(&b, "h4", valueOrDefault(o.H4, "4"))
 	writeOptionalLine(&b, "i1", o.I1)
 	writeOptionalLine(&b, "i2", o.I2)
 	writeOptionalLine(&b, "i3", o.I3)
 	writeOptionalLine(&b, "i4", o.I4)
 	writeOptionalLine(&b, "i5", o.I5)
+
+	// An omitted UAPI value preserves the live device setting, so cleared
+	// ranges must be sent as zero to restore protocol defaults.
+	writeRangeLine(&b, "content_padding_addition", opts.ContentPaddingAddition)
+	writeRangeLine(&b, "rekey_after_time", opts.RekeyAfterTime)
+	writeRangeLine(&b, "rekey_timeout", opts.RekeyTimeout)
+	writeRangeLine(&b, "reject_after_time", opts.RejectAfterTime)
+	writeRangeLine(&b, "keepalive_timeout", opts.KeepaliveTimeout)
+	writeRangeLine(&b, "max_handshake_attempts", opts.MaxHandshakeAttempts)
 
 	// An omitted line means "unchanged" to amneziawg-go, so a cleared key can
 	// only reach a live device as the all-zero one that disables the feature.
@@ -227,24 +236,6 @@ func buildUAPIConfig(inst amneziawg.Instance, opts DeviceOptions) (string, error
 		}
 	}
 	fmt.Fprintf(&b, "header_protection_key=%s\n", hpHex)
-	if opts.ContentPaddingAddition != "" {
-		fmt.Fprintf(&b, "content_padding_addition=%s\n", opts.ContentPaddingAddition)
-	}
-	if opts.RekeyAfterTime != "" {
-		fmt.Fprintf(&b, "rekey_after_time=%s\n", opts.RekeyAfterTime)
-	}
-	if opts.RekeyTimeout != "" {
-		fmt.Fprintf(&b, "rekey_timeout=%s\n", opts.RekeyTimeout)
-	}
-	if opts.RejectAfterTime != "" {
-		fmt.Fprintf(&b, "reject_after_time=%s\n", opts.RejectAfterTime)
-	}
-	if opts.KeepaliveTimeout != "" {
-		fmt.Fprintf(&b, "keepalive_timeout=%s\n", opts.KeepaliveTimeout)
-	}
-	if opts.MaxHandshakeAttempts != "" {
-		fmt.Fprintf(&b, "max_handshake_attempts=%s\n", opts.MaxHandshakeAttempts)
-	}
 	fmt.Fprintf(&b, "random_trailers=%t\n", opts.RandomTrailers)
 	fmt.Fprintf(&b, "disable_cookies=%t\n", opts.DisableCookies)
 
@@ -269,13 +260,20 @@ func buildUAPIConfig(inst amneziawg.Instance, opts DeviceOptions) (string, error
 	return b.String(), nil
 }
 
-// writeOptionalLine writes a "name=v" UAPI line only when v is set -- used for
-// h1-h4 and i1-i5, whose empty value means "let amneziawg-go fall back to its
-// own default," mirroring how internal/amneziawg's generateServerConfig
-// treats the same optional fields.
-func writeOptionalLine(b *strings.Builder, name, v string) {
-	if v == "" {
-		return
+func writeOptionalLine(b *strings.Builder, name, value string) {
+	fmt.Fprintf(b, "%s=%s\n", name, value)
+}
+
+func writeRangeLine(b *strings.Builder, name, value string) {
+	if value == "" {
+		value = "0"
 	}
-	fmt.Fprintf(b, "%s=%s\n", name, v)
+	writeOptionalLine(b, name, value)
+}
+
+func valueOrDefault(value, fallback string) string {
+	if value == "" {
+		return fallback
+	}
+	return value
 }

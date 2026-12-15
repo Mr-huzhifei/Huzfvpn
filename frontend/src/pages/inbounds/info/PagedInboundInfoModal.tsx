@@ -5,6 +5,7 @@ import { Alert, Button, Pagination, Space, Spin, message } from 'antd';
 import { DownloadOutlined } from '@ant-design/icons';
 
 import { INBOUND_PEER_PAGE_SIZE, fetchInboundInfo } from '@/api/inboundInfo';
+import { isAbortError } from '@/utils';
 import { keys } from '@/api/queryKeys';
 import { allHostsExcluded } from '@/lib/hosts/host-link';
 import { DBInbound, type DBInboundInit } from '@/models/dbinbound';
@@ -56,8 +57,10 @@ export default function PagedInboundInfoModal({
       const { buildInboundPeerArchive, saveInboundPeerArchive } = await import('./peerExport');
       const archive = await buildInboundPeerArchive(inboundID, props, controller.signal);
       if (!controller.signal.aborted) saveInboundPeerArchive(archive, inboundID);
-    } catch {
-      if (!controller.signal.aborted) messages.error(t('somethingWentWrong'));
+    } catch (error) {
+      if (!controller.signal.aborted && !isAbortError(error)) {
+        messages.error(t('somethingWentWrong'));
+      }
     } finally {
       exportRequest.current = null;
       if (!controller.signal.aborted) setExporting(false);

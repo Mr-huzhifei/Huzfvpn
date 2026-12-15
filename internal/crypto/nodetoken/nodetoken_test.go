@@ -1,6 +1,7 @@
 package nodetoken
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -123,11 +124,31 @@ func flipLastCiphertextBit(t *testing.T, stored string) string {
 	return stored[:cut] + base64.RawURLEncoding.EncodeToString(blob)
 }
 
-func TestEncryptionMarkerPassesThroughWhenDisabled(t *testing.T) {
+func TestEncryptionMarkerIsRejectedWhenDisabled(t *testing.T) {
 	c, _ := NewCodec(ModeOff, nil)
-	stored := "enc:v1:not-ciphertext"
-	if got, err := c.Decrypt(1, stored); err != nil || got != stored {
-		t.Fatalf("off-mode changed a legacy token: got %q err=%v", got, err)
+	for _, stored := range []string{"enc:v1:not-ciphertext", "enc:v2:legacy-token"} {
+		if got, err := c.Decrypt(1, stored); err == nil || got != "" {
+			t.Fatalf("off-mode decrypt(%q) = %q, %v; want empty value and error", stored, got, err)
+		}
+	}
+	if got, err := c.Decrypt(1, "legacy-plaintext"); err != nil || got != "legacy-plaintext" {
+		t.Fatalf("off-mode changed legacy plaintext: got %q err=%v", got, err)
+	}
+}
+
+func TestParseKeyringAcceptsURLSafeBase64Keys(t *testing.T) {
+	keyBytes := bytes.Repeat([]byte{0xff}, keyLen)
+	for _, encoded := range []string{
+		base64.URLEncoding.EncodeToString(keyBytes),
+		base64.RawURLEncoding.EncodeToString(keyBytes),
+	} {
+		ring, err := parseKeyring("k1", map[string]string{"k1": encoded})
+		if err != nil {
+			t.Fatalf("parseKeyring URL-safe key %q: %v", encoded, err)
+		}
+		if got := ring.Keys["k1"]; !bytes.Equal(got[:], keyBytes) {
+			t.Fatalf("decoded key = %x, want %x", got, keyBytes)
+		}
 	}
 }
 

@@ -102,6 +102,22 @@ describe('HttpUtil', () => {
     expect(console.error).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['GET', () => HttpUtil.get('/x', undefined, { signal: new AbortController().signal })],
+    ['POST', () => HttpUtil.post('/x', undefined, { signal: new AbortController().signal })],
+    ['DELETE', () => HttpUtil.delete('/x', { signal: new AbortController().signal })],
+  ])(
+    'propagates an aborted %s request without converting it to an error message',
+    async (_method, request) => {
+      const abortError = new DOMException('The operation was aborted', 'AbortError');
+      mockRequest.mockRejectedValue(abortError);
+
+      await expect(request()).rejects.toBe(abortError);
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(console.error).not.toHaveBeenCalled();
+    },
+  );
+
   it('returns "No response data" for an empty body', async () => {
     mockRequest.mockResolvedValue(envelope(''));
 

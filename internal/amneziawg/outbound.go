@@ -280,6 +280,9 @@ func ValidateAmneziaWGOutbound(tag string, raw []byte) error {
 	if err := json.Unmarshal(settingsRaw, &parsed); err != nil {
 		return fmt.Errorf("amneziawg outbound %q: invalid settings: %w", tag, err)
 	}
+	if parsed.ListenPort < 0 || parsed.ListenPort > 65535 {
+		return fmt.Errorf("amneziawg outbound %q: listenPort must be between 0 and 65535", tag)
+	}
 	if err := validateTunnelAddresses(parsed.Address); err != nil {
 		return fmt.Errorf("amneziawg outbound %q: %w", tag, err)
 	}

@@ -11,6 +11,7 @@ import {
 } from '@/api/groupClients';
 
 import type { ClientRecord } from '@/hooks/useClients';
+import { ClipboardManager } from '@/utils';
 
 interface SubSettings {
   enable: boolean;
@@ -94,22 +95,22 @@ export default function SubLinksModal({
     }
     setCopying(true);
     try {
-      const content = async () => {
-        const response = await fetch(exportPath, { credentials: 'same-origin' });
-        if (!response.ok || !response.headers.get('Content-Type')?.startsWith('text/plain')) {
-          throw new Error(t('somethingWentWrong'));
-        }
-        return response.blob();
-      };
-      if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
-        await navigator.clipboard.write([
-          new ClipboardItem({
-            'text/plain': content().then((blob) => new Blob([blob], { type: 'text/plain' })),
-          }),
-        ]);
-      } else {
-        await navigator.clipboard.writeText(await (await content()).text());
+      const response = await fetch(exportPath, { credentials: 'same-origin' });
+      if (!response.ok || !response.headers.get('Content-Type')?.startsWith('text/plain')) {
+        throw new Error(t('somethingWentWrong'));
       }
+      const blob = await response.blob();
+      let copied = false;
+      if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+        try {
+          await navigator.clipboard.write([
+            new ClipboardItem({ 'text/plain': new Blob([blob], { type: 'text/plain' }) }),
+          ]);
+          copied = true;
+        } catch {}
+      }
+      if (!copied) copied = await ClipboardManager.copyText(await blob.text());
+      if (!copied) throw new Error(t('somethingWentWrong'));
       messageApi.success(t('copied'));
     } catch {
       messageApi.error(t('somethingWentWrong'));
@@ -119,10 +120,9 @@ export default function SubLinksModal({
   }
 
   async function copy(text: string, label?: string) {
-    try {
-      await navigator.clipboard.writeText(text);
+    if (await ClipboardManager.copyText(text)) {
       messageApi.success(label || t('copied'));
-    } catch {
+    } else {
       messageApi.error(t('somethingWentWrong'));
     }
   }

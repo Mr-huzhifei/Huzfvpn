@@ -253,7 +253,7 @@ func TestNormalizeAmneziaWGSettings_RejectsBad31Values(t *testing.T) {
 		inbound := &model.Inbound{
 			Protocol: model.AmneziaWG,
 			Port:     51820,
-			Settings: `{"server":{"privateKey":"x","publicKey":"y","subnetIp":"10.8.1.0","subnetCidr":24,` + c.snippet + `},"clients":[]}`,
+			Settings: `{"server":{"privateKey":"` + awgTestPrivateKey + `","publicKey":"` + awgTestPublicKey + `","subnetIp":"10.8.1.0","subnetCidr":24,` + c.snippet + `},"clients":[]}`,
 		}
 		if err := svc.normalizeAmneziaWGSettings(inbound, nil); err == nil {
 			t.Errorf("%s must be rejected", c.name)
@@ -267,7 +267,7 @@ func TestNormalizeAmneziaWGSettings_CanonicalizesRangeValues(t *testing.T) {
 	inbound := &model.Inbound{
 		Protocol: model.AmneziaWG,
 		Port:     51820,
-		Settings: `{"server":{"privateKey":"x","publicKey":"y","subnetIp":"10.8.1.0","subnetCidr":24,` +
+		Settings: `{"server":{"privateKey":"` + awgTestPrivateKey + `","publicKey":"` + awgTestPublicKey + `","subnetIp":"10.8.1.0","subnetCidr":24,` +
 			`"rekeyAfterTime":"110 - 140","rejectAfterTime":"190-250","keepaliveTimeout":"   "},"clients":[]}`,
 	}
 	if err := svc.normalizeAmneziaWGSettings(inbound, nil); err != nil {
@@ -308,8 +308,8 @@ func TestNormalizeAmneziaWGSettings_RejectsInjectedClientAllowedIPs(t *testing.T
 	inbound := &model.Inbound{
 		Protocol: model.AmneziaWG,
 		Port:     51820,
-		Settings: `{"server":{"privateKey":"x","publicKey":"y","subnetIp":"10.8.1.0","subnetCidr":24},` +
-			`"clients":[{"email":"a@x","enable":true,"publicKey":"pk",` +
+		Settings: `{"server":{"privateKey":"` + awgTestPrivateKey + `","publicKey":"` + awgTestPublicKey + `","subnetIp":"10.8.1.0","subnetCidr":24},` +
+			`"clients":[{"email":"a@x","enable":true,"publicKey":"` + awgTestPublicKey + `",` +
 			`"allowedIPs":["10.8.1.2/32\n[Interface]\nPostUp = touch /tmp/pwned"]}]}`,
 	}
 	err := svc.normalizeAmneziaWGSettings(inbound, nil)
@@ -330,7 +330,7 @@ func TestUpdateInbound_ProtocolSwitchRejectsStoredClientAllowedIPs(t *testing.T)
 
 	update := *stored
 	update.Protocol = model.AmneziaWG
-	update.Settings = `{"server":{"privateKey":"x","publicKey":"y","subnetIp":"10.8.1.0","subnetCidr":24},"clients":[]}`
+	update.Settings = `{"server":{"privateKey":"` + awgTestPrivateKey + `","publicKey":"` + awgTestPublicKey + `","subnetIp":"10.8.1.0","subnetCidr":24},"clients":[]}`
 	_, _, err := (&InboundService{}).UpdateInbound(&update)
 	if err == nil || !strings.Contains(err.Error(), "invalid allowedIPs entry") {
 		t.Fatalf("UpdateInbound err = %v, want an invalid allowedIPs entry error", err)
@@ -351,8 +351,8 @@ func TestNormalizeAmneziaWGSettings_CanonicalizesClientAllowedIPs(t *testing.T) 
 	inbound := &model.Inbound{
 		Protocol: model.AmneziaWG,
 		Port:     51820,
-		Settings: `{"server":{"privateKey":"x","publicKey":"y","subnetIp":"10.8.1.0","subnetCidr":24},` +
-			`"clients":[{"email":"a@x","enable":true,"publicKey":"pk","allowedIPs":[" 10.8.1.2 "]}]}`,
+		Settings: `{"server":{"privateKey":"` + awgTestPrivateKey + `","publicKey":"` + awgTestPublicKey + `","subnetIp":"10.8.1.0","subnetCidr":24},` +
+			`"clients":[{"email":"a@x","enable":true,"publicKey":"` + awgTestPublicKey + `","allowedIPs":[" 10.8.1.2 "]}]}`,
 	}
 	if err := svc.normalizeAmneziaWGSettings(inbound, nil); err != nil {
 		t.Fatalf("normalize: %v", err)
@@ -539,6 +539,26 @@ func TestNormalizeAmneziaWGSettings_KeepsStoredServerKeysWhenOmitted(t *testing.
 
 // A payload carrying only the private half used to pass straight through, so
 // every rendered client config got "PublicKey = " with nothing after it.
+func TestNormalizeAmneziaWGSettings_RejectsMismatchedServerPublicKey(t *testing.T) {
+	setupConflictDB(t)
+	privateKey, _, err := wgutil.GenerateWireguardKeypair()
+	if err != nil {
+		t.Fatal(err)
+	}
+	otherPrivateKey, otherPublicKey, err := wgutil.GenerateWireguardKeypair()
+	if err != nil {
+		t.Fatal(err)
+	}
+	inbound := &model.Inbound{Protocol: model.AmneziaWG, Port: 51825, Settings: `{"server":{"privateKey":"` + privateKey + `","publicKey":"` + otherPublicKey + `","subnetIp":"10.8.1.0","subnetCidr":24}}`}
+	if err := (&InboundService{}).normalizeAmneziaWGSettings(inbound, nil); err == nil || !strings.Contains(err.Error(), "publicKey does not match privateKey") {
+		t.Fatalf("mismatched keypair error = %v, want explicit key mismatch", err)
+	}
+	derived, err := wgutil.PublicKeyFromPrivate(privateKey)
+	if err != nil || derived == otherPublicKey || otherPrivateKey == privateKey {
+		t.Fatalf("generated key setup invalid: derived=%q other=%q err=%v", derived, otherPublicKey, err)
+	}
+}
+
 func TestNormalizeAmneziaWGSettings_DerivesServerPublicKeyFromPrivate(t *testing.T) {
 	setupConflictDB(t)
 	svc := &InboundService{}

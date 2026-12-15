@@ -3,6 +3,7 @@ package amneziawg
 import (
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/hex"
 	"fmt"
 	"math"
 	"math/big"
@@ -327,9 +328,18 @@ func validateObfChain(spec string) error {
 			}
 			total += n
 		case "b":
-			if len(fields) == 2 {
-				total += len(strings.TrimPrefix(fields[1], "0x")) / 2
+			if len(fields) != 2 {
+				return fmt.Errorf("spec %q: <b> needs one non-empty even-length hex value", spec)
 			}
+			value := strings.TrimPrefix(fields[1], "0x")
+			if value == "" || len(value)%2 != 0 {
+				return fmt.Errorf("spec %q: <b> needs one non-empty even-length hex value", spec)
+			}
+			decoded, err := hex.DecodeString(value)
+			if err != nil {
+				return fmt.Errorf("spec %q: <b> has invalid hex: %w", spec, err)
+			}
+			total += len(decoded)
 		case "t":
 			total += 4
 		}
@@ -379,8 +389,8 @@ func ValidateIPv6Subnet(enabled bool, subnet string) error {
 	if err != nil {
 		return fmt.Errorf("invalid ipv6Subnet %q: %w", subnet, err)
 	}
-	if !prefix.Addr().Is6() {
-		return fmt.Errorf("invalid ipv6Subnet %q: not an IPv6 prefix", subnet)
+	if !prefix.Addr().Is6() || prefix.Bits() == 128 {
+		return fmt.Errorf("invalid ipv6Subnet %q: must be a routable IPv6 subnet, not a /128 host", subnet)
 	}
 	return nil
 }

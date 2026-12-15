@@ -358,6 +358,9 @@ func TestSub_ClientGroup_LegacyFallbackPerInbound(t *testing.T) {
 // group: the resolver folds both ids onto the first row loaded.
 func TestSub_ClientGroup_CaseDuplicateBinding(t *testing.T) {
 	seedSubDB(t)
+	if err := database.GetDB().Exec("DROP INDEX IF EXISTS idx_client_groups_name_folded").Error; err != nil {
+		t.Fatalf("drop folded index for legacy duplicate fixture: %v", err)
+	}
 	ib := seedSubInbound(t, "s1", "cg", 4513, 1, tcpTLSStream)
 	canonical := seedClientGroup(t, "VIP")
 	duplicate := seedClientGroup(t, "vip")

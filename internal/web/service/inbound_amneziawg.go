@@ -258,6 +258,21 @@ func (s *InboundService) normalizeAmneziaWGSettings(inbound *model.Inbound, old 
 	if err := amneziawg.ValidateConfigValue("publicKey", parsed.Server.PublicKey); err != nil {
 		return fmt.Errorf("amneziawg: %w", err)
 	}
+	if _, err := wgutil.KeyToHex(parsed.Server.PrivateKey); err != nil {
+		return fmt.Errorf("amneziawg: invalid privateKey: %w", err)
+	}
+	if _, err := wgutil.KeyToHex(parsed.Server.PublicKey); err != nil {
+		return fmt.Errorf("amneziawg: invalid publicKey: %w", err)
+	}
+	derivedPublicKey, err := wgutil.PublicKeyFromPrivate(parsed.Server.PrivateKey)
+	if err != nil {
+		return fmt.Errorf("amneziawg: derive server public key: %w", err)
+	}
+	derivedHex, _ := wgutil.KeyToHex(derivedPublicKey)
+	configuredHex, _ := wgutil.KeyToHex(parsed.Server.PublicKey)
+	if derivedHex != configuredHex {
+		return fmt.Errorf("amneziawg: server publicKey does not match privateKey")
+	}
 	signaturePackets := []struct{ field, v string }{
 		{"i1", parsed.Server.I1},
 		{"i2", parsed.Server.I2},
@@ -286,8 +301,20 @@ func (s *InboundService) normalizeAmneziaWGSettings(inbound *model.Inbound, old 
 		if err := amneziawg.ValidateConfigValue("publicKey", c.PublicKey); err != nil {
 			return fmt.Errorf("amneziawg: client %q: %w", c.Email, err)
 		}
+		if c.PublicKey != "" {
+			if _, err := wgutil.KeyToHex(c.PublicKey); err != nil {
+				return fmt.Errorf("amneziawg: client %q: invalid publicKey: %w", c.Email, err)
+			}
+		} else if c.Enable {
+			return fmt.Errorf("amneziawg: client %q: publicKey is required", c.Email)
+		}
 		if err := amneziawg.ValidateConfigValue("preSharedKey", c.PreSharedKey); err != nil {
 			return fmt.Errorf("amneziawg: client %q: %w", c.Email, err)
+		}
+		if c.PreSharedKey != "" {
+			if _, err := wgutil.KeyToHex(c.PreSharedKey); err != nil {
+				return fmt.Errorf("amneziawg: client %q: invalid preSharedKey: %w", c.Email, err)
+			}
 		}
 		// AllowedIPs lands verbatim in a rendered [Peer] block, so a newline here
 		// re-opens an [Interface] section whose PostUp runs as root once the

@@ -207,7 +207,11 @@ func (r *SocksRelay) DialUDP(ctx context.Context, user string) (*SocksUDPSession
 
 	_ = ctrl.SetDeadline(time.Time{})
 
-	udpConn, err := net.DialUDP("udp", nil, net.UDPAddrFromAddrPort(bind))
+	network := "udp4"
+	if bind.Addr().Is6() {
+		network = "udp6"
+	}
+	udpConn, err := net.DialUDP(network, nil, net.UDPAddrFromAddrPort(bind))
 	if err != nil {
 		ctrl.Close()
 		return nil, fmt.Errorf("tuic socks: dial UDP relay endpoint %s: %w", bind, err)

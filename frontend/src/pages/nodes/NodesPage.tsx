@@ -26,7 +26,7 @@ import NodeList from './NodeList';
 import NodeSummary from './NodeSummary';
 import NodeFormModal from './NodeFormModal';
 import { setMessageInstance } from '@/utils/messageBus';
-import { HttpUtil } from '@/utils';
+import { ClipboardManager, HttpUtil } from '@/utils';
 import type { PanelUpdateInfo } from '../index/PanelUpdateModal';
 
 // Confirm-dialog body that lets the operator pick the stable or dev channel for
@@ -110,8 +110,11 @@ export default function NodesPage() {
       const msg = await HttpUtil.post<{ caCert: string }>('/panel/api/nodes/mtls/ca');
       const ca = msg?.obj?.caCert;
       if (msg?.success && ca) {
-        await navigator.clipboard.writeText(ca);
-        messageApi.success(t('pages.nodes.mtls.caCopied'));
+        if (await ClipboardManager.copyText(ca)) {
+          messageApi.success(t('pages.nodes.mtls.caCopied'));
+        } else {
+          messageApi.error(t('pages.nodes.mtls.caFailed'));
+        }
       } else {
         messageApi.error(msg?.msg || t('pages.nodes.mtls.caFailed'));
       }

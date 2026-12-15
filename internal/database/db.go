@@ -239,6 +239,9 @@ func initModels() error {
 			return err
 		}
 	}
+	if err := mergeDuplicateClientGroups(); err != nil {
+		return err
+	}
 	if err := dropLegacyInboundPortUnique(); err != nil {
 		return err
 	}
@@ -3577,9 +3580,33 @@ func openDB(dbPath string, initialize bool, lease *MaintenanceLease, finish func
 	}
 	c := &gorm.Config{Logger: gormLogger, DisableForeignKeyConstraintWhenMigrating: true}
 
-	// Reopening replaces the process pool; the replaced one would keep its file open.
-	if err := CloseDB(); err != nil {
-		log.Printf("close the replaced database pool: %v", err)
+	previous := db
+	var opened *gorm.DB
+	published := false
+	defer func() {
+		if published {
+			return
+		}
+		db = previous
+		if opened == nil {
+			return
+		}
+		if sqlDB, err := opened.DB(); err == nil {
+			if err := sqlDB.Close(); err != nil {
+				log.Printf("close failed replacement database pool: %v", err)
+			}
+		}
+	}()
+
+	closePrevious := func() {
+		if previous == nil || previous == opened {
+			return
+		}
+		if sqlDB, err := previous.DB(); err == nil {
+			if err := sqlDB.Close(); err != nil {
+				log.Printf("close replaced database pool: %v", err)
+			}
+		}
 	}
 
 	var err error
@@ -3593,6 +3620,7 @@ func openDB(dbPath string, initialize bool, lease *MaintenanceLease, finish func
 		if err != nil {
 			return err
 		}
+		opened = db
 	default:
 		dir := path.Dir(dbPath)
 		if err = os.MkdirAll(dir, 0o700); err != nil {
@@ -3609,6 +3637,7 @@ func openDB(dbPath string, initialize bool, lease *MaintenanceLease, finish func
 		if err != nil {
 			return err
 		}
+		opened = db
 		if err := restrictSQLiteFilePerms(dbPath); err != nil {
 			log.Printf("restrict SQLite file permissions: %v", err)
 		}
@@ -3656,6 +3685,8 @@ func openDB(dbPath string, initialize bool, lease *MaintenanceLease, finish func
 	if !initialize {
 		publishedDB.Store(db)
 		connectionGeneration.Add(1)
+		published = true
+		closePrevious()
 		return nil
 	}
 	var finishErr error
@@ -3702,6 +3733,8 @@ func openDB(dbPath string, initialize bool, lease *MaintenanceLease, finish func
 	}
 	publishedDB.Store(db)
 	connectionGeneration.Add(1)
+	published = true
+	closePrevious()
 	return finishErr
 }
 

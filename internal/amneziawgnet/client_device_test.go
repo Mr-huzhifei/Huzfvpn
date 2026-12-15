@@ -46,15 +46,18 @@ func TestBuildClientUAPIConfig_KeepAliveKeyIsValidUAPIPeerKey(t *testing.T) {
 	}
 }
 
-func TestBuildClientUAPIConfig_ZeroKeepAliveOmitsLine(t *testing.T) {
+func TestBuildClientUAPIConfig_ZeroKeepAliveOmittedWithPeerReplacement(t *testing.T) {
 	inst := clientDeviceTestInstance(t)
 	inst.Peers[0].KeepAlive = 0
 	conf, err := buildClientUAPIConfig(inst, DeviceOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(conf, "persistent_keepalive") {
-		t.Fatalf("zero KeepAlive must not emit a keepalive line:\n%s", conf)
+	if !strings.Contains(conf, "replace_peers=true\n") {
+		t.Fatalf("client UAPI must replace peers before applying zero keepalive:\n%s", conf)
+	}
+	if strings.Contains(conf, "persistent_keepalive_interval=") {
+		t.Fatalf("zero KeepAlive must be omitted from the newly replaced peer:\n%s", conf)
 	}
 }
 
@@ -87,6 +90,16 @@ func TestBuildClientUAPIConfig_ClearedHeaderProtectionKeyIsSentAsZero(t *testing
 	zero := "header_protection_key=" + strings.Repeat("0", 64) + "\n"
 	if !strings.Contains(cleared, zero) {
 		t.Fatalf("an unset key must be emitted as the all-zero key, got:\n%s", cleared)
+	}
+	for _, line := range []string{
+		"listen_port=0\n", "h1=1\n", "h2=2\n", "h3=3\n", "h4=4\n",
+		"i1=\n", "i2=\n", "i3=\n", "i4=\n", "i5=\n",
+		"content_padding_addition=0\n", "rekey_after_time=0\n", "rekey_timeout=0\n",
+		"reject_after_time=0\n", "keepalive_timeout=0\n", "max_handshake_attempts=0\n",
+	} {
+		if !strings.Contains(cleared, line) {
+			t.Fatalf("cleared client UAPI setting %q was not emitted:\n%s", line, cleared)
+		}
 	}
 }
 
