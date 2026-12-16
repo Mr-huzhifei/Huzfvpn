@@ -14,6 +14,8 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2563EB?style=for-the-badge&logo=gnu&logoColor=white" alt="GPL-3.0 许可证"></a>
 </p>
 
+[简体中文](README.md) · [English](README.en.md) · [فارسی](README.fa_IR.md) · [العربية](README.ar_EG.md) · [Español](README.es_ES.md) · [Русский](README.ru_RU.md) · [Türkçe](README.tr_TR.md)
+
 [快速开始](#快速开始) · [核心能力](#核心能力) · [架构](#架构概览) · [文档](#文档与支持) · [贡献](#参与贡献)
 
 </div>

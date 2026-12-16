@@ -1,4 +1,4 @@
-[中文](README.md) | [فارسی](README.fa_IR.md) | [العربية](README.ar_EG.md) | [Español](README.es_ES.md) | [Русский](README.ru_RU.md) | [Türkçe](README.tr_TR.md)
+[中文](README.md) | [English](README.en.md) | [فارسی](README.fa_IR.md) | [العربية](README.ar_EG.md) | [Español](README.es_ES.md) | [Русский](README.ru_RU.md) | [Türkçe](README.tr_TR.md)
 
 <p align="center">
   <img alt="Huzf" src="./frontend/src/assets/login-logo.png" width="180">
