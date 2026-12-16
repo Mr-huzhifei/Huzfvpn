@@ -1,64 +1,146 @@
-[中文](README.md) · [English](README.en.md) · [فارسی](README.fa_IR.md) · [العربية](README.ar_EG.md) · [Español](README.es_ES.md) · [Русский](README.ru_RU.md) · [Türkçe](README.tr_TR.md)
+<div align="center">
 
-<p align="center">
-  <img alt="Huzf" src="./frontend/src/assets/login-logo.png" width="200">
-</p>
+<img src="./frontend/src/assets/login-logo.png" alt="Logotipo de Huzf" width="120">
 
 <h1 align="center">Huzf</h1>
+<h3 align="center">Plano de control de proxy autohospedado</h3>
 
-<p align="center">Panel web de Huzf para administrar servicios Xray-core, clientes y servidores.</p>
+<p align="center"><strong>Un panel para gestionar entradas, clientes, suscripciones y nodos.</strong><br>Despliégalo en tu propia infraestructura; Huzf configura y opera Xray-core como un runtime independiente.</p>
 
-<p align="center">
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn?style=flat-square" alt="Última versión"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/release.yml.svg?style=flat-square" alt="Compilación"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases/latest"><img src="https://img.shields.io/github/downloads/mr-huzhifei/huzfvpn/total.svg?style=flat-square" alt="Descargas"></a>
-  <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL--3.0-blue.svg?style=flat-square" alt="Licencia GPL-3.0"></a>
+<p>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn?style=for-the-badge&logo=github&logoColor=white" alt="Última versión estable"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="Estado de CI"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/docker.yml?branch=main&style=for-the-badge&logo=docker&logoColor=white&label=Docker" alt="Build de Docker"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2563EB?style=for-the-badge&logo=gnu&logoColor=white" alt="Licencia GPL-3.0"></a>
 </p>
 
-Huzf es un panel de control web propio para configurar y operar servicios basados en [Xray-core](https://github.com/XTLS/Xray-core). El panel administra el servicio y sus clientes; Xray-core es un componente independiente.
+[中文](README.md) · [English](README.en.md) · [فارسی](README.fa_IR.md) · [العربية](README.ar_EG.md) · [Español](README.es_ES.md) · [Русский](README.ru_RU.md) · [Türkçe](README.tr_TR.md)
 
-## ✨ Funciones
+[Inicio rápido](#inicio-rápido) · [Funciones](#funciones-principales) · [Arquitectura](#arquitectura-de-un-vistazo) · [Documentación](#documentación-y-soporte) · [Contribuir](#contribuir)
 
-- Gestiona entradas como VLESS, VMess, Trojan, Shadowsocks, WireGuard, AmneziaWG, TUIC, Hysteria2 y MTProto.
-- Configura transportes y seguridad, incluidos TLS y REALITY.
-- Administra clientes, cuotas, caducidad, límites de IP, tráfico, suscripciones y varios servidores.
+</div>
 
-## 🚀 Instalación rápida
+<p align="center">
+  <img src="./media/huzf-dashboard-overview.png" alt="Resumen del estado del sistema Huzf" width="100%">
+</p>
 
-Elige una opción. Ejecuta los instaladores en Linux como `root` cuando corresponda.
+## El plano de control, de un vistazo
 
-### Instalador general
+Huzf reúne la configuración del proxy, el ciclo de vida de los clientes, la visibilidad del tráfico y la gestión de suscripciones en un panel web autohospedado. Empieza con un servidor y administra varios nodos desde un panel central. El plano de control y los runtimes del proxy tienen ciclos de vida independientes para facilitar las operaciones y las actualizaciones.
+
+## Funciones principales
+
+| Área | Capacidades |
+| --- | --- |
+| **Protocolos** | VLESS, VMess, Trojan, Shadowsocks, WireGuard, AmneziaWG, TUIC, Hysteria2, MTProto y más |
+| **Transportes y rutas** | TLS, REALITY, WebSocket, gRPC, XHTTP, salidas, reglas de enrutamiento y balanceo de carga |
+| **Gestión de clientes** | Tráfico y cuotas, caducidad, límites de IP/dispositivos, suscripciones, enlaces y códigos QR |
+| **Varios servidores** | Sincronización y administración centralizada de nodos |
+| **Automatización** | REST API, actualizaciones en tiempo real por WebSocket e integración con Telegram y Discord |
+| **Almacenamiento** | SQLite de forma predeterminada; también compatible con PostgreSQL |
+
+<details>
+<summary><strong>Explorar la interfaz</strong></summary>
+
+### Gestión de entradas
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./media/02-inbounds-dark.png">
+  <img src="./media/02-inbounds-light.png" alt="Gestión de entradas de Huzf" width="100%">
+</picture>
+
+### Gestión de clientes
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./media/03-client-dark.png">
+  <img src="./media/03-client-light.png" alt="Gestión de clientes de Huzf" width="100%">
+</picture>
+
+### Gestión de varios nodos
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./media/05-nodes-dark.png">
+  <img src="./media/05-nodes-light.png" alt="Gestión de nodos de Huzf" width="100%">
+</picture>
+
+### Documentación de la API
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./media/08-api-docs-dark.png">
+  <img src="./media/08-api-docs-light.png" alt="Documentación de la API de Huzf" width="100%">
+</picture>
+
+</details>
+
+## Inicio rápido
+
+Elige el método de despliegue adecuado. Ejecuta los instaladores como `root` en una distribución Linux compatible.
+
+### Instalador general para Linux
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
-Funciona sin interacción con `XUI_NONINTERACTIVE=1` o si la entrada estándar no tiene TTY.
+Para instalar una versión concreta, añade su etiqueta al comando, por ejemplo `v2.0.1`. Usa `dev-latest` para la versión de desarrollo continua. El instalador genera las credenciales iniciales; consúltalas en la salida o en el archivo de resultados protegido y cambia la contraseña tras el primer inicio de sesión.
 
-### Instalación nativa: Debian/Ubuntu o Alpine
-
-Ejecuta un único comando como `root`; el instalador detecta Debian/Ubuntu o Alpine y sirve tanto para instalaciones nuevas como para actualizar una instalación existente. El panel usa HTTPS en TCP `443` local y crea un certificado autofirmado con IP SAN. Reenvía el puerto HTTPS público al `443` local. Los navegadores no confían en el certificado de forma predeterminada; en modo no interactivo, define `HUZF_SSL_PUBLIC_PORT`.
+### HTTPS nativo: Debian / Ubuntu / Alpine
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
-### Docker con Baota
+El instalador configura HTTPS en el puerto TCP local `443` y crea un certificado autofirmado con IP SAN. Este instalador nativo usa las credenciales fijas `huzf` / `huzf`; cambia la contraseña inmediatamente después del primer acceso y no expongas el panel a Internet con la contraseña predeterminada. Si tu proveedor asigna otro puerto público al `443` local, configura `HUZF_SSL_PUBLIC_PORT` con ese puerto público. Los navegadores no confían en certificados autofirmados de forma predeterminada; confía explícitamente en el certificado desde los dispositivos cliente.
 
-Ejecuta el comando en el directorio donde quieras crear `huzf-baota/`. Inicia únicamente Compose, con el panel `2053` y las suscripciones `2096` enlazados a loopback; persiste los datos en `db/`, `cert/` y `acme/`. Imprime bloques `location` para pegarlos manualmente en Baota: no modifica su configuración ni solicita certificados. Publica por separado los puertos TCP/UDP de cada entrada que necesite acceso de clientes.
+### Docker + Baota
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-docker-baota.sh)
 ```
 
-## 🔒 Seguridad
+Ejecuta el instalador desde el directorio donde quieras crear `huzf-baota/`. Inicia un stack Compose e imprime un fragmento de proxy inverso Nginx para Baota. El panel (`2053/tcp`) y las suscripciones (`2096/tcp`) se enlazan por defecto al loopback del host; los datos persisten en `db/`, `cert/` y `acme/`. Publica solo los puertos de entrada que necesiten tus clientes.
 
-Cambia las credenciales generadas y protege el panel con HTTPS y controles de acceso. Con el certificado autofirmado nativo, configura la confianza explícita en los clientes. En Docker, conserva los enlaces loopback y confía únicamente en la IP individual de la puerta de enlace real de Docker, nunca en toda la subred. Expón solo los puertos de entrada necesarios y protégelos con el firewall.
+## Arquitectura de un vistazo
 
-## 📚 Documentación y proyecto
+```text
+Navegador / REST API
+        │
+        ▼
+    Panel Huzf ───────── SQLite / PostgreSQL
+        │
+        ├── Xray-core (proceso independiente)
+        ├── MTProto / mtg-multi (runtime independiente)
+        └── Gestión de nodos (mTLS)
+```
 
-La documentación no está traducida al español; consulta la [guía de instalación en inglés](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/).
+El panel controla y opera los servicios, mientras que los runtimes del proxy siguen ciclos de vida propios. El consumo de recursos depende de los protocolos habilitados, el número de conexiones y la escala de nodos; reserva memoria suficiente para el panel y sus procesos proxy.
 
-- [Licencia GPL-3.0](LICENSE) · [Texto de GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.en.html)
-- [Contribuir](CONTRIBUTING.md)
-- [Seguridad](SECURITY.md)
+## Seguridad básica
+
+- Cambia las credenciales generadas por el instalador después del primer acceso. No publiques credenciales, claves privadas, tokens de API ni enlaces de suscripción.
+- Configura HTTPS o un proxy inverso de confianza antes de exponer el panel a Internet.
+- En Docker, conserva los enlaces loopback del panel y las suscripciones. Confía solo en la IP individual de la puerta de enlace real de Docker, nunca en toda la subred de contenedores.
+- Expón únicamente los puertos TCP/UDP de entrada que necesiten los clientes y configura el firewall correspondiente.
+- Un certificado autofirmado cifra la conexión, pero los clientes deben confiar explícitamente en él para evitar avisos del navegador.
+
+## Documentación y soporte
+
+| Tema | Recursos |
+| --- | --- |
+| Instalación y primer acceso | [Guía de instalación](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/installation/) · [Primer acceso](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/first-login/) |
+| Protocolos y suscripciones | [Configuración de entradas](https://mr-huzhifei.github.io/Huzfvpn/docs/config/inbounds/) · [Suscripciones](https://mr-huzhifei.github.io/Huzfvpn/docs/config/subscription/) |
+| Proxy inverso y nodos | [Proxy inverso](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/) · [Varios nodos](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/multi-node/) |
+| Referencia y solución de problemas | [Variables de entorno](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/api/) · [Preguntas frecuentes](https://mr-huzhifei.github.io/Huzfvpn/docs/help/faq/) |
+
+Las herramientas de configuración del navegador se ejecutan localmente. Los ejemplos de despliegue cloud sin interacción están en [`deploy/cloud-init/`](deploy/cloud-init/); el instalador general funciona sin interacción cuando no hay TTY o se establece `XUI_NONINTERACTIVE=1`.
+
+## Contribuir
+
+- [Guía de contribución](CONTRIBUTING.md)
+- [Política de seguridad](SECURITY.md)
+- [Versiones](https://github.com/Mr-huzhifei/Huzfvpn/releases)
+- [Problemas y comentarios](https://github.com/Mr-huzhifei/Huzfvpn/issues)
+
+## Licencia
+
+Huzf se distribuye bajo [GNU GPL-3.0](LICENSE). Los componentes y datos de terceros pueden estar sujetos a licencias independientes; consulta los avisos incluidos.

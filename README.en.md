@@ -90,7 +90,7 @@ To install a specific release, pass its tag after the command, for example `v2.0
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
-The installer configures HTTPS on local TCP port `443` and creates a self-signed certificate with an IP SAN. If your provider maps a different public port to local `443`, set `HUZF_SSL_PUBLIC_PORT` to that public port. Browsers do not trust self-signed certificates by default; explicitly trust the certificate on client devices.
+The installer configures HTTPS on local TCP port `443` and creates a self-signed certificate with an IP SAN. This native installer uses the fixed login `huzf` / `huzf`; change the password immediately after the first login and never expose the panel publicly with the default password. If your provider maps a different public port to local `443`, set `HUZF_SSL_PUBLIC_PORT` to that public port. Browsers do not trust self-signed certificates by default; explicitly trust the certificate on client devices.
 
 ### Docker + Baota
 

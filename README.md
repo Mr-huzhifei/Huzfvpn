@@ -90,7 +90,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
-安装器配置本机 TCP `443`，并生成包含 IP SAN 的自签证书。若云厂商将其他公网端口映射到本机 `443`，请设置 `HUZF_SSL_PUBLIC_PORT` 为公网端口。浏览器默认不信任自签证书，需要在客户端设备上显式信任。
+安装器配置本机 TCP `443`，并生成包含 IP SAN 的自签证书。此原生安装入口使用固定登录凭据 `huzf` / `huzf`，首次登录后必须立即修改密码；不要在公网直接暴露未改默认密码的面板。若云厂商将其他公网端口映射到本机 `443`，请设置 `HUZF_SSL_PUBLIC_PORT` 为公网端口。浏览器默认不信任自签证书，需要在客户端设备上显式信任。
 
 ### Docker + 宝塔
 

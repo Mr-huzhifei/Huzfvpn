@@ -1,63 +1,146 @@
-[中文](README.md) | [English](README.en.md) | [فارسی](README.fa_IR.md) | [العربية](README.ar_EG.md) | [Español](README.es_ES.md) | [Русский](README.ru_RU.md) | [Türkçe](README.tr_TR.md)
+<div align="center">
 
-<p align="center">
-  <img alt="Huzf" src="./frontend/src/assets/login-logo.png" width="180">
-</p>
+<img src="./frontend/src/assets/login-logo.png" alt="Huzf logosu" width="120">
 
 <h1 align="center">Huzf</h1>
+<h3 align="center">Kendi sunucunuzda barındırabileceğiniz proxy kontrol paneli</h3>
 
-<p align="center">Xray-core hizmetlerini yönetmek için kendi sunucunuzda barındırabileceğiniz Huzf paneli.</p>
+<p align="center"><strong>Gelen bağlantıları, istemcileri, abonelikleri ve çok sunuculu düğümleri tek panelden yönetin.</strong><br>Kendi altyapınızda çalıştırın; Huzf, Xray-core'u ayrı bir runtime olarak yapılandırıp yönetir.</p>
 
-<p align="center">
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn?style=flat-square" alt="Son sürüm"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/release.yml.svg?style=flat-square" alt="Derleme durumu"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/downloads/mr-huzhifei/huzfvpn/total.svg?style=flat-square" alt="İndirmeler"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/lisans-GPL--3.0-blue.svg?style=flat-square" alt="GPL-3.0 lisansı"></a>
+<p>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn?style=for-the-badge&logo=github&logoColor=white" alt="En son kararlı sürüm"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="CI durumu"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/docker.yml?branch=main&style=for-the-badge&logo=docker&logoColor=white&label=Docker" alt="Docker derlemesi"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2563EB?style=for-the-badge&logo=gnu&logoColor=white" alt="GPL-3.0 lisansı"></a>
 </p>
 
+[中文](README.md) · [English](README.en.md) · [فارسی](README.fa_IR.md) · [العربية](README.ar_EG.md) · [Español](README.es_ES.md) · [Русский](README.ru_RU.md) · [Türkçe](README.tr_TR.md)
+
+[Hızlı başlangıç](#hızlı-başlangıç) · [Özellikler](#temel-özellikler) · [Mimari](#mimariye-genel-bakış) · [Belgeler](#belgeler-ve-destek) · [Katkı](#katkıda-bulunma)
+
+</div>
+
 <p align="center">
-  <a href="https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/">Belgeler</a> ·
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases">Sürümler</a> ·
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/issues">Sorunlar</a>
+  <img src="./media/huzf-dashboard-overview.png" alt="Huzf sistem durumu genel görünümü" width="100%">
 </p>
 
-## ✨ Özellikler
+## Kontrol paneline genel bakış
 
-- VLESS, VMess, Trojan, Shadowsocks, WireGuard, AmneziaWG, TUIC, Hysteria2 ve MTProto yapılandırma ve yönetimi.
-- İstemci kotaları, süre sonu, paylaşım bağlantıları ve abonelikler.
-- Çok sunuculu yönetim, trafik izleme, yönlendirme ve çıkış kuralları.
-- SQLite veya PostgreSQL; REST API ve Telegram/Discord entegrasyonları.
+Huzf; proxy yapılandırmasını, istemci yaşam döngüsünü, trafik görünürlüğünü ve abonelik yönetimini kendi sunucunuzda barındırabileceğiniz bir web panelinde bir araya getirir. Tek sunucuyla başlayıp birden fazla düğümü merkezi panelden yönetebilirsiniz. Kontrol paneli ve proxy runtime'ları ayrı yaşam döngülerine sahip olduğundan işletim ve güncellemeler daha kolay yönetilir.
 
-## 🚀 Kurulum
+## Temel özellikler
 
-Genel Linux yükleyicisi:
+| Alan | Özellikler |
+| --- | --- |
+| **Protokoller** | VLESS, VMess, Trojan, Shadowsocks, WireGuard, AmneziaWG, TUIC, Hysteria2, MTProto ve daha fazlası |
+| **Aktarımlar ve yönlendirme** | TLS, REALITY, WebSocket, gRPC, XHTTP, çıkışlar, yönlendirme kuralları ve yük dengeleme |
+| **İstemci yönetimi** | Trafik ve kotalar, süre sonu, IP/cihaz kısıtlamaları, abonelikler, paylaşım bağlantıları ve QR kodları |
+| **Çoklu sunucu** | Düğümlerin merkezi eşitlemesi ve yönetimi |
+| **Otomasyon** | REST API, gerçek zamanlı WebSocket güncellemeleri, Telegram ve Discord entegrasyonları |
+| **Depolama** | Varsayılan olarak SQLite; PostgreSQL desteği de vardır |
+
+<details>
+<summary><strong>Arayüzü keşfedin</strong></summary>
+
+### Gelen bağlantı yönetimi
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./media/02-inbounds-dark.png">
+  <img src="./media/02-inbounds-light.png" alt="Huzf gelen bağlantı yönetimi" width="100%">
+</picture>
+
+### İstemci yönetimi
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./media/03-client-dark.png">
+  <img src="./media/03-client-light.png" alt="Huzf istemci yönetimi" width="100%">
+</picture>
+
+### Çoklu düğüm yönetimi
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./media/05-nodes-dark.png">
+  <img src="./media/05-nodes-light.png" alt="Huzf düğüm yönetimi" width="100%">
+</picture>
+
+### API belgeleri
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./media/08-api-docs-dark.png">
+  <img src="./media/08-api-docs-light.png" alt="Huzf API belgeleri" width="100%">
+</picture>
+
+</details>
+
+## Hızlı başlangıç
+
+Ortamınıza uygun dağıtım yöntemini seçin. Kurulum betiklerini desteklenen bir Linux dağıtımında `root` olarak çalıştırın.
+
+### Genel Linux kurulum aracı
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
-Etkileşimsiz çalıştırmak için `XUI_NONINTERACTIVE=1` kullanın veya komutu TTY bulunmayan bir ortamda çalıştırın.
+Belirli bir sürümü kurmak için komuta sürüm etiketini ekleyin; örneğin `v2.0.1`. Sürekli güncellenen geliştirme sürümü için `dev-latest` kullanın. Kurulum aracı ilk giriş bilgilerini oluşturur; bunları kurulum çıktısından veya korumalı sonuç dosyasından alın ve ilk girişten sonra parolayı değiştirin.
 
-**Debian / Alpine:** tek komutu root olarak çalıştırın; yükleyici sistemi otomatik algılar ve yeni kurulumların yanı sıra mevcut kurulumu güncelleyebilir. Panel yerel HTTPS TCP `443` üzerinde çalışır ve IP SAN içeren kendinden imzalı sertifika oluşturur. Genel HTTPS portunu yerel `443` portuna yönlendirin. Tarayıcılar sertifikaya varsayılan olarak güvenmez. TTY olmadan çalıştırırken `HUZF_SSL_PUBLIC_PORT` ile genel portu belirtin.
+### Yerel HTTPS: Debian / Ubuntu / Alpine
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
-**Docker + Baota:** yükleyici yalnızca Compose hizmetini başlatır. Panel `2053` ve abonelik `2096` portları yalnızca loopback'e bağlanır; `db/`, `cert/` ve `acme/` kalıcı dizinlerdir. Çıktıdaki `location` bloklarını Baota'ya elle ekleyin; betik Baota'yı düzenlemez ve sertifika almaz. İstemcilerin kullandığı proxy inbound portlarını ayrıca yayımlayın. Güvenilir proxy olarak yalnızca Docker gateway'in tek IP adresini tanımlayın.
+Kurulum aracı yerel TCP `443` portunda HTTPS yapılandırır ve IP SAN içeren kendinden imzalı bir sertifika oluşturur. Bu yerel kurulum aracı sabit `huzf` / `huzf` giriş bilgilerini kullanır; ilk girişten hemen sonra parolayı değiştirin ve varsayılan parolayla paneli internete açmayın. Sağlayıcınız başka bir genel portu yerel `443` portuna yönlendiriyorsa `HUZF_SSL_PUBLIC_PORT` değerini bu genel porta ayarlayın. Tarayıcılar kendinden imzalı sertifikalara varsayılan olarak güvenmez; sertifikayı istemci cihazlarda açıkça güvenilir olarak işaretleyin.
+
+### Docker + Baota
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-docker-baota.sh)
 ```
 
-## 🔒 Güvenlik
+`huzf-baota/` dizininin oluşturulmasını istediğiniz klasörden çalıştırın. Kurulum aracı Compose yığınını başlatır ve Baota Nginx için ters proxy yapılandırmasını gösterir. Panel (`2053/tcp`) ve abonelik hizmeti (`2096/tcp`) varsayılan olarak yalnızca ana makinenin loopback arayüzüne bağlanır; veriler `db/`, `cert/` ve `acme/` dizinlerinde saklanır. Yalnızca istemcilerinizin ihtiyaç duyduğu proxy giriş portlarını yayımlayın.
 
-Paneli internete açmadan önce güçlü bir parola ve HTTPS ya da doğru yapılandırılmış güvenilir ters proxy kullanın. Kendinden imzalı sertifika varsayılan olarak güvenilir değildir. Güvenilir proxy listesine yalnızca gerçek proxy/gateway IP'sini ekleyin; kimlik bilgilerini, anahtarları veya tokenları herkese açık sorunlarda paylaşmayın.
+## Mimariye genel bakış
 
-## 📚 Belgeler ve proje
+```text
+Tarayıcı / REST API
+        │
+        ▼
+    Huzf paneli ───────── SQLite / PostgreSQL
+        │
+        ├── Xray-core (ayrı süreç)
+        ├── MTProto / mtg-multi (ayrı runtime)
+        └── Düğüm yönetimi (mTLS)
+```
 
-Türkçe belge sitesi yoktur; [İngilizce kurulum belgelerine](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/) göz atın.
+Panel kontrol ve işletimden sorumludur; proxy runtime'ları kendi yaşam döngülerini izler. Kaynak kullanımı etkin protokollere, bağlantı sayısına ve düğüm ölçeğine bağlıdır; panel ve proxy süreçleri için yeterli bellek ayırın.
 
-- [Lisans](LICENSE) · Proje GNU GPL-3.0 altında lisanslanmıştır; üçüncü taraf bileşenler ve veriler ek lisanslara tabi olabilir.
-- [Katkıda bulunma](CONTRIBUTING.md)
-- [Güvenlik politikası ve bildirim](SECURITY.md)
+## Güvenlik temeli
+
+- İlk girişten sonra kurulum aracının oluşturduğu parolayı değiştirin. Kimlik bilgilerini, özel anahtarları, API token'larını veya abonelik URL'lerini herkese açık paylaşmayın.
+- Paneli internete açmadan önce HTTPS veya güvenilir bir ters proxy yapılandırın.
+- Docker'da panel ve abonelik hizmetlerinin loopback bağlantısını koruyun. Yalnızca gerçek Docker ağ geçidinin tekil IP CIDR değerine güvenin; tüm container alt ağına güvenmeyin.
+- İstemcilerin ihtiyaç duyduğu TCP/UDP giriş portlarını açın ve uygun güvenlik duvarı kurallarını yapılandırın.
+- Kendinden imzalı sertifika bağlantıyı şifreler; tarayıcı uyarılarını kaldırmak için istemcilerin sertifikaya açıkça güvenmesi gerekir.
+
+## Belgeler ve destek
+
+| Konu | Kaynaklar |
+| --- | --- |
+| Kurulum ve ilk giriş | [Kurulum rehberi](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/installation/) · [İlk giriş](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/first-login/) |
+| Protokoller ve abonelikler | [Gelen bağlantı yapılandırması](https://mr-huzhifei.github.io/Huzfvpn/docs/config/inbounds/) · [Abonelikler](https://mr-huzhifei.github.io/Huzfvpn/docs/config/subscription/) |
+| Ters proxy ve düğümler | [Ters proxy](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/) · [Çoklu düğüm](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/multi-node/) |
+| Başvuru ve sorun giderme | [Ortam değişkenleri](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/api/) · [SSS](https://mr-huzhifei.github.io/Huzfvpn/docs/help/faq/) |
+
+Tarayıcı içindeki yapılandırma araçları yerel çalışır. Etkileşimsiz bulut dağıtım örnekleri [`deploy/cloud-init/`](deploy/cloud-init/) dizinindedir. Genel kurulum aracı TTY yoksa veya `XUI_NONINTERACTIVE=1` ayarlanmışsa etkileşimsiz çalışır.
+
+## Katkıda bulunma
+
+- [Katkı rehberi](CONTRIBUTING.md)
+- [Güvenlik politikası](SECURITY.md)
+- [Sürümler](https://github.com/Mr-huzhifei/Huzfvpn/releases)
+- [Sorunlar ve geri bildirim](https://github.com/Mr-huzhifei/Huzfvpn/issues)
+
+## Lisans
+
+Huzf [GNU GPL-3.0](LICENSE) kapsamında lisanslanmıştır. Üçüncü taraf bileşenler ve veriler ayrı lisanslara tabi olabilir; birlikte gelen bildirimleri inceleyin.
