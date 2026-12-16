@@ -1,76 +1,146 @@
-[中文](README.md) | [فارسی](README.fa_IR.md) | [العربية](README.ar_EG.md) | [Español](README.es_ES.md) | [Русский](README.ru_RU.md) | [Türkçe](README.tr_TR.md)
+<div align="center" dir="rtl">
 
-<p align="center">
-  <img alt="Huzf" src="./frontend/src/assets/login-logo.png" width="180">
-</p>
+<img src="./frontend/src/assets/login-logo.png" alt="نشان Huzf" width="120">
 
 <h1 align="center">Huzf</h1>
+<h3 align="center">پنل خودمیزبان مدیریت سرویس‌های پروکسی</h3>
 
-<p align="center">پنل وب اختصاصی Huzf برای مدیریت سرویس‌های Xray-core، کلاینت‌ها، اشتراک‌ها و مسیریابی؛ از یک سرور تا چند نود.</p>
+<p align="center"><strong>یک پنل برای مدیریت اینباندها، کلاینت‌ها، اشتراک‌ها و نودهای چندسروری.</strong><br>روی زیرساخت خودتان اجرا کنید؛ Huzf، Xray-core را به‌عنوان runtime مستقل پیکربندی و مدیریت می‌کند.</p>
 
-<p align="center">
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn?style=flat-square&logo=github&logoColor=white" alt="نسخه"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/release.yml?style=flat-square&logo=githubactions&logoColor=white" alt="وضعیت ساخت"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/pkgs/container/huzfvpn"><img src="https://img.shields.io/badge/container-GHCR-2496ED?style=flat-square&logo=docker&logoColor=white" alt="تصویر Docker"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square&logo=gnu&logoColor=white" alt="GNU GPL-3.0"></a>
+<p>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn?style=for-the-badge&logo=github&logoColor=white" alt="آخرین نسخه پایدار"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="وضعیت CI"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/docker.yml?branch=main&style=for-the-badge&logo=docker&logoColor=white&label=Docker" alt="ساخت Docker"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2563EB?style=for-the-badge&logo=gnu&logoColor=white" alt="مجوز GPL-3.0"></a>
 </p>
 
-## ✨ امکانات
+[中文](README.md) · [English](README.en.md) · [فارسی](README.fa_IR.md) · [العربية](README.ar_EG.md) · [Español](README.es_ES.md) · [Русский](README.ru_RU.md) · [Türkçe](README.tr_TR.md)
 
-- مدیریت اینباندهای VLESS، VMess، Trojan، Shadowsocks، WireGuard، AmneziaWG، TUIC، Hysteria2 و MTProto.
-- پیکربندی انتقال و امنیت مانند TCP، WebSocket، gRPC، XHTTP، TLS و REALITY.
-- مدیریت کلاینت‌ها، سهمیه، انقضا، محدودیت IP و ترافیک؛ همراه با اشتراک‌ها، لینک اشتراک‌گذاری و QR.
-- مدیریت چندنودی، اوتباندها، مسیریابی، توازن بار و REST API.
+[شروع سریع](#شروع-سریع) · [قابلیت‌ها](#قابلیتهای-اصلی) · [معماری](#نمای-کلی-معماری) · [مستندات](#مستندات-و-پشتیبانی) · [مشارکت](#مشارکت)
 
-## 🚀 نصب سریع
+</div>
 
-یک روش را انتخاب کنید. نصب‌کنندهٔ عمومی روی سرور لینوکس پشتیبانی‌شده به دسترسی root نیاز دارد.
+<picture>
+  <img src="./media/huzf-dashboard-overview.png" alt="نمای کلی وضعیت سیستم Huzf" width="100%">
+</picture>
 
-### نصب‌کنندهٔ عمومی
+## نمای کلی کنترل پنل
+
+Huzf پیکربندی پروکسی، چرخهٔ عمر کلاینت‌ها، مشاهدهٔ ترافیک و مدیریت اشتراک‌ها را در یک پنل وب خودمیزبان جمع می‌کند. با یک سرور شروع کنید و سپس چند نود را از پنل مرکزی مدیریت کنید. پنل کنترل و runtimeهای پروکسی چرخهٔ عمر جداگانه دارند تا عملیات و به‌روزرسانی‌ها شفاف‌تر باشند.
+
+## قابلیت‌های اصلی
+
+| حوزه | قابلیت‌ها |
+| --- | --- |
+| **پروتکل‌ها** | VLESS، VMess، Trojan، Shadowsocks، WireGuard، AmneziaWG، TUIC، Hysteria2، MTProto و موارد دیگر |
+| **انتقال و مسیریابی** | TLS، REALITY، WebSocket، gRPC، XHTTP، outboundها، قواعد مسیریابی و توزیع بار |
+| **مدیریت کلاینت** | ترافیک و سهمیه، انقضا، محدودیت IP/دستگاه، اشتراک‌ها، لینک اشتراک‌گذاری و QR |
+| **چندسروری** | همگام‌سازی و مدیریت متمرکز نودها |
+| **خودکارسازی** | REST API، به‌روزرسانی زنده با WebSocket و اتصال به Telegram و Discord |
+| **ذخیره‌سازی** | SQLite به‌صورت پیش‌فرض؛ PostgreSQL نیز پشتیبانی می‌شود |
+
+<details>
+<summary><strong>مشاهدهٔ محیط پنل</strong></summary>
+
+### مدیریت اینباندها
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./media/02-inbounds-dark.png">
+  <img src="./media/02-inbounds-light.png" alt="مدیریت اینباندهای Huzf" width="100%">
+</picture>
+
+### مدیریت کلاینت‌ها
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./media/03-client-dark.png">
+  <img src="./media/03-client-light.png" alt="مدیریت کلاینت‌های Huzf" width="100%">
+</picture>
+
+### مدیریت چندنودی
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./media/05-nodes-dark.png">
+  <img src="./media/05-nodes-light.png" alt="مدیریت نودهای Huzf" width="100%">
+</picture>
+
+### مستندات API
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./media/08-api-docs-dark.png">
+  <img src="./media/08-api-docs-light.png" alt="مستندات API در Huzf" width="100%">
+</picture>
+
+</details>
+
+## شروع سریع
+
+روش استقرار متناسب با محیط خود را انتخاب کنید. اسکریپت‌ها را روی توزیع Linux پشتیبانی‌شده با دسترسی `root` اجرا کنید.
+
+### نصب‌کنندهٔ عمومی Linux
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
-نصب‌کننده اطلاعات ورود تصادفی می‌سازد. پس از نصب، برای باز کردن منوی مدیریت `huzf` را اجرا کنید.
+برای نصب نسخهٔ مشخص، برچسب انتشار را پس از دستور وارد کنید؛ برای نمونه `v2.0.1`. نسخهٔ توسعهٔ چرخشی با `dev-latest` ارائه می‌شود. نصب‌کننده اطلاعات ورود اولیه می‌سازد؛ آن را از خروجی نصب یا فایل نتیجهٔ محافظت‌شده دریافت کنید و پس از ورود اول گذرواژه را عوض کنید.
 
-### نصب بومی روی Debian/Ubuntu یا Alpine
-
-یک دستور را با دسترسی root اجرا کنید؛ نصب‌کننده Debian/Ubuntu یا Alpine را خودکار تشخیص می‌دهد و برای نصب تازه یا به‌روزرسانی نصب موجود قابل استفاده است. HTTPS روی TCP محلی `443` گوش می‌دهد و نصب‌کننده گواهی خودامضایی با IP در SAN می‌سازد. پورت HTTPS عمومی را به TCP محلی `443` هدایت کنید؛ مرورگرها به‌طور پیش‌فرض به گواهی خودامضا اعتماد نمی‌کنند.
+### HTTPS بومی: Debian / Ubuntu / Alpine
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
-### Docker همراه Baota
+نصب‌کننده HTTPS را روی TCP محلی `443` راه‌اندازی و گواهی خودامضایی با IP SAN ایجاد می‌کند. این نصب‌کنندهٔ بومی از نام کاربری و گذرواژهٔ ثابت `huzf` / `huzf` استفاده می‌کند؛ بلافاصله پس از اولین ورود گذرواژه را عوض کنید و پنل را با گذرواژهٔ پیش‌فرض در معرض اینترنت نگذارید. اگر ارائه‌دهندهٔ شما پورت عمومی دیگری را به `443` محلی نگاشت می‌کند، مقدار `HUZF_SSL_PUBLIC_PORT` را روی همان پورت عمومی بگذارید. مرورگرها به‌صورت پیش‌فرض به گواهی خودامضا اعتماد نمی‌کنند؛ آن را در دستگاه‌های کلاینت صریحاً مورد اعتماد قرار دهید.
 
-این دستور را از مسیری اجرا کنید که می‌خواهید `huzf-baota/` در آن ساخته شود. فقط استک Compose متصل به loopback را اجرا می‌کند: پنل `2053` و اشتراک‌ها `2096`؛ داده‌ها در `db/`، `cert/` و `acme/` ماندگار می‌شوند. بخش‌های `location` چاپ می‌شوند تا دستی در Baota جای‌گذاری کنید؛ فایل‌های Baota تغییر نمی‌کنند و گواهی درخواست نمی‌شود. در صورت نیاز، پورت‌های TCP/UDP اینباندهای ورودی پروکسی را جداگانه منتشر کنید.
+### Docker + Baota
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-docker-baota.sh)
 ```
 
-## 🛡️ امنیت
+نصب‌کننده در پوشهٔ جاری `huzf-baota/` را می‌سازد، Compose را اجرا می‌کند و قطعهٔ reverse proxy برای Nginx در Baota را نمایش می‌دهد. پنل (`2053/tcp`) و سرویس اشتراک (`2096/tcp`) به‌صورت پیش‌فرض فقط روی loopback میزبان در دسترس‌اند؛ داده‌ها در `db/`، `cert/` و `acme/` باقی می‌مانند. فقط پورت‌های ورودی پروکسی موردنیاز کلاینت‌ها را منتشر کنید.
 
-| وضعیت | پیکربندی امن |
+## نمای کلی معماری
+
+```text
+مرورگر / REST API
+        │
+        ▼
+    پنل Huzf ───────── SQLite / PostgreSQL
+        │
+        ├── Xray-core (فرایند مستقل)
+        ├── MTProto / mtg-multi (runtime مستقل)
+        └── مدیریت چندنودی (mTLS)
+```
+
+پنل وظیفهٔ کنترل و عملیات را بر عهده دارد و runtimeهای پروکسی چرخهٔ عمر خود را دارند. مصرف منابع به پروتکل‌های فعال، تعداد اتصال‌ها و مقیاس نودها بستگی دارد؛ برای پنل و فرایندهای پروکسی حافظهٔ کافی در نظر بگیرید.
+
+## مبانی امنیت
+
+- پس از ورود اول، اطلاعات ورود ساخته‌شده توسط نصب‌کننده را عوض کنید. اطلاعات ورود، کلید خصوصی، API token یا لینک اشتراک را عمومی نکنید.
+- پیش از دسترسی اینترنتی به پنل، HTTPS یا reverse proxy مورد اعتماد را پیکربندی کنید.
+- در Docker اتصال پنل و اشتراک را روی loopback نگه دارید. فقط IP تکی gateway واقعی Docker را به‌عنوان CIDR مورد اعتماد ثبت کنید؛ کل subnet کانتینر را مورد اعتماد ندانید.
+- فقط پورت‌های TCP/UDP ورودی موردنیاز کلاینت‌ها را باز کنید و قواعد firewall متناسب قرار دهید.
+- گواهی خودامضا ارتباط را رمزنگاری می‌کند، اما برای حذف هشدار مرورگر باید در کلاینت‌ها صریحاً مورد اعتماد باشد.
+
+## مستندات و پشتیبانی
+
+| موضوع | منابع |
 | --- | --- |
-| اجرای بدون تعامل نصب‌کنندهٔ Debian/Alpine | `HUZF_SSL_PUBLIC_PORT` را روی پورت عمومیِ بالایی که به TCP محلی `443` هدایت می‌شود تنظیم کنید. |
-| اجرای بدون تعامل نصب‌کنندهٔ عمومی | `XUI_NONINTERACTIVE=1` تنظیم کنید یا آن را بدون TTY اجرا کنید. |
-| پراکسی معکوس جلوی Docker | فقط IP واقعی gateway داکر را به‌صورت یک IP مورد اعتماد قرار دهید؛ کل subnet را مجاز نکنید. |
-| دسترسی به پنل و پورت‌ها | دسترسی را با فایروال محدود و از اطلاعات ورود قوی استفاده کنید. |
+| نصب و ورود نخست | [راهنمای نصب](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/installation/) · [ورود نخست](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/first-login/) |
+| پروتکل و اشتراک | [پیکربندی اینباند](https://mr-huzhifei.github.io/Huzfvpn/docs/config/inbounds/) · [اشتراک‌ها](https://mr-huzhifei.github.io/Huzfvpn/docs/config/subscription/) |
+| reverse proxy و نودها | [Reverse proxy](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/) · [چندنودی](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/multi-node/) |
+| مرجع و عیب‌یابی | [متغیرهای محیطی](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/api/) · [پرسش‌های رایج](https://mr-huzhifei.github.io/Huzfvpn/docs/help/faq/) |
 
-## 📚 مستندات
+ابزارهای پیکربندی داخل مرورگر به‌صورت محلی اجرا می‌شوند. نمونه‌های استقرار ابری بدون تعامل در [`deploy/cloud-init/`](deploy/cloud-init/) قرار دارند؛ نصب‌کنندهٔ عمومی بدون TTY یا با تنظیم `XUI_NONINTERACTIVE=1` غیرتعاملی اجرا می‌شود.
 
-[راهنمای نصب (انگلیسی)](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/)
+## مشارکت
 
-## 📄 مجوز
+- [راهنمای مشارکت](CONTRIBUTING.md)
+- [سیاست امنیتی](SECURITY.md)
+- [نسخه‌ها](https://github.com/Mr-huzhifei/Huzfvpn/releases)
+- [گزارش مشکل و پیشنهاد](https://github.com/Mr-huzhifei/Huzfvpn/issues)
 
-این مخزن تحت [GNU GPL-3.0](LICENSE) منتشر می‌شود. اجزا و داده‌های اشخاص ثالث ممکن است مجوزهای دیگری داشته باشند.
+## مجوز
 
-## 🤝 مشارکت
-
-از مشارکت‌ها استقبال می‌کنیم؛ [راهنمای مشارکت](CONTRIBUTING.md) را ببینید.
-
-## 🔐 امنیت و گزارش آسیب‌پذیری
-
-برای گزارش مشکل امنیتی، [سیاست امنیتی](SECURITY.md) را دنبال کنید.
+Huzf تحت [GNU GPL-3.0](LICENSE) منتشر می‌شود. اجزا و داده‌های شخص ثالث ممکن است مجوزهای جداگانه داشته باشند؛ اعلان‌های همراه را ببینید.

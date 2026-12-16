@@ -1,76 +1,146 @@
-[中文](README.md) | [فارسی](README.fa_IR.md) | [العربية](README.ar_EG.md) | [Español](README.es_ES.md) | [Русский](README.ru_RU.md) | [Türkçe](README.tr_TR.md)
+<div align="center" dir="rtl">
 
-<p align="center">
-  <img alt="Huzf" src="./frontend/src/assets/login-logo.png" width="180">
-</p>
+<img src="./frontend/src/assets/login-logo.png" alt="شعار Huzf" width="120">
 
 <h1 align="center">Huzf</h1>
+<h3 align="center">لوحة تحكم ذاتية الاستضافة لخدمات البروكسي</h3>
 
-<p align="center" dir="rtl">لوحة تحكم ويب من Huzf لإدارة خدمات Xray-core والعملاء والاشتراكات والتوجيه، من خادم واحد إلى عدة عقد.</p>
+<p align="center"><strong>لوحة واحدة لإدارة الاتصالات الواردة والعملاء والاشتراكات والعُقد المتعددة.</strong><br>شغّلها على بنيتك الخاصة؛ يتولى Huzf إعداد Xray-core وإدارته كبيئة تشغيل مستقلة.</p>
 
-<p align="center">
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn?style=flat-square&logo=github&logoColor=white" alt="الإصدار"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/release.yml?style=flat-square&logo=githubactions&logoColor=white" alt="حالة البناء"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/pkgs/container/huzfvpn"><img src="https://img.shields.io/badge/container-GHCR-2496ED?style=flat-square&logo=docker&logoColor=white" alt="صورة Docker"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square&logo=gnu&logoColor=white" alt="GNU GPL-3.0"></a>
+<p>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn?style=for-the-badge&logo=github&logoColor=white" alt="أحدث إصدار مستقر"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="حالة CI"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/docker.yml?branch=main&style=for-the-badge&logo=docker&logoColor=white&label=Docker" alt="بناء Docker"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2563EB?style=for-the-badge&logo=gnu&logoColor=white" alt="ترخيص GPL-3.0"></a>
 </p>
 
-## ✨ المزايا
+[中文](README.md) · [English](README.en.md) · [فارسی](README.fa_IR.md) · [العربية](README.ar_EG.md) · [Español](README.es_ES.md) · [Русский](README.ru_RU.md) · [Türkçe](README.tr_TR.md)
 
-- إدارة اتصالات VLESS وVMess وTrojan وShadowsocks وWireGuard وAmneziaWG وTUIC وHysteria2 وMTProto.
-- إعداد وسائل النقل والأمان مثل TCP وWebSocket وgRPC وXHTTP وTLS وREALITY.
-- إدارة العملاء والحصص والانتهاء وحدود IP وحركة المرور، مع الاشتراكات وروابط المشاركة وQR.
-- إدارة متعددة العقد، واتصالات صادرة، وتوجيه وموازنة تحميل وREST API.
+[البدء السريع](#البدء-السريع) · [القدرات](#القدرات-الأساسية) · [المعمارية](#لمحة-عن-المعمارية) · [التوثيق](#التوثيق-والدعم) · [المساهمة](#المساهمة)
 
-## 🚀 التثبيت السريع
+</div>
 
-اختر طريقة واحدة. يتطلب المثبّت العام صلاحية root على خادم Linux مدعوم.
+<p align="center">
+  <img src="./media/huzf-dashboard-overview.png" alt="نظرة عامة على حالة نظام Huzf" width="100%">
+</p>
 
-### المثبّت العام
+## لوحة التحكم في لمحة
+
+يجمع Huzf إعداد البروكسي وإدارة دورة حياة العملاء ومراقبة الحركة وإدارة الاشتراكات في لوحة ويب ذاتية الاستضافة. ابدأ بخادم واحد، ثم أدر عدة عُقد من لوحة مركزية. تعمل لوحة التحكم وبيئات البروكسي بدورتي حياة منفصلتين لتسهيل التشغيل والترقيات.
+
+## القدرات الأساسية
+
+| المجال | القدرات |
+| --- | --- |
+| **البروتوكولات** | VLESS وVMess وTrojan وShadowsocks وWireGuard وAmneziaWG وTUIC وHysteria2 وMTProto وغيرها |
+| **النقل والتوجيه** | TLS وREALITY وWebSocket وgRPC وXHTTP والاتصالات الصادرة وقواعد التوجيه وموازنة الحمل |
+| **إدارة العملاء** | الحركة والحصص والانتهاء وقيود IP/الأجهزة والاشتراكات وروابط المشاركة ورموز QR |
+| **تعدد الخوادم** | مزامنة العُقد وإدارتها مركزيًا |
+| **الأتمتة** | REST API وتحديثات WebSocket الفورية وتكامل Telegram وDiscord |
+| **التخزين** | SQLite افتراضيًا مع دعم PostgreSQL |
+
+<details>
+<summary><strong>استكشف واجهة الاستخدام</strong></summary>
+
+### إدارة الاتصالات الواردة
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./media/02-inbounds-dark.png">
+  <img src="./media/02-inbounds-light.png" alt="إدارة الاتصالات الواردة في Huzf" width="100%">
+</picture>
+
+### إدارة العملاء
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./media/03-client-dark.png">
+  <img src="./media/03-client-light.png" alt="إدارة العملاء في Huzf" width="100%">
+</picture>
+
+### إدارة العُقد المتعددة
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./media/05-nodes-dark.png">
+  <img src="./media/05-nodes-light.png" alt="إدارة عُقد Huzf" width="100%">
+</picture>
+
+### توثيق API
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./media/08-api-docs-dark.png">
+  <img src="./media/08-api-docs-light.png" alt="توثيق API في Huzf" width="100%">
+</picture>
+
+</details>
+
+## البدء السريع
+
+اختر طريقة النشر المناسبة لبيئتك. شغّل برامج التثبيت بصلاحية `root` على توزيعة Linux مدعومة.
+
+### برنامج تثبيت Linux العام
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
-ينشئ المثبّت بيانات دخول عشوائية. شغّل `huzf` بعد التثبيت لفتح قائمة الإدارة.
+لتثبيت إصدار محدد، أضف وسم الإصدار إلى الأمر، مثل `v2.0.1`. استخدم `dev-latest` لإصدار التطوير المتجدد. ينشئ المثبّت بيانات دخول أولية؛ احصل عليها من مخرجات التثبيت أو ملف النتائج المحمي، ثم غيّر كلمة المرور بعد أول تسجيل دخول.
 
-### تثبيت أصلي على Debian/Ubuntu أو Alpine
-
-شغّل أمرًا واحدًا بصلاحية root؛ يكتشف المثبّت Debian/Ubuntu أو Alpine ويعمل للتثبيت الجديد وتحديث التثبيت الحالي. يستمع HTTPS على TCP المحلي `443`، وينشئ شهادة ذاتية التوقيع تتضمن IP في SAN. وجّه منفذ HTTPS العام إلى TCP المحلي `443`؛ لا تثق المتصفحات بالشهادة افتراضيًا.
+### HTTPS أصلي: Debian / Ubuntu / Alpine
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
-### Docker مع Baota
+يضبط المثبّت HTTPS على منفذ TCP المحلي `443` وينشئ شهادة ذاتية التوقيع تتضمن IP SAN. يستخدم هذا المثبّت الأصلي بيانات الدخول الثابتة `huzf` / `huzf`؛ غيّر كلمة المرور فور تسجيل الدخول الأول ولا تعرّض اللوحة للإنترنت بكلمة المرور الافتراضية. إذا كان مزوّد الخدمة يوجّه منفذًا عامًا مختلفًا إلى `443` المحلي، فاضبط `HUZF_SSL_PUBLIC_PORT` على ذلك المنفذ العام. لا تثق المتصفحات بالشهادات الذاتية افتراضيًا؛ أضف الثقة صراحةً على أجهزة العملاء.
 
-شغّل هذا الأمر من المجلد الذي تريد إنشاء `huzf-baota/` فيه. يبدأ فقط مكدس Compose المرتبط بـ loopback: لوحة التحكم `2053` والاشتراكات `2096`، مع حفظ `db/` و`cert/` و`acme/`. يطبع مقاطع `location` لتلصقها يدويًا في Baota؛ لا يغيّر ملفات Baota ولا يطلب شهادات. انشر منافذ TCP/UDP لاتصالات الوكيل الواردة بشكل منفصل عند الحاجة.
+### Docker + Baota
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-docker-baota.sh)
 ```
 
-## 🛡️ الأمان
+شغّل المثبّت من المجلد الذي تريد إنشاء `huzf-baota/` فيه. يبدأ مكدس Compose ويطبع إعداد reverse proxy لـ Nginx في Baota. يرتبط كل من اللوحة (`2053/tcp`) وخدمة الاشتراكات (`2096/tcp`) افتراضيًا بواجهة loopback للمضيف؛ وتبقى البيانات في `db/` و`cert/` و`acme/`. انشر فقط منافذ الاتصالات الواردة التي يحتاج إليها العملاء.
 
-| الحالة | الإعداد الآمن |
+## لمحة عن المعمارية
+
+```text
+المتصفح / REST API
+        │
+        ▼
+    لوحة Huzf ───────── SQLite / PostgreSQL
+        │
+        ├── Xray-core (عملية مستقلة)
+        ├── MTProto / mtg-multi (بيئة تشغيل مستقلة)
+        └── إدارة العُقد (mTLS)
+```
+
+تتولى اللوحة التحكم والتشغيل، بينما تعمل بيئات البروكسي بدورات حياة مستقلة. يعتمد استهلاك الموارد على البروتوكولات المفعّلة وعدد الاتصالات وحجم العُقد؛ وفّر ذاكرة كافية للوحة وعمليات البروكسي.
+
+## أساسيات الأمان
+
+- غيّر بيانات الدخول التي أنشأها المثبّت بعد أول تسجيل دخول. لا تنشر بيانات الدخول أو المفاتيح الخاصة أو API tokens أو روابط الاشتراك.
+- اضبط HTTPS أو reverse proxy موثوقًا قبل إتاحة اللوحة عبر الإنترنت.
+- أبقِ اللوحة والاشتراكات مرتبطتين بـ loopback في Docker. لا تثق إلا بعنوان IP منفرد للبوابة الفعلية لـ Docker، ولا تثق بالشبكة الفرعية كاملة.
+- افتح فقط منافذ TCP/UDP الواردة التي يحتاج إليها العملاء واضبط قواعد الجدار الناري المناسبة.
+- تشفّر الشهادة الذاتية الاتصال، لكن يجب أن يثق بها العميل صراحةً لإزالة تحذيرات المتصفح.
+
+## التوثيق والدعم
+
+| الموضوع | الموارد |
 | --- | --- |
-| تثبيت Debian/Alpine دون تفاعل | عيّن `HUZF_SSL_PUBLIC_PORT` إلى المنفذ العام المرتفع المحوّل إلى TCP `443` المحلي. |
-| المثبّت العام دون تفاعل | اضبط `XUI_NONINTERACTIVE=1` أو شغّله دون TTY. |
-| وكيل عكسي أمام Docker | ثق بعنوان IP الفعلي لبوابة Docker فقط، كعنوان مفرد؛ لا تثق بالشبكة الفرعية كاملة. |
-| الوصول إلى اللوحة والمنافذ | قيّده بجدار ناري واستخدم بيانات دخول قوية. |
+| التثبيت وتسجيل الدخول الأول | [دليل التثبيت](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/installation/) · [تسجيل الدخول الأول](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/first-login/) |
+| البروتوكولات والاشتراكات | [إعداد الاتصالات الواردة](https://mr-huzhifei.github.io/Huzfvpn/docs/config/inbounds/) · [الاشتراكات](https://mr-huzhifei.github.io/Huzfvpn/docs/config/subscription/) |
+| reverse proxy والعُقد | [Reverse proxy](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/) · [تعدد العُقد](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/multi-node/) |
+| المرجع واستكشاف الأخطاء | [متغيرات البيئة](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/api/) · [الأسئلة الشائعة](https://mr-huzhifei.github.io/Huzfvpn/docs/help/faq/) |
 
-## 📚 الوثائق
+تعمل أدوات الإعداد داخل المتصفح محليًا. أمثلة النشر السحابي دون تدخل موجودة في [`deploy/cloud-init/`](deploy/cloud-init/)؛ ويعمل المثبّت العام دون تفاعل عند غياب TTY أو ضبط `XUI_NONINTERACTIVE=1`.
 
-[دليل التثبيت (بالإنجليزية)](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/)
+## المساهمة
 
-## 📄 الترخيص
+- [دليل المساهمة](CONTRIBUTING.md)
+- [سياسة الأمان](SECURITY.md)
+- [الإصدارات](https://github.com/Mr-huzhifei/Huzfvpn/releases)
+- [المشكلات والملاحظات](https://github.com/Mr-huzhifei/Huzfvpn/issues)
 
-هذا المستودع مرخّص بموجب [GNU GPL-3.0](LICENSE). قد تخضع المكونات والبيانات التابعة لجهات خارجية لتراخيص إضافية.
+## الترخيص
 
-## 🤝 المساهمة
-
-نرحب بالمساهمات؛ راجع [دليل المساهمة](CONTRIBUTING.md).
-
-## 🔐 الأمان والإبلاغ
-
-لإبلاغنا عن مشكلة أمنية، اتبع [سياسة الأمان](SECURITY.md).
+يصدر Huzf بموجب [GNU GPL-3.0](LICENSE). قد تخضع مكونات وبيانات الجهات الخارجية لتراخيص منفصلة؛ راجع الإشعارات المرفقة.
