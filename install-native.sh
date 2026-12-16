@@ -27,13 +27,9 @@ case "$native_os" in
         ;;
 esac
 
-random_credential() {
-    credential=$(openssl rand -hex 16) || return 1
-    case "$credential" in
-        ''|*[!0-9a-f]*) return 1 ;;
-    esac
-    [ "${#credential}" -eq 32 ] || return 1
-    printf '%s\n' "$credential"
+set_native_panel_credentials() {
+    panel_username=huzf
+    panel_password=huzf
 }
 
 shell_quote() {
@@ -331,12 +327,10 @@ installer_log=$(mktemp) || fail 'Could not create installer log.'
 trap 'rm -f "$installer_log"; [ -z "${installer_tmp:-}" ] || rm -f "$installer_tmp"' EXIT
 prepare_self_signed_certificate
 
-panel_username=${HUZF_USERNAME:-${XUI_USERNAME:-}}
-panel_password=${HUZF_PASSWORD:-${XUI_PASSWORD:-}}
-[ -n "$panel_username" ] || panel_username=$(random_credential) || fail 'Could not generate a secure panel username.'
-[ -n "$panel_password" ] || panel_password=$(random_credential) || fail 'Could not generate a secure panel password.'
+set_native_panel_credentials
 valid_credential "$panel_username" || fail 'Panel username must not contain control characters.'
 valid_credential "$panel_password" || fail 'Panel password must not contain control characters.'
+printf 'WARNING: native install uses the fixed credentials huzf/huzf; change the password immediately after first login.\n' >&2
 printf 'Installing Huzf for %s; public IPv4: %s\n' "$native_os" "$server_ip"
 printf 'Final panel settings: https://%s:2053/ — SQLite for new installs.\n' "$server_ip"
 

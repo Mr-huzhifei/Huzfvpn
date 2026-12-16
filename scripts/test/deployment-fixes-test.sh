@@ -64,19 +64,18 @@ for source in "$ROOT/huzf.sh" "$ROOT/install.sh"; do
  done
 printf 'PASS: installer port detection matches exact IPv4/IPv6 listener ports and rejects invalid values\n'
 
-# Native defaults are cryptographic, while sourced result credentials remain literal.
-native_fn=$(extract_function "$ROOT/install-native.sh" random_credential)
+# The native credential selector keeps the agreed account while result quoting stays safe.
+credential_fn=$(extract_function "$ROOT/install-native.sh" set_native_panel_credentials)
 quote_fn=$(extract_function "$ROOT/install-native.sh" shell_quote)
 valid_fn=$(extract_function "$ROOT/install-native.sh" valid_credential)
-eval "$native_fn"
+[[ -n "$credential_fn" ]] || fail 'native credential selector is missing'
+eval "$credential_fn"
 eval "$quote_fn"
 eval "$valid_fn"
-random_user=$(random_credential) || fail 'random username generation failed'
-random_pass=$(random_credential) || fail 'random password generation failed'
-[[ "$random_user" =~ ^[0-9a-f]{32}$ && "$random_pass" =~ ^[0-9a-f]{32}$ ]] || fail 'random credentials are not 128-bit lowercase hex strings'
-[[ "$random_user" != "$random_pass" ]] || fail 'random credential calls repeated the same value'
+set_native_panel_credentials
+[[ "$panel_username" == huzf && "$panel_password" == huzf ]] || fail 'native credential selector changed the requested credentials'
 credential='x$(touch /tmp/native-credential-pwned); `id` ; with spaces'
-valid_credential "$credential" || fail 'printable custom credentials were rejected'
+valid_credential "$credential" || fail 'printable credential values were rejected'
 bad_credential=$'bad\nvalue'
 if valid_credential "$bad_credential"; then fail 'credential newline was accepted'; fi
 printf 'HUZF_USERNAME=%s\nHUZF_PASSWORD=%s\n' "$(shell_quote "$credential")" "$(shell_quote "$credential")" > "$TEMP/credentials.env"
@@ -84,7 +83,7 @@ printf 'HUZF_USERNAME=%s\nHUZF_PASSWORD=%s\n' "$(shell_quote "$credential")" "$(
 . "$TEMP/credentials.env"
 [[ "$HUZF_USERNAME" == "$credential" && "$HUZF_PASSWORD" == "$credential" ]] || fail 'sourced credentials did not round-trip literally'
 [[ ! -e /tmp/native-credential-pwned ]] || fail 'credential result file executed interpolated shell input'
-printf 'PASS: native credentials use secure random defaults and safely round-trip custom values\n'
+printf 'PASS: native credential result quoting is safe\n'
 
 # Exercise the real native jail generator in a temporary Fail2ban tree.
 generator=$(extract_function "$ROOT/huzf.sh" create_iplimit_jails | sed "s|/etc/fail2ban|$TEMP/fail2ban|g")
