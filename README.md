@@ -20,10 +20,9 @@
 
 </div>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./media/01-overview-dark.png">
-  <img src="./media/01-overview-light.png" alt="Huzf 控制面板总览" width="100%">
-</picture>
+<p align="center">
+  <img src="./media/huzf-dashboard-overview.png" alt="Huzf 系统状态总览" width="100%">
+</p>
 
 ## 控制平面，一览全局
 

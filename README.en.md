@@ -20,10 +20,9 @@
 
 </div>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./media/01-overview-dark.png">
-  <img src="./media/01-overview-light.png" alt="Huzf control panel overview" width="100%">
-</picture>
+<p align="center">
+  <img src="./media/huzf-dashboard-overview.png" alt="Huzf system status overview" width="100%">
+</p>
 
 ## Control plane, at a glance
 
