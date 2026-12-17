@@ -64,6 +64,20 @@ for source in "$ROOT/huzf.sh" "$ROOT/install.sh"; do
  done
 printf 'PASS: installer port detection matches exact IPv4/IPv6 listener ports and rejects invalid values\n'
 
+native_port_fn=$(extract_function "$ROOT/install-native.sh" select_native_port)
+[[ -n "$native_port_fn" ]] || fail 'native port selector was not found'
+eval "$native_port_fn"
+unset HUZF_NATIVE_PORT
+[[ "$(select_native_port)" == 443 ]] || fail 'native installer default port is not 443'
+HUZF_NATIVE_PORT=8443
+[[ "$(select_native_port)" == 8443 ]] || fail 'native installer ignored an explicit port override'
+for invalid in 0 65536 abc '44;touch'; do
+    HUZF_NATIVE_PORT=$invalid
+    if select_native_port >/dev/null 2>&1; then fail "native installer accepted invalid port $invalid"; fi
+done
+unset HUZF_NATIVE_PORT
+printf 'PASS: native installer defaults to 443, honors the port override, and rejects invalid ports\n'
+
 # The native credential selector keeps the agreed account while result quoting stays safe.
 credential_fn=$(extract_function "$ROOT/install-native.sh" set_native_panel_credentials)
 quote_fn=$(extract_function "$ROOT/install-native.sh" shell_quote)

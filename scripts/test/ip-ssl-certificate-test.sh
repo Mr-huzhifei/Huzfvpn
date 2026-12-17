@@ -5,15 +5,20 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 source "${IP_SSL_TEST_HELPERS:-$ROOT/scripts/lib/ip-ssl.sh}"
 TEMP=$(mktemp -d)
 trap 'rm -rf "$TEMP"' EXIT
+CA_TEMP="$TEMP"
+if command -v cygpath >/dev/null 2>&1; then CA_TEMP=$(cygpath -m "$TEMP"); fi
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 export ACME_LOG="$TEMP/arguments" RELOAD_LOG="$TEMP/reloads" CRON_FILE="$TEMP/crontab"
 export ISSUE_MODE=ok RENEW_MODE=ok INSTALL_MODE=ok RELOAD_FAIL=0
-export SSL_CERT_FILE="$TEMP/ca.pem"
+export SSL_CERT_FILE="$CA_TEMP/ca.pem"
+CA_INDEX="$CA_TEMP/ca-index"
+CA_SERIAL="$CA_TEMP/ca-serial"
+CA_NEW_CERTS="$CA_TEMP"
 ipv4=198.51.100.8
 ipv6=2001:4860::1
 port=$((20000+RANDOM))
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3 \
-    -subj /CN=IP-fixture-CA -keyout "$TEMP/ca.key" -out "$SSL_CERT_FILE" >/dev/null 2>&1
+    -subj /CN=IP-fixture-CA -keyout "$CA_TEMP/ca.key" -out "$SSL_CERT_FILE" >/dev/null 2>&1
 serial=0
 touch "$TEMP/ca-index"
 printf '01\n' > "$TEMP/ca-serial"
@@ -21,9 +26,9 @@ cat > "$TEMP/ca.conf" <<EOF
 [ca]
 default_ca = fixture
 [fixture]
-database = $TEMP/ca-index
-serial = $TEMP/ca-serial
-new_certs_dir = $TEMP
+database = $CA_INDEX
+serial = $CA_SERIAL
+new_certs_dir = $CA_NEW_CERTS
 default_md = sha256
 policy = subject
 [subject]
@@ -39,11 +44,11 @@ for name in old new later v4 dns expired; do
         -subj "/CN=$name" -keyout "$TEMP/$name.key" -out "$TEMP/$name.csr" >/dev/null 2>&1
     printf 'subjectAltName=%s\n' "$san" > "$TEMP/ext"
     if [[ "$name" == expired ]]; then
-        openssl ca -config "$TEMP/ca.conf" -in "$TEMP/$name.csr" -cert "$SSL_CERT_FILE" -keyfile "$TEMP/ca.key" \
+        openssl ca -config "$TEMP/ca.conf" -in "$TEMP/$name.csr" -cert "$SSL_CERT_FILE" -keyfile "$CA_TEMP/ca.key" \
             -startdate 20200101000000Z -enddate 20200102000000Z -batch -notext \
             -extfile "$TEMP/ext" -out "$TEMP/$name.pem" >/dev/null 2>&1
     else
-        openssl x509 -req -in "$TEMP/$name.csr" -CA "$SSL_CERT_FILE" -CAkey "$TEMP/ca.key" \
+        openssl x509 -req -in "$TEMP/$name.csr" -CA "$SSL_CERT_FILE" -CAkey "$CA_TEMP/ca.key" \
             -set_serial "$((++serial))" -days 2 -extfile "$TEMP/ext" -out "$TEMP/$name.pem" >/dev/null 2>&1
     fi
     cat "$SSL_CERT_FILE" >> "$TEMP/$name.pem"
@@ -53,11 +58,20 @@ mkdir "$TEMP/mockbin" "$TEMP/acme home" "$TEMP/legacy certificates"
 export PATH="$TEMP/mockbin:$PATH"
 printf '13 0 * * * /unrelated-cron\n' > "$CRON_FILE"
 acme="$TEMP/acme home/acme.sh"
+acme_home="${acme%/*}"
 legacy="$TEMP/legacy certificates"
 cert_dir="$TEMP/cert's directory"
-state="$cert_dir/.xui-ip-ssl"
+state="$cert_dir/.huzf-ip-ssl"
 runner="$state/renew-v1"
-mkdir -p "$cert_dir" "$legacy/$ipv4" "$legacy/${ipv4}_ecc" "$legacy/example.net_ecc"
+legacy_state="$cert_dir/.xui-ip-ssl"
+mkdir -p "$cert_dir" "$legacy_state" "$legacy/$ipv4" "$legacy/${ipv4}_ecc" "$legacy/example.net_ecc"
+printf 'legacy state marker\n' > "$legacy_state/legacy-state.marker"
+old_runner=$(ip_ssl_shell_quote "$legacy_state/renew-v1")
+printf '19 * * * * %s # x-ui managed IP certificate\n' "$old_runner" >> "$CRON_FILE"
+mkdir -p "$acme_home"
+printf 'legacy cron lock\n' > "$acme_home/.xui-ip-crontab.lock"
+old_cron_lock="$acme_home/.xui-ip-crontab.lock"
+new_cron_lock="$acme_home/.huzf-ip-crontab.lock"
 printf "CERT_HOME='%s'\n" "$legacy" > "${acme%/*}/account.conf"
 printf 'unrelated certificate\n' > "$legacy/example.net_ecc/marker"
 for suffix in '' _ecc; do
@@ -181,6 +195,7 @@ if ! live_is old || ! legacy_is_intact; then fail 'cron registration failure cha
 
 ISSUE_MODE=interrupt reject issue
 if [[ ! -d "$state/pending" || -e "$legacy/$ipv4" || -e "$legacy/${ipv4}_ecc" ]]; then
+    cat "$TEMP/rejected" >&2
     fail 'issuance interruption did not leave retired legacy entries in the journal'
 fi
 cron_command=$(sed -n 's/^19 \* \* \* \* //p' "$CRON_FILE")
@@ -228,13 +243,13 @@ printf 'PASS: issuance, installation, SAN, key, partial and permission failures 
 
 # shellcheck disable=SC2317,SC2329
 mv() {
-    if [[ "$*" == *'.xui-retired-'* && "${!#}" == "$legacy/${ipv4}_ecc" ]]; then return 1; fi
+    if [[ "$*" == *'.huzf-retired-'* && "${!#}" == "$legacy/${ipv4}_ecc" ]]; then return 1; fi
     command mv "$@"
 }
 ISSUE_MODE=fail
 reject issue
 grep -Fq "$state/pending" "$TEMP/rejected" || fail 'journal location missing from recovery error'
-compgen -G "$legacy/.xui-retired-*-${ipv4}_ecc" >/dev/null || fail 'only renewal recovery copy was discarded'
+compgen -G "$legacy/.huzf-retired-*-${ipv4}_ecc" >/dev/null || fail 'only renewal recovery copy was discarded'
 unset -f mv
 reject issue
 legacy_is_intact || fail 'subsequent attempt did not finish ACME recovery'
@@ -295,8 +310,8 @@ if ! live_is new; then fail 'cleanup interruption changed the committed pair'; f
 recovery_status=0
 RENEW_MODE=skip "$runner" || recovery_status=$?
 if [[ "$(readlink -- "$state/current")" != "$committed" ||
-    "$(readlink -- "$cert_dir/fullchain.pem")" != .xui-ip-ssl/current/fullchain.pem ||
-    "$(readlink -- "$cert_dir/privkey.pem")" != .xui-ip-ssl/current/privkey.pem ]] || ! live_is new; then
+    "$(readlink -- "$cert_dir/fullchain.pem")" != .huzf-ip-ssl/current/fullchain.pem ||
+    "$(readlink -- "$cert_dir/privkey.pem")" != .huzf-ip-ssl/current/privkey.pem ]] || ! live_is new; then
     fail 'scheduled recovery replaced the committed aliases after interrupted cleanup'
 fi
 ((recovery_status == 0)) || fail 'scheduled recovery did not survive interrupted journal cleanup'
@@ -321,7 +336,12 @@ printf "Le_Alt='no'\n" > "$legacy/$ipv4/$ipv4.conf"
 [[ "$(grep -cx 'arg=--listen-v4' "$ACME_LOG")" == 1 && "$(grep -cx 'arg=--listen-v6' "$ACME_LOG")" == 1 ]] || fail 'dual-stack flags absent'
 [[ "$(grep -cx "arg=$ipv6" "$ACME_LOG")" == 1 ]] || fail 'IPv6 SAN duplicated or missing'
 grep -Fq '/unrelated-cron' "$CRON_FILE" || fail 'crontab lost an unrelated entry'
-[[ "$(grep -c 'x-ui managed IP certificate' "$CRON_FILE")" == 1 ]] || fail 'persistent cron missing or duplicated'
+[[ "$(grep -c 'huzf managed IP certificate' "$CRON_FILE")" == 1 ]] || fail 'persistent Huzf renewal cron is missing or duplicated'
+if grep -Fq 'x-ui managed IP certificate' "$CRON_FILE"; then fail 'legacy XUI renewal cron was not retired'; fi
+[[ -L "$legacy_state" && "$(readlink -- "$legacy_state")" == .huzf-ip-ssl ]] || fail 'legacy state path was not retained as a compatibility link'
+[[ "$(cat "$state/legacy-state.marker")" == 'legacy state marker' ]] || fail 'legacy IP certificate state was not migrated intact'
+[[ -f "$state/renew-v1" && "$(stat -c '%a' "$state/renew-v1")" == 700 ]] || fail 'Huzf renewal runner was not installed during migration'
+[[ -f "$old_cron_lock" && ! -L "$old_cron_lock" && -f "$new_cron_lock" && ! -L "$new_cron_lock" ]] || fail 'Huzf and legacy cron locks are not both preserved for serialization'
 cmp "$TEMP/account.conf" "${acme%/*}/account.conf" || fail 'global account config changed'
 grep -qx 'unrelated certificate' "$legacy/example.net_ecc/marker"
 export RELOAD_FAIL=0 RENEW_MODE=skip

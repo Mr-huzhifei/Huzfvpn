@@ -252,6 +252,12 @@ prepare_self_signed_certificate() {
     fi
 }
 
+select_native_port() {
+    local configured_port=${HUZF_NATIVE_PORT:-443}
+    case "$configured_port" in ''|*[!0-9]*) printf 'HUZF_NATIVE_PORT must be a decimal port from 1 to 65535.\n' >&2; return 1 ;; esac
+    awk -v port="$configured_port" 'BEGIN { if (port + 0 < 1 || port + 0 > 65535) exit 1; printf "%.0f\n", port + 0 }'
+}
+
 is_port_in_use() {
     port=${1:-}
     case "$port" in
@@ -293,18 +299,19 @@ write_panel_port_environment() {
     if [ -f "$env_file" ]; then
         awk '!/^(HUZF_PORT|XUI_PORT)=/' "$env_file" > "$env_temp" || { rm -f "$env_temp"; return 1; }
     fi
-    printf 'HUZF_PORT=2053\nXUI_PORT=2053\n' >> "$env_temp" || { rm -f "$env_temp"; return 1; }
+    printf 'HUZF_PORT=%s\nXUI_PORT=%s\n' "$panel_port" "$panel_port" >> "$env_temp" || { rm -f "$env_temp"; return 1; }
     if ! chmod 600 "$env_temp" || ! mv -f "$env_temp" "$env_file"; then
         rm -f "$env_temp"
         return 1
     fi
 }
 
+panel_port=$(select_native_port) || fail 'Could not select the native panel port.'
 server_ip=$(detect_public_ipv4)
 configure_timezone
 stop_panel
-if is_port_in_use 2053; then
-    fail 'TCP 2053 is occupied. Stop its listener before running the installer.'
+if is_port_in_use "$panel_port"; then
+    fail "TCP $panel_port is occupied. Stop its listener or set HUZF_NATIVE_PORT before running the installer."
 fi
 cert_dir=${HUZF_SELF_SIGNED_CERT_DIR:-/root/cert/huzf-self-signed}
 cert_file="$cert_dir/current/fullchain.pem"
@@ -332,13 +339,13 @@ valid_credential "$panel_username" || fail 'Panel username must not contain cont
 valid_credential "$panel_password" || fail 'Panel password must not contain control characters.'
 printf 'WARNING: native install uses the fixed credentials huzf/huzf; change the password immediately after first login.\n' >&2
 printf 'Installing Huzf for %s; public IPv4: %s\n' "$native_os" "$server_ip"
-printf 'Final panel settings: https://%s:2053/ — SQLite for new installs.\n' "$server_ip"
+printf 'Final panel settings: https://%s:%s/ — SQLite for new installs.\n' "$server_ip" "$panel_port"
 
 status=0
 XUI_NONINTERACTIVE=1 HUZF_NONINTERACTIVE=1 \
 XUI_NATIVE_SELF_SIGNED=0 HUZF_NATIVE_SELF_SIGNED=0 \
 XUI_SSL_MODE=none HUZF_SSL_MODE=none \
-XUI_PANEL_PORT=2053 HUZF_PANEL_PORT=2053 \
+XUI_PANEL_PORT=$panel_port HUZF_PANEL_PORT=$panel_port \
 XUI_USERNAME="$panel_username" HUZF_USERNAME="$panel_username" \
 XUI_PASSWORD="$panel_password" HUZF_PASSWORD="$panel_password" \
 XUI_WEB_BASE_PATH=/ HUZF_WEB_BASE_PATH=/ \
@@ -362,17 +369,17 @@ panel="$panel_folder/huzf"
 [ -x "$panel" ] || { cat "$installer_log" >&2; fail "Panel binary not found at $panel."; }
 
 stop_panel
-if is_port_in_use 2053; then
+if is_port_in_use "$panel_port"; then
     cat "$installer_log" >&2
-    fail 'TCP 2053 is occupied by another process; stop it and retry.'
+    fail "TCP $panel_port is occupied by another process; stop it and retry."
 fi
 
-settings_output=$("$panel" setting -username "$panel_username" -password "$panel_password" -port 2053 -webBasePath / 2>&1) || {
+settings_output=$("$panel" setting -username "$panel_username" -password "$panel_password" -port "$panel_port" -webBasePath / 2>&1) || {
     cat "$installer_log" >&2
     printf '%s\n' "$settings_output" >&2
-    fail 'Could not apply the generated account, root path, and TCP 2053.'
+    fail "Could not apply the generated account, root path, and TCP $panel_port."
 }
-for expected in 'Port set successfully: 2053' 'Username and password updated successfully' 'Base URI path set successfully'; do
+for expected in "Port set successfully: $panel_port" 'Username and password updated successfully' 'Base URI path set successfully'; do
     printf '%s\n' "$settings_output" | grep -Fxq "$expected" || {
         printf '%s\n' "$settings_output" >&2
         fail "Panel did not confirm: $expected"
@@ -385,31 +392,31 @@ cert_expiry=$(openssl x509 -in "$cert_file" -noout -enddate | cut -d= -f2-)
 printf 'Generated certificate expires: %s\n' "$cert_expiry"
 
 settings=$("$panel" setting -show true 2>&1) || fail 'Could not read back panel settings.'
-printf '%s\n' "$settings" | grep -Fxq 'port: 2053' || fail 'Panel port verification failed.'
+printf '%s\n' "$settings" | grep -Fxq "port: $panel_port" || fail 'Panel port verification failed.'
 printf '%s\n' "$settings" | grep -Fxq 'webBasePath: /' || fail 'Panel root path verification failed.'
 printf '%s\n' "$settings" | grep -Fxq 'hasDefaultCredential: false' || fail 'Generated credentials were not saved.'
 cert_settings=$("$panel" setting -getCert true 2>&1) || fail 'Could not read back certificate settings.'
 printf '%s\n' "$cert_settings" | grep -Fxq "cert: $cert_file" || fail 'Panel certificate path verification failed.'
 printf '%s\n' "$cert_settings" | grep -Fxq "key: $key_file" || fail 'Panel private key path verification failed.'
-write_panel_port_environment || fail 'Could not persist panel port 2053 in the service configuration.'
+write_panel_port_environment || fail "Could not persist panel port $panel_port in the service configuration."
 
 if [ "$native_os" = alpine ]; then
     rc-update add huzf default >/dev/null 2>&1 || true
-    rc-service huzf restart || fail 'Could not restart Huzf on TCP 2053.'
+    rc-service huzf restart || fail "Could not restart Huzf on TCP $panel_port."
 else
-    systemctl restart huzf || fail 'Could not restart Huzf on TCP 2053.'
+    systemctl restart huzf || fail "Could not restart Huzf on TCP $panel_port."
 fi
 
 attempt=0
 while [ "$attempt" -lt 20 ]; do
-    if openssl s_client -connect 127.0.0.1:2053 -CAfile "$cert_file" -verify_ip "$server_ip" \
+    if openssl s_client -connect 127.0.0.1:$panel_port -CAfile "$cert_file" -verify_ip "$server_ip" \
         -verify_return_error -brief </dev/null >/dev/null 2>&1; then
         break
     fi
     attempt=$((attempt + 1))
     sleep 1
 done
-[ "$attempt" -lt 20 ] || fail 'HTTPS did not become ready on TCP 2053 with the IP-SAN certificate.'
+[ "$attempt" -lt 20 ] || fail "HTTPS did not become ready on TCP $panel_port with the IP-SAN certificate."
 
 api_token=$("$panel" setting -getApiToken 2>/dev/null | awk -F': ' '/^apiToken: / {print $2; exit}')
 username_env=$(shell_quote "$panel_username") || fail 'Could not encode panel username for the installation result.'
@@ -426,13 +433,13 @@ result_tmp=$(mktemp /etc/huzf/install-result.env.tmp.XXXXXX) || fail 'Could not 
     umask 077
     {
         printf 'HUZF_USERNAME=%s\nHUZF_PASSWORD=%s\n' "$username_env" "$password_env"
-        printf 'HUZF_PANEL_PORT=2053\nHUZF_WEB_BASE_PATH=/\n'
+        printf 'HUZF_PANEL_PORT=%s\nHUZF_WEB_BASE_PATH=/\n' "$panel_port"
         printf 'HUZF_ACCESS_URL=%s\nHUZF_API_TOKEN=%s\nHUZF_DB_TYPE=%s\n' \
-            "https://${server_ip}:2053/" "$(shell_quote "$api_token")" "$saved_db_type"
+            "https://${server_ip}:$panel_port/" "$(shell_quote "$api_token")" "$saved_db_type"
         printf 'XUI_USERNAME=%s\nXUI_PASSWORD=%s\n' "$username_env" "$password_env"
-        printf 'XUI_PANEL_PORT=2053\nXUI_WEB_BASE_PATH=/\n'
+        printf 'XUI_PANEL_PORT=%s\nXUI_WEB_BASE_PATH=/\n' "$panel_port"
         printf 'XUI_ACCESS_URL=%s\nXUI_API_TOKEN=%s\nXUI_DB_TYPE=%s\n' \
-            "https://${server_ip}:2053/" "$(shell_quote "$api_token")" "$saved_db_type"
+            "https://${server_ip}:$panel_port/" "$(shell_quote "$api_token")" "$saved_db_type"
     } > "$result_tmp"
 ) || fail 'Could not write installation result.'
 if ! chmod 600 "$result_tmp" || ! mv -f "$result_tmp" "$result_file"; then
@@ -440,5 +447,5 @@ if ! chmod 600 "$result_tmp" || ! mv -f "$result_tmp" "$result_file"; then
     fail 'Could not save installation result.'
 fi
 
-printf '\nInstallation complete.\nAccess URL: https://%s:2053/\nPort: 2053\nUsername: %s\nCredentials: /etc/huzf/install-result.env (mode 600)\nDatabase: %s\nSelf-signed certificate: 100-year validity.\n' \
-    "$server_ip" "$panel_username" "$saved_db_type"
+printf '\nInstallation complete.\nAccess URL: https://%s:%s/\nPort: %s\nUsername: %s\nCredentials: /etc/huzf/install-result.env (mode 600)\nDatabase: %s\nSelf-signed certificate: 100-year validity.\n' \
+    "$server_ip" "$panel_port" "$panel_port" "$panel_username" "$saved_db_type"

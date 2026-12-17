@@ -133,7 +133,7 @@ ip_ssl_select_ipv6() {
     local -a candidates=() labels=()
     if [[ -n "$configured" ]]; then
         if ! ip_ssl_public_ipv6 "$configured"; then
-            printf 'Invalid public IPv6 in XUI_SSL_IPV6: %s\n' "$configured" >&2
+            printf 'Invalid public IPv6 address: %s\n' "$configured" >&2
             return 1
         fi
         printf '%s\n' "$configured"
@@ -192,7 +192,7 @@ ip_ssl_select_ipv6() {
 
 ip_ssl_dual_stack_probe() (
     local port="$1" probe_dir pid4='' pid6='' attempt body4 body6 serve
-    local marker="xui-acme-$$-$RANDOM"
+    local marker="huzf-acme-$$-$RANDOM"
     [[ "$port" =~ ^[0-9]{1,5}$ ]] && ((10#$port >= 1 && 10#$port <= 65535)) || return 1
     command -v socat > /dev/null 2>&1 && command -v curl > /dev/null 2>&1 || return 1
     probe_dir=$(mktemp -d) || return 1
@@ -251,6 +251,11 @@ ip_ssl_enable_openrc_cron() {
     fi
 }
 
+ip_ssl_managed_state_exists() {
+    local dir="$1"
+    [[ -f "$dir/.huzf-ip-ssl/current/config" || -f "$dir/.xui-ip-ssl/current/config" ]]
+}
+
 # The public paths always resolve through one generation pointer after migration.
 ip_ssl_link() {
     local state="$1" target="$2" link="$3"
@@ -259,16 +264,54 @@ ip_ssl_link() {
         mv -Tf -- "$state/pending/link" "$link"
 }
 
+ip_ssl_atomic_link() {
+    local target="$1" link="$2" temp
+    temp=$(mktemp "${link%/*}/.huzf-link.XXXXXX") || return 1
+    rm -f -- "$temp" && ln -s -- "$target" "$temp" && mv -Tf -- "$temp" "$link" || {
+        rm -f -- "$temp"
+        return 1
+    }
+}
+
 ip_ssl_lock() {
-    local dir="$1" state="$1/.xui-ip-ssl"
+    local dir="$1" state="$1/.huzf-ip-ssl" legacy="$1/.xui-ip-ssl" legacy_target
+    local migration="$1/.huzf-ip-ssl-migration.lock"
     command -v flock >/dev/null || { printf 'IP certificates require flock. Install it and retry.\n' >&2; return 1; }
     umask 077
     mkdir -p -- "$dir" || return 1
     [[ -d "$dir" && ! -L "$dir" && -O "$dir" ]] || return 1
     chmod go-w -- "$dir" || return 1
-    [[ ! -L "$state" ]] && mkdir -p -- "$state" && [[ -O "$state" ]] && chmod 700 -- "$state" || return 1
-    exec 9>>"$state/lock" || return 1
-    flock -x 9
+    exec 8>>"$migration" && flock -x 8 || return 1
+    if [[ -d "$legacy" && ! -L "$legacy" ]]; then
+        [[ -O "$legacy" ]] || { printf 'Legacy IP certificate state is not owned by this user: %s\n' "$legacy" >&2; return 1; }
+        if [[ -e "$state" || -L "$state" ]]; then
+            printf 'Both legacy and Huzf IP certificate state exist; inspect %s and %s before retrying.\n' "$legacy" "$state" >&2
+            return 1
+        fi
+        chmod go-w -- "$legacy" || return 1
+        exec 9>>"$legacy/lock" && flock -x 9 || return 1
+        ip_ssl_write_runner "$legacy" || { exec 9>&-; return 1; }
+        if ! mv -T -- "$legacy" "$state"; then exec 9>&-; return 1; fi
+        if ! ip_ssl_atomic_link .huzf-ip-ssl "$legacy"; then
+            mv -T -- "$state" "$legacy" || printf 'Legacy IP certificate data remains at %s; restore access before retrying.\n' "$state" >&2
+            exec 9>&-
+            return 1
+        fi
+    elif [[ -L "$legacy" ]]; then
+        legacy_target=$(readlink -- "$legacy") || return 1
+        [[ "$legacy_target" == .huzf-ip-ssl ]] || { printf 'Unexpected legacy IP certificate path at %s.\n' "$legacy" >&2; return 1; }
+        [[ -d "$state" && ! -L "$state" && -O "$state" ]] || return 1
+        exec 9>>"$state/lock" || return 1
+        flock -x 9 || return 1
+    elif [[ -e "$legacy" ]]; then
+        printf 'Cannot safely migrate legacy IP certificate state at %s.\n' "$legacy" >&2
+        return 1
+    else
+        [[ ! -L "$state" ]] && mkdir -p -- "$state" && [[ -O "$state" ]] && chmod 700 -- "$state" || return 1
+        exec 9>>"$state/lock" || return 1
+        flock -x 9 || return 1
+    fi
+    exec 8>&-
 }
 
 # An old cron can have sourced a legacy config already. Check on both sides
@@ -337,7 +380,7 @@ ip_ssl_retire_legacy() {
         [[ -d "$home/$name" ]] || continue
         # Journal before the same-directory rename so a crash can restore it.
         printf '%s\n' "$name" >> "$state/pending/legacy" &&
-            mv -T -- "$home/$name" "$home/.xui-retired-$gen-$name" || return 1
+            mv -T -- "$home/$name" "$home/.huzf-retired-$gen-$name" || return 1
     done
     if ip_ssl_legacy_busy "$acme"; then
         printf 'An existing acme.sh command started during migration. Retry IP certificate setup after it exits.\n' >&2
@@ -346,8 +389,8 @@ ip_ssl_retire_legacy() {
 }
 
 ip_ssl_recover() {
-    local dir="$1" state="$1/.xui-ip-ssl" pending="$1/.xui-ip-ssl/pending"
-    local gen home='' current='' entry held file name failed=0 previous=''
+    local dir="$1" state="$1/.huzf-ip-ssl" pending="$1/.huzf-ip-ssl/pending"
+    local gen home='' current='' entry held legacy_held file name failed=0 previous=''
     # These directories are unpublished work or journals already detached from recovery.
     if ! rm -rf -- "$state/pending-init" "$state/pending-cleanup"; then
         printf 'Could not remove disposable IP certificate files at %s.\n' "$state" >&2
@@ -369,8 +412,8 @@ ip_ssl_recover() {
         # Commit is the pointer swap. Never roll back a committed generation.
         if [[ -f "$pending/legacy" ]]; then
             while IFS= read -r entry; do
-                ip_ssl_ipv4 "${entry%_ecc}" && [[ -n "$home" ]] &&
-                    rm -rf -- "$home/.xui-retired-$gen-$entry" || failed=1
+                ip_ssl_ipv4 "${entry%_ecc}" && [[ -n "$home" ]] || { failed=1; continue; }
+                rm -rf -- "$home/.huzf-retired-$gen-$entry" "$home/.xui-retired-$gen-$entry" || failed=1
             done < "$pending/legacy"
         fi
         if [[ -f "$state/$gen/previous" ]]; then IFS= read -r previous < "$state/$gen/previous" || failed=1; fi
@@ -396,7 +439,9 @@ ip_ssl_recover() {
         if ((!failed)) && [[ -f "$pending/legacy" ]]; then
             while IFS= read -r entry; do
                 if ! ip_ssl_ipv4 "${entry%_ecc}" || [[ -z "$home" ]]; then failed=1; continue; fi
-                held="$home/.xui-retired-$gen-$entry"
+                held="$home/.huzf-retired-$gen-$entry"
+                legacy_held="$home/.xui-retired-$gen-$entry"
+                [[ -e "$held" ]] || held="$legacy_held"
                 if [[ -e "$held" ]]; then
                     if [[ -e "$home/$entry" || -L "$home/$entry" ]] ||
                         ! mv -T -- "$held" "$home/$entry"; then
@@ -427,11 +472,15 @@ ip_ssl_recover() {
 }
 
 ip_ssl_aliases() {
-    local dir="$1" state="$1/.xui-ip-ssl" pending="$1/.xui-ip-ssl/pending"
+    local dir="$1" state="$1/.huzf-ip-ssl" pending="$1/.huzf-ip-ssl/pending"
     local file seed
     if [[ -f "$state/current/config" ]]; then
         for file in fullchain.pem privkey.pem; do
-            [[ "$(readlink -- "$dir/$file")" == ".xui-ip-ssl/current/$file" ]] || return 1
+            case "$(readlink -- "$dir/$file")" in
+                ".huzf-ip-ssl/current/$file") ;;
+                ".xui-ip-ssl/current/$file") ip_ssl_link "$state" ".huzf-ip-ssl/current/$file" "$dir/$file" || return 1 ;;
+                *) return 1 ;;
+            esac
         done
         return 0
     fi
@@ -447,7 +496,7 @@ ip_ssl_aliases() {
     ip_ssl_link "$state" "${seed##*/}" "$state/current" &&
         touch "$pending/live-changing" || return 1
     for file in fullchain.pem privkey.pem; do
-        ip_ssl_link "$state" ".xui-ip-ssl/current/$file" "$dir/$file" || return 1
+        ip_ssl_link "$state" ".huzf-ip-ssl/current/$file" "$dir/$file" || return 1
     done
 }
 
@@ -473,20 +522,27 @@ ip_ssl_reload() {
 }
 
 ip_ssl_schedule() (
-    local state="$1" home="$2" command line existing
+    local state="$1" home="$2" command legacy_command line existing filtered=''
+    local legacy_state="${state%/.huzf-ip-ssl}/.xui-ip-ssl" cron_line current_found=0 legacy_found=0
     [[ "$state" != *[$'\n\r%']* ]] || return 1
-    # Different destinations share the user's crontab, but can order and stage in parallel.
-    exec 8>>"$home/.xui-ip-crontab.lock" && flock -x 8 || return 1
+    exec 8>>"$home/.huzf-ip-crontab.lock" && flock -x 8 || return 1
+    exec 7>>"$home/.xui-ip-crontab.lock" && flock -x 7 || return 1
     command=$(ip_ssl_shell_quote "$state/renew-v1")
-    line="19 * * * * $command # x-ui managed IP certificate"
+    legacy_command=$(ip_ssl_shell_quote "$legacy_state/renew-v1")
+    line="19 * * * * $command # huzf managed IP certificate"
     if ! existing=$(LC_ALL=C crontab -l 2>&1); then
         case "$existing" in
             *"no crontab for "*|*"No such file or directory"*) existing='' ;;
             *) printf 'Could not read crontab: %s\n' "$existing" >&2; return 1 ;;
         esac
     fi
-    if grep -Fxq -- "$line" <<< "$existing"; then return 0; fi
-    { printf '%s\n' "$existing"; printf '%s\n' "$line"; } | crontab -
+    while IFS= read -r cron_line; do
+        if [[ "$cron_line" == "$line" ]]; then current_found=1; continue; fi
+        if [[ "$cron_line" == "19 * * * * $legacy_command # x-ui managed IP certificate" ]]; then legacy_found=1; continue; fi
+        filtered+="$cron_line"$'\n'
+    done <<< "$existing"
+    ((current_found && !legacy_found)) && return 0
+    { printf '%s' "$filtered"; printf '%s\n' "$line"; } | crontab -
 )
 
 ip_ssl_account_config() (
@@ -517,7 +573,7 @@ ip_ssl_legacy_home() (
 
 ip_ssl_transaction() (
     local action="$1" acme="$2" ipv4="$3" ipv6="$4" port="$5" dir="$6" reload="$7"
-    local state="$dir/.xui-ip-ssl" pending="$dir/.xui-ip-ssl/pending" home="${acme%/*}"
+    local state="$dir/.huzf-ip-ssl" pending="$dir/.huzf-ip-ssl/pending" home="${acme%/*}"
     local work gen file previous rc legacy_home stage="$state/staging" pending_init="$state/pending-init"
     local -a scope domains=(-d "$ipv4")
     mkdir -- "$pending_init" || return 1
@@ -599,23 +655,31 @@ ip_ssl_transaction() (
 )
 
 ip_ssl_scheduled() (
-    local dir="$1" state="$1/.xui-ip-ssl" action="${2:-renew}"
+    local dir="$1" state="$1/.huzf-ip-ssl" action="${2:-renew}"
     local managed_acme managed_ipv4 managed_ipv6 managed_reload
     ip_ssl_lock "$dir" && ip_ssl_recover "$dir" || return 1
     [[ -f "$state/current/config" ]] || return 0
     # This file is generated with Bash quoting under the private state directory.
     # shellcheck disable=SC1091
     source "$state/current/config" || return 1
+    ip_ssl_write_runner "$state" || return 1
+    if ! ip_ssl_schedule "$state" "${managed_acme%/*}"; then
+        printf 'Could not migrate the IP certificate cron entry; renewal will continue through the existing task.\n' >&2
+    fi
     if [[ -f "$state/current/reload-pending" ]]; then ip_ssl_reload "$state/current" "$managed_reload"; fi
     ip_ssl_transaction "$action" "$managed_acme" "$managed_ipv4" "$managed_ipv6" '' "$dir" "$managed_reload"
 )
 
 ip_ssl_revoke_managed() (
-    local dir="$1" state="$1/.xui-ip-ssl" managed_acme managed_ipv4 gen account
+    local dir="$1" state="$1/.huzf-ip-ssl" managed_acme managed_ipv4 gen account
     ip_ssl_lock "$dir" && ip_ssl_recover "$dir" || return 1
     [[ -f "$state/current/config" ]] || return 1
     # shellcheck disable=SC1091
     source "$state/current/config" || return 1
+    if ! ip_ssl_write_runner "$state" || ! ip_ssl_schedule "$state" "${managed_acme%/*}"; then
+        printf 'Could not safely migrate the revoked certificate cron entry.\n' >&2
+        return 1
+    fi
     account=$(mktemp "$state/.account.XXXXXX") || return 1
     trap 'rm -f -- "$account"' EXIT
     ip_ssl_account_config "${managed_acme%/*}" "$state/current/acme" > "$account" || return 1
@@ -630,13 +694,13 @@ ip_ssl_write_runner() {
     local state="$1" temp
     temp=$(mktemp "$state/.runner.XXXXXX") || return 1
     if {
-        printf '#!/bin/bash\n# x-ui managed IP certificate deployment v1\n'
+        printf '#!/bin/bash\n# huzf managed IP certificate deployment v1\n'
         # The OpenRC service commands live in /sbin on Alpine.
         # shellcheck disable=SC2016
         printf 'export PATH="${PATH:+$PATH:}/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"\n'
-        declare -f ip_ssl_ipv4 ip_ssl_shell_quote ip_ssl_link ip_ssl_lock ip_ssl_legacy_busy \
+        declare -f ip_ssl_ipv4 ip_ssl_shell_quote ip_ssl_link ip_ssl_atomic_link ip_ssl_lock ip_ssl_legacy_busy \
             ip_ssl_retire_legacy ip_ssl_recover ip_ssl_aliases ip_ssl_validate_pair ip_ssl_reload \
-            ip_ssl_schedule ip_ssl_account_config ip_ssl_legacy_home ip_ssl_transaction ip_ssl_scheduled
+            ip_ssl_schedule ip_ssl_account_config ip_ssl_legacy_home ip_ssl_transaction ip_ssl_scheduled ip_ssl_write_runner
         # shellcheck disable=SC2016
         printf '\nip_ssl_scheduled "$(cd -- "$(dirname -- "$0")/.." && pwd -P)"\n'
     } > "$temp" && chmod 700 -- "$temp" && mv -Tf -- "$temp" "$state/renew-v1"; then
@@ -658,6 +722,6 @@ ip_ssl_issue_and_install() (
     ip_ssl_lock "$dir" && dir=$(cd -- "$dir" && pwd -P) && acme=$(readlink -f -- "$acme") &&
         ip_ssl_recover "$dir" || return 1
     ip_ssl_prepare_listener "$acme" "$port" "$ipv6" &&
-        ip_ssl_write_runner "$dir/.xui-ip-ssl" &&
+        ip_ssl_write_runner "$dir/.huzf-ip-ssl" &&
         ip_ssl_transaction issue "$acme" "$ipv4" "$ipv6" "$port" "$dir" "$reload"
 )
