@@ -10,6 +10,7 @@ trap 'rm -rf "$TEMP"' EXIT
 export red='' green='' yellow='' blue='' plain='' release=ubuntu
 source /dev/stdin < <(awk '/^# BEGIN GENERATED IP SSL HELPERS/ {block=1;next} /^# END GENERATED IP SSL HELPERS/ {block=0} block {print}' "$ROOT/install.sh")
 source_function "$ROOT/install.sh" prompt_or_default
+source_function "$ROOT/install.sh" load_native_tls_settings
 source_function "$ROOT/install.sh" prompt_and_setup_ssl
 # Invoked by the real installer function loaded above, before the failure stubs.
 # shellcheck disable=SC2317,SC2329

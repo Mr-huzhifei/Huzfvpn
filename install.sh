@@ -75,8 +75,15 @@ HUZF_ACME_EMAIL="${HUZF_ACME_EMAIL:-${XUI_ACME_EMAIL:-}}"
 HUZF_SSL_IPV6="${HUZF_SSL_IPV6:-${XUI_SSL_IPV6:-}}"
 HUZF_SSL_MODE="${HUZF_SSL_MODE:-${XUI_SSL_MODE:-none}}"
 HUZF_DOMAIN="${HUZF_DOMAIN:-${XUI_DOMAIN:-}}"
+HUZF_NATIVE_SELF_SIGNED="${HUZF_NATIVE_SELF_SIGNED:-${XUI_NATIVE_SELF_SIGNED:-0}}"
+HUZF_SSL_PUBLIC_PORT="${HUZF_SSL_PUBLIC_PORT:-${XUI_SSL_PUBLIC_PORT:-}}"
 
 # Simple helpers
+load_native_tls_settings() {
+    HUZF_NATIVE_SELF_SIGNED="${HUZF_NATIVE_SELF_SIGNED:-${XUI_NATIVE_SELF_SIGNED:-0}}"
+    HUZF_SSL_PUBLIC_PORT="${HUZF_SSL_PUBLIC_PORT:-${XUI_SSL_PUBLIC_PORT:-}}"
+}
+
 is_ipv4() {
     [[ "$1" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] && return 0 || return 1
 }
@@ -873,8 +880,9 @@ normalize_panel_port() {
 
 # Print only the selected decimal port to stdout; prompts/notices use stderr.
 select_panel_port() {
+    load_native_tls_settings
     local confirm=n port attempt
-    if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == 1 ]]; then
+    if [[ "${HUZF_NATIVE_SELF_SIGNED:-0}" == 1 ]]; then
         printf '443\n'
         return 0
     fi
@@ -933,9 +941,10 @@ select_panel_port() {
 }
 
 select_ssl_public_port() {
+    load_native_tls_settings
     local port
-    if [[ -n "${XUI_SSL_PUBLIC_PORT:-}" ]]; then
-        port="$XUI_SSL_PUBLIC_PORT"
+    if [[ -n "${HUZF_SSL_PUBLIC_PORT:-}" ]]; then
+        port="$HUZF_SSL_PUBLIC_PORT"
     elif [[ "$NONINTERACTIVE" == "1" ]]; then
         port=443
     elif ! IFS= read -r -p 'Public HTTPS port forwarded to local 443 (default 443): ' port; then
@@ -1178,7 +1187,7 @@ configure_native_host() {
 
 install_base() {
     local -a native_packages=()
-    if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
+    if [[ "${HUZF_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
         case "${release}" in
             ubuntu | debian | armbian) native_packages=(iproute2 util-linux) ;;
             alpine) native_packages=(iproute2) ;;
@@ -1909,6 +1918,7 @@ ssl_cert_issue() {
 # Reusable interactive SSL setup (domain or IP)
 # Sets global `SSL_HOST` to the chosen domain/IP for Access URL usage
 prompt_and_setup_ssl() {
+    load_native_tls_settings
     local panel_port="$1"
     local web_base_path="$2"
     local server_ip="$3"
@@ -1917,7 +1927,7 @@ prompt_and_setup_ssl() {
     local ssl_ipv6="${HUZF_SSL_IPV6:-${XUI_SSL_IPV6:-}}"
     SSL_SCHEME="https"
 
-    if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
+    if [[ "${HUZF_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
         local public_port
         ip_ssl_public_ipv4 "$server_ip" || {
             echo 'Native self-signed HTTPS requires a valid public IPv4 address.' >&2
@@ -2168,7 +2178,7 @@ config_after_install() {
         local http_code=$(echo "$response" | tail -n1)
         local ip_result=$(echo "$response" | head -n-1 | tr -d '[:space:]"')
         if [[ "${http_code}" == "200" ]]; then
-            if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
+            if [[ "${HUZF_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
                 ip_ssl_public_ipv4 "$ip_result" || continue
             elif [[ ! "${ip_result}" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
                 continue
@@ -2181,7 +2191,7 @@ config_after_install() {
     if [[ -z "$server_ip" ]]; then
         if [[ "$NONINTERACTIVE" == "1" ]]; then
             server_ip="${HUZF_SERVER_IP:-${XUI_SERVER_IP:-}}"
-            if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]] && ! ip_ssl_public_ipv4 "$server_ip"; then
+            if [[ "${HUZF_NATIVE_SELF_SIGNED:-0}" == "1" ]] && ! ip_ssl_public_ipv4 "$server_ip"; then
                 echo 'Could not detect a public IPv4 address. Set HUZF_SERVER_IP to the server IPv4 and retry.' >&2
                 return 1
             fi
@@ -2190,8 +2200,8 @@ config_after_install() {
             while [[ -z "$server_ip" ]]; do
                 read -rp "Please enter your server's public IPv4 address: " server_ip
                 server_ip="${server_ip// /}"
-                if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
-                    if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
+                if [[ "${HUZF_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
+                    if [[ "${HUZF_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
                         ip_ssl_public_ipv4 "$server_ip" || server_ip=""
                     elif [[ ! "$server_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
                         server_ip=""
@@ -2356,7 +2366,7 @@ EOF
             echo ""
 
             if ! prompt_and_setup_ssl "${config_port}" "${config_webBasePath}" "${server_ip}"; then
-                if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
+                if [[ "${HUZF_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
                     echo 'Native self-signed HTTPS setup failed; refusing to install/start the panel.' >&2
                     exit 1
                 fi
@@ -2429,7 +2439,7 @@ EOF
             echo -e "${green}New WebBasePath: ${config_webBasePath}${plain}"
 
             # If the panel is already installed but no certificate is configured, prompt for SSL now
-            if [[ -z "${existing_cert}" || "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
+            if [[ -z "${existing_cert}" || "${HUZF_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
                 echo ""
                 echo -e "${green}═══════════════════════════════════════════${plain}"
                 echo -e "${green}     SSL Certificate Setup (RECOMMENDED)   ${plain}"
@@ -2469,7 +2479,7 @@ EOF
 
         # Native HTTPS entry points always re-apply their managed certificate on install/update.
         existing_cert=$(${xui_folder}/huzf setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
-        if [[ -z "$existing_cert" || "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
+        if [[ -z "$existing_cert" || "${HUZF_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
             echo ""
             echo -e "${green}═══════════════════════════════════════════${plain}"
             echo -e "${green}     SSL Certificate Setup (RECOMMENDED)   ${plain}"
@@ -2511,6 +2521,8 @@ load_xui_env() {
         # shellcheck disable=SC1090
         source "$envfile"
         set +a
+        HUZF_NATIVE_SELF_SIGNED="${HUZF_NATIVE_SELF_SIGNED:-${XUI_NATIVE_SELF_SIGNED:-0}}"
+        HUZF_SSL_PUBLIC_PORT="${HUZF_SSL_PUBLIC_PORT:-${XUI_SSL_PUBLIC_PORT:-}}"
         for env_name in $(compgen -e); do
             case "$env_name" in
                 HUZF_*)
@@ -2799,7 +2811,7 @@ install_huzf() {
         fail2ban_mode=update
     fi
     load_xui_env
-    if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
+    if [[ "${HUZF_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
         local native_public_port
         native_public_port=$(select_ssl_public_port) || exit 1
         export HUZF_SSL_PUBLIC_PORT="$native_public_port" XUI_SSL_PUBLIC_PORT="$native_public_port"
@@ -2867,7 +2879,7 @@ install_huzf() {
     local required_files=("huzf.sh")
     [[ $release == "alpine" ]] && required_files+=("huzf.rc")
     require_repo_files "${script_ref}" "${required_files[@]}"
-    if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
+    if [[ "${HUZF_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
         export HUZF_SSL_PUBLIC_PORT XUI_SSL_PUBLIC_PORT
     fi
     local xui_script_temp="/usr/bin/huzf-temp.$$"
@@ -2894,7 +2906,7 @@ install_huzf() {
             systemctl stop huzf > /dev/null 2>&1 || true
             systemctl stop x-ui > /dev/null 2>&1 || true
         fi
-        if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]] && is_port_in_use 443; then
+        if [[ "${HUZF_NATIVE_SELF_SIGNED:-0}" == "1" ]] && is_port_in_use 443; then
             echo 'TCP 443 remains occupied after stopping the existing panel; refusing to replace the installation.' >&2
             exit 1
         fi
@@ -2938,7 +2950,7 @@ install_huzf() {
         # Cleared once the restore below finishes normally.
         trap '[[ -n "${custom_bin_backup}" ]] && rm -rf "${custom_bin_backup}"' EXIT INT TERM
         rm ${xui_folder}/ -rf
-    elif [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]] && is_port_in_use 443; then
+    elif [[ "${HUZF_NATIVE_SELF_SIGNED:-0}" == "1" ]] && is_port_in_use 443; then
         echo 'TCP 443 is occupied; native HTTPS requires this port to be free for the new panel.' >&2
         exit 1
     fi
@@ -3070,7 +3082,7 @@ install_huzf() {
             exit 1
         fi
         chmod +x /etc/init.d/huzf
-        if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
+        if [[ "${HUZF_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
             start_native_self_signed_service "$SSL_HOST" "${HUZF_SELF_SIGNED_CERT_DIR:-/root/cert/huzf-self-signed}/current/fullchain.pem" || {
                 echo 'OpenRC TLS startup verification failed; the service was stopped and not enabled.' >&2
                 exit 1
@@ -3146,7 +3158,7 @@ install_huzf() {
             chown root:root ${xui_service}/huzf.service > /dev/null 2>&1
             chmod 644 ${xui_service}/huzf.service > /dev/null 2>&1
             systemctl daemon-reload
-            if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
+            if [[ "${HUZF_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
                 start_native_self_signed_service "$SSL_HOST" "${HUZF_SELF_SIGNED_CERT_DIR:-/root/cert/huzf-self-signed}/current/fullchain.pem" || {
                     echo 'systemd TLS startup verification failed; the service was stopped and not enabled.' >&2
                     exit 1
@@ -3185,7 +3197,7 @@ install_huzf() {
 
 echo -e "${green}Running...${plain}"
 install_base || { echo 'Failed to install required system dependencies.' >&2; exit 1; }
-if [[ "${XUI_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
+if [[ "${HUZF_NATIVE_SELF_SIGNED:-0}" == "1" ]]; then
     configure_native_host || { echo 'Failed to configure the Shanghai timezone or root login prompt.' >&2; exit 1; }
 fi
 install_huzf "$@"

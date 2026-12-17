@@ -12,7 +12,7 @@ load_function() {
     eval "$definition"
 }
 
-for name in ip_ssl_ipv4 ip_ssl_public_ipv4 normalize_panel_port is_port_in_use select_panel_port select_ssl_public_port setup_self_signed_certificate verify_self_signed_listener start_native_self_signed_service stop_native_panel_for_cert configure_self_signed_panel configure_root_prompt configure_native_host; do
+for name in load_native_tls_settings ip_ssl_ipv4 ip_ssl_public_ipv4 normalize_panel_port is_port_in_use select_panel_port select_ssl_public_port setup_self_signed_certificate verify_self_signed_listener start_native_self_signed_service stop_native_panel_for_cert configure_self_signed_panel configure_root_prompt configure_native_host; do
     load_function "$name"
 done
 
@@ -30,7 +30,8 @@ export TEST_ENV_FILE="$TEMP/huzf.env"
 export red='' green='' yellow='' blue='' plain='' release=ubuntu
 mkdir -p "$TEMP/root/usr/share/zoneinfo/Asia" "$TEMP/root/etc" "$TEMP/root/root"
 printf 'test zone data\n' > "$TEMP/root/usr/share/zoneinfo/Asia/Shanghai"
-export NONINTERACTIVE=1 XUI_NATIVE_SELF_SIGNED=1
+export NONINTERACTIVE=1 HUZF_NATIVE_SELF_SIGNED=1
+load_native_tls_settings
 # shellcheck disable=SC2317,SC2329
 ss() {
     printf 'State Recv-Q Send-Q Local Address:Port Peer Address:Port\n'
@@ -42,7 +43,19 @@ systemctl() { [[ "${1:-}" != is-active ]]; }
 PORT_443_BUSY=1
 [[ "$(select_panel_port)" == 443 ]] || fail 'native install did not keep local port 443 fixed'
 PORT_443_BUSY=0
-printf 'PASS: native panel port selection is fixed to local 443\n'
+unset HUZF_NATIVE_SELF_SIGNED
+XUI_NATIVE_SELF_SIGNED=1
+load_native_tls_settings
+[[ "$(select_panel_port)" == 443 ]] || fail 'legacy XUI native-install flag no longer enables port 443'
+HUZF_NATIVE_SELF_SIGNED=1
+HUZF_SSL_PUBLIC_PORT=24853 XUI_SSL_PUBLIC_PORT=24854
+load_native_tls_settings
+[[ "$(select_ssl_public_port)" == 24853 ]] || fail 'HUZF public TLS port did not take precedence over the legacy alias'
+unset HUZF_SSL_PUBLIC_PORT
+load_native_tls_settings
+[[ "$(select_ssl_public_port)" == 24854 ]] || fail 'legacy public TLS port fallback was lost'
+unset XUI_SSL_PUBLIC_PORT
+printf 'PASS: native SSL uses HUZF settings and keeps XUI compatibility fallbacks\n'
 
 for address in 1.1.1.1 8.8.8.8 9.9.9.9; do
     ip_ssl_public_ipv4 "$address" || fail "public IPv4 $address was rejected"
@@ -98,16 +111,16 @@ printf 'PASS: self-signed certificate SAN, key pair, permissions, and invalid-IP
 
 # A NAT/public HTTPS port is separate from the fixed local 443 listener.
 export NONINTERACTIVE=1
-unset XUI_SSL_PUBLIC_PORT
+unset HUZF_SSL_PUBLIC_PORT
 [[ "$(select_ssl_public_port)" == 443 ]] || fail 'noninteractive setup did not default public HTTPS to 443'
 for invalid in abc 0 442 65536 999999999999; do
-    XUI_SSL_PUBLIC_PORT=$invalid
+    HUZF_SSL_PUBLIC_PORT=$invalid
     if select_ssl_public_port >/dev/null 2>&1; then fail "invalid public port $invalid was accepted"; fi
 done
-export XUI_SSL_PUBLIC_PORT=24853
+export HUZF_SSL_PUBLIC_PORT=24853
 [[ "$(select_ssl_public_port)" == 24853 ]] || fail 'explicit public port was not preserved'
 export NONINTERACTIVE=0
-unset XUI_SSL_PUBLIC_PORT
+unset HUZF_SSL_PUBLIC_PORT
 [[ "$(select_ssl_public_port <<< 24854)" == 24854 ]] || fail 'interactive public port was not read'
 [[ "$(select_ssl_public_port <<< 443)" == 443 ]] || fail 'public port 443 was rejected'
 printf 'PASS: public TLS port defaults to 443 and is range-checked\n'
