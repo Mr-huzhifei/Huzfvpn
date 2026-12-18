@@ -4,7 +4,7 @@ description: Huzf 的 HUZF_* 环境变量完整参考——涵盖数据库、面
 icon: Variable
 ---
 
-Huzf 从 `HUZF_*` 环境变量中读取其运行时配置，旧的 `XUI_*` 变量仍作为兼容回退。
+Huzf 主要使用 `HUZF_*` 环境变量。已有部署仍可使用旧的 `XUI_*` 名称作为兼容回退；新部署请使用 `HUZF_*`。
 使用脚本安装时，安装程序会将
 这些变量写入服务环境文件（`/etc/default/huzf`，或视发行版而定的
 `/etc/conf.d/huzf` / `/etc/sysconfig/huzf`）；使用 Docker 时，则在
@@ -21,7 +21,7 @@ Huzf 从 `HUZF_*` 环境变量中读取其运行时配置，旧的 `XUI_*` 变�
 | `HUZF_DB_MAX_OPEN_CONNS` | —           | PostgreSQL 连接池中的最大打开连接数。                               |
 | `HUZF_DB_MAX_IDLE_CONNS` | —           | PostgreSQL 连接池中的最大空闲连接数。                               |
 
-默认的 SQLite 数据库路径为 `/etc/huzf/huzf.db`。有关 SQLite ↔ PostgreSQL 的
+这些 `HUZF_*` 数据库变量优先于对应的旧 `XUI_*` 别名。默认的 SQLite 数据库路径为 `/etc/huzf/huzf.db`。有关 SQLite ↔ PostgreSQL 的
 细节，参见 [数据库](/docs/reference/database)。
 
 ## 面板
@@ -95,13 +95,15 @@ huzf encrypt-tokens
 
 | Variable                      | Default                                      | Description                                                       |
 | ----------------------------- | -------------------------------------------- | ----------------------------------------------------------------- |
-| `XUI_TUNNEL_HEALTH_MONITOR`   | `false`                                      | 启用监测器。                                                      |
-| `XUI_TUNNEL_HEALTH_PROXY`     | —                                            | 用于发送探测的代理，例如 `socks5://127.0.0.1:1080`。留空 = 仅检查主机连通性。 |
-| `XUI_TUNNEL_HEALTH_URL`       | `https://www.cloudflare.com/cdn-cgi/trace`   | 要探测的 URL。                                                    |
-| `XUI_TUNNEL_HEALTH_INTERVAL`  | `30s`                                        | 探测之间的间隔。                                                 |
-| `XUI_TUNNEL_HEALTH_TIMEOUT`   | `10s`                                        | 单次探测的超时时间。                                            |
-| `XUI_TUNNEL_HEALTH_FAILURES`  | `3`                                          | 触发重启前的连续失败次数。                                      |
-| `XUI_TUNNEL_HEALTH_COOLDOWN`  | `5m`                                         | 两次重启之间的最小延迟。                                        |
+| `HUZF_TUNNEL_HEALTH_MONITOR` | `false`                                      | 启用监测器。                                                      |
+| `HUZF_TUNNEL_HEALTH_PROXY`   | —                                            | 用于发送探测的代理，例如 `socks5://127.0.0.1:1080`。留空 = 仅检查主机连通性。 |
+| `HUZF_TUNNEL_HEALTH_URL`       | `https://www.cloudflare.com/cdn-cgi/trace`   | 要探测的 URL。                                                    |
+| `HUZF_TUNNEL_HEALTH_INTERVAL`  | `30s`                                        | 探测之间的间隔。                                                 |
+| `HUZF_TUNNEL_HEALTH_TIMEOUT`   | `10s`                                        | 单次探测的超时时间。                                            |
+| `HUZF_TUNNEL_HEALTH_FAILURES`  | `3`                                          | 触发重启前的连续失败次数。                                      |
+| `HUZF_TUNNEL_HEALTH_COOLDOWN`  | `5m`                                         | 两次重启之间的最小延迟。                                        |
+
+隧道健康监测器的旧版 `XUI_TUNNEL_HEALTH_*` 名称仍受支持；新配置请使用表中的 `HUZF_*` 名称。
 
 ## 无人值守安装
 

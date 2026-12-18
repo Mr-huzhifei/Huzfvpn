@@ -4994,7 +4994,7 @@ export const SCHEMAS: Record<string, unknown> = {
     "type": "object"
   },
   "Node": {
-    "description": "Node represents a remote 3x-ui-compatible panel registered with the central panel.\nThe central panel polls each node's existing /panel/api/server/status\nendpoint over HTTP using the per-node ApiToken to populate the runtime\nstatus fields below.",
+    "description": "Node represents a remote Huzf-compatible panel registered with a central panel.\nThe central panel polls `/panel/api/server/status` using the node's API token.",
     "properties": {
       "activeCount": {
         "example": 23,
@@ -6061,7 +6061,7 @@ export const SCHEMAS: Record<string, unknown> = {
     "type": "object"
   },
   "PanelRestart": {
-    "description": "PanelRestart describes the listener that took the restart call and the one that follows.",
+    "description": "PanelRestart describes the listener receiving the restart call and the listener after restart.",
     "properties": {
       "nextPort": {
         "example": 2053,

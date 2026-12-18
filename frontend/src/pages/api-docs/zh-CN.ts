@@ -191,8 +191,8 @@ export const zhCNApiDocTranslations: ApiDocTranslations = {
       '托管此入站的节点；本面板自己的入站为 nil。客户端页面据此将节点筛选映射到入站 ID（#4997）。',
     "WgClientAllowedIPs is the exported .conf's [Peer] AllowedIPs (#7343).":
       'WgClientAllowedIPs 是导出 .conf 文件中 [Peer] 的 AllowedIPs（#7343）。',
-    "Node represents a remote 3x-ui-compatible panel registered with the central panel.\nThe central panel polls each node's existing /panel/api/server/status\nendpoint over HTTP using the per-node ApiToken to populate the runtime\nstatus fields below.":
-      'Node 表示已在中心面板注册的远程 3x-ui 兼容面板。中心面板使用每节点的 ApiToken，通过 HTTP 轮询节点现有的 /panel/api/server/status 接口，以填充以下运行状态字段。',
+    "Node represents a remote Huzf-compatible panel registered with a central panel.\nThe central panel polls `/panel/api/server/status` using the node's API token.":
+      'Node 表示已在中心面板注册的远程 Huzf 兼容面板。中心面板使用节点 API 令牌轮询 /panel/api/server/status 接口，以填充以下运行状态字段。',
     "Guid is the remote panel's stable self-identifier (its panelGuid),\nlearned from each heartbeat. It is the globally stable node identity used\nto attribute online clients/inbounds to the physical node across a chain\nof nodes (#4983); panel-local autoincrement ids don't survive a hop.\nObserved-state only — never user-edited.":
       'Guid 是从每次心跳获取的远程面板稳定自标识符（panelGuid）。这是跨多级节点链路、将在线客户端和入站归属到物理节点的全局稳定身份（#4983）；面板本地自增 ID 不会跨节点保留。此字段仅反映观测状态，不由用户编辑。',
     'unix seconds, 0 = never': 'Unix 秒；0 表示从未发生。',
@@ -218,7 +218,7 @@ export const zhCNApiDocTranslations: ApiDocTranslations = {
       'NodeView 是浏览器/API 读取节点信息的契约。凭据仅可写入；响应只会说明节点是否已配置令牌。',
     'OutboundTraffics tracks traffic statistics for Xray outbound connections.':
       'OutboundTraffics 跟踪 Xray 出站连接的流量统计。',
-    'PanelRestart describes the listener that took the restart call and the one that follows.':
+    'PanelRestart describes the listener receiving the restart call and the listener after restart.':
       'PanelRestart 描述接收重启请求的监听器，以及重启后启用的监听器。',
     'PanelUpdateStatus reports the outcome of the most recently launched panel\nself-update. RunID lets the caller confirm this status belongs to the\nupdate it started rather than a stale result left over from an earlier\nrun; State is one of "pending", "success", or "failed". RunID is a decimal\nstring, not a JSON number: it\'s a formatted UnixNano timestamp, and\nJavaScript\'s number type can\'t represent that precisely (it exceeds\nNumber.MAX_SAFE_INTEGER), which would let two different runs round to the\nsame value on the wire and defeat the whole point of this field.':
       'PanelUpdateStatus 报告最近启动的面板自更新结果。调用方可通过 RunID 确认状态对应本次启动的更新，而非之前运行遗留的旧结果；State 为 "pending"、"success" 或 "failed"。RunID 使用十进制字符串而非 JSON 数字：它是格式化后的 UnixNano 时间戳，超出 JavaScript Number.MAX_SAFE_INTEGER，若使用数字会因精度不足使不同运行结果在传输时舍入为相同值。',
@@ -309,8 +309,8 @@ export const zhCNApiDocTranslations: ApiDocTranslations = {
       '订阅 URL（必填）。必须是公共 http(s) 地址；除非 allowPrivate 为 true，否则会阻止私有或内部目标。',
     'Prefix for generated outbound tags. Defaults to the lowest free "sub<N>-" prefix.':
       '生成的 outbound tag 前缀。默认使用最小的可用 "sub<N>-" 前缀。',
-    'Custom User-Agent sent when fetching this subscription. Defaults to "3x-ui-outbound-sub/1.0".':
-      '获取此订阅时发送的自定义 User-Agent。默认值为 "3x-ui-outbound-sub/1.0"。',
+    'Custom User-Agent sent when fetching this subscription. Defaults to the legacy-compatible "3x-ui-outbound-sub/1.0" value.':
+      '获取此订阅时发送的自定义 User-Agent。默认值为兼容旧版的 "3x-ui-outbound-sub/1.0"。',
     'Seconds between auto-refreshes. Default 600.': '自动刷新的间隔秒数，默认 600。',
     'Whether the subscription is active. Default true.': '是否启用订阅，默认 true。',
     'Allow the URL to point at a private/internal/loopback address. Default false.':

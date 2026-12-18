@@ -32,7 +32,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) dev-latest
 ```
 
-پس از نصب، `huzf` را اجرا کنید تا [منوی مدیریت](/docs/guide/update-uninstall#منوی-مدیریت-x-ui) باز شود و سپس به [ورود نخست](/docs/guide/first-login) بروید.
+پس از نصب، `huzf` را اجرا کنید تا [منوی مدیریت](/docs/guide/update-uninstall#منوی-مدیریت-huzf) باز شود و سپس به [ورود نخست](/docs/guide/first-login) بروید.
 
 </Tab>
 
@@ -92,7 +92,7 @@ docker run -d \
 
 ## نصب خودکار / cloud-init
 
-وقتی TTY در دسترس نباشد، نصب‌کننده به‌صورت غیرتعاملی اجرا می‌شود. برای فعال‌کردن صریح این حالت، `XUI_NONINTERACTIVE=1` را تنظیم کنید. اطلاعات ورود در `/etc/huzf/install-result.env` ذخیره می‌شود.
+وقتی TTY در دسترس نباشد، نصب‌کننده به‌صورت غیرتعاملی اجرا می‌شود. برای فعال‌کردن صریح این حالت، `HUZF_NONINTERACTIVE=1` را تنظیم کنید (`XUI_NONINTERACTIVE=1` نام قدیمیِ سازگار است). اطلاعات ورود در `/etc/huzf/install-result.env` ذخیره می‌شود.
 
 ```bash
 XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)

@@ -132,7 +132,7 @@ Panel kontrol ve işletimden sorumludur; proxy runtime'ları kendi yaşam döng�
 | Ters proxy ve düğümler | [Ters proxy](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/) · [Çoklu düğüm](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/multi-node/) |
 | Başvuru ve sorun giderme | [Ortam değişkenleri](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/api/) · [SSS](https://mr-huzhifei.github.io/Huzfvpn/docs/help/faq/) |
 
-Tarayıcı içindeki yapılandırma araçları yerel çalışır. Etkileşimsiz bulut dağıtım örnekleri [`deploy/cloud-init/`](deploy/cloud-init/) dizinindedir. Genel kurulum aracı TTY yoksa veya `XUI_NONINTERACTIVE=1` ayarlanmışsa etkileşimsiz çalışır.
+Tarayıcı içindeki yapılandırma araçları yerel çalışır. Etkileşimsiz bulut dağıtım örnekleri [`deploy/cloud-init/`](deploy/cloud-init/) dizinindedir. Genel kurulum aracı TTY yoksa veya `HUZF_NONINTERACTIVE=1` ayarlanmışsa etkileşimsiz çalışır (`XUI_NONINTERACTIVE=1` eski ad olarak desteklenir).
 
 ## Katkıda bulunma
 

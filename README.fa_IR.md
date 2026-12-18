@@ -132,7 +132,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 | reverse proxy و نودها | [Reverse proxy](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/) · [چندنودی](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/multi-node/) |
 | مرجع و عیب‌یابی | [متغیرهای محیطی](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/api/) · [پرسش‌های رایج](https://mr-huzhifei.github.io/Huzfvpn/docs/help/faq/) |
 
-ابزارهای پیکربندی داخل مرورگر به‌صورت محلی اجرا می‌شوند. نمونه‌های استقرار ابری بدون تعامل در [`deploy/cloud-init/`](deploy/cloud-init/) قرار دارند؛ نصب‌کنندهٔ عمومی بدون TTY یا با تنظیم `XUI_NONINTERACTIVE=1` غیرتعاملی اجرا می‌شود.
+ابزارهای پیکربندی داخل مرورگر به‌صورت محلی اجرا می‌شوند. نمونه‌های استقرار ابری بدون تعامل در [`deploy/cloud-init/`](deploy/cloud-init/) قرار دارند؛ نصب‌کنندهٔ عمومی بدون TTY یا با تنظیم `HUZF_NONINTERACTIVE=1` غیرتعاملی اجرا می‌شود (`XUI_NONINTERACTIVE=1` نیز به‌عنوان نام قدیمی پشتیبانی می‌شود).
 
 ## مشارکت
 

@@ -112,10 +112,10 @@ peer 自己独特的公网 IPv6 身份——无需 NAT66。
 ## 可选的 Linux 内核后端
 
 内嵌后端仍是默认选项。在受支持的 Linux 主机上，管理员可以通过
-**Kernel mode** 让单个入站选用内核后端。面板随后会在 AmneziaWG 内核模块上创建
-`xui-awg<id>` 接口，用 `awg setconf` 配置它，并通过面板自己的 nftables 表
-（`xui_awg<id>`）将 peer 流量从主机网卡伪装出去。Peer 流量绕过 Xray。没有任何
-步骤经由 shell 执行：每一步都是直接的 `ip`、`awg` 或 `nft` 命令，接口配置存放于
+**Kernel mode** 让单个入站选用内核后端。面板会为该入站创建专用 AmneziaWG
+接口，用 `awg setconf` 配置，并通过独立的 nftables 表将 peer 流量从主机网卡伪装出去。
+Peer 流量绕过 Xray。所有操作均不会经过 shell；每一步都是直接调用 `ip`、`awg` 或
+`nft` 命令，接口配置存放于
 面板私有目录（标准安装下为 `/etc/huzf/amneziawg`），绝不会与你的
 `awg-quick` 配置混在一起。
 
@@ -127,8 +127,9 @@ Debian 和 Ubuntu 上构建一个固定版本、经提交校验的模块与工�
 的改动。
 
 面板会启用 IPv4 转发，并在安装了 `iptables` 时为每个接口添加两条 `FORWARD`
-accept 规则（注释为 `3x-ui:xui-awg<id>`），因此即使主机的 `FORWARD` 策略是
-`DROP`——Docker 和 ufw 会这样设置——隧道仍能转发。而像 firewalld 这样在自己的
+accept 规则。规则注释保留历史归属前缀，供升级时安全识别并清理已创建的规则。
+因此即使主机的 `FORWARD` 策略是 `DROP`——Docker 和 ufw 会这样设置——隧道仍能转发。
+而像 firewalld 这样在自己的
 nftables 表中丢弃转发流量的防火墙，仍需要你自行添加规则。
 
 Docker 中不支持内核模式。容器中仍可继续使用内嵌模式。内核后端不支持 Xray 路由

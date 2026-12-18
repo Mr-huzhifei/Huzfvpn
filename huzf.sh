@@ -2364,7 +2364,7 @@ ssl_cert_issue_main() {
                 echo "$domains"
                 read -rp "Please enter a domain from the list to renew the SSL certificate: " domain
                 if echo "$domains" | grep -qw "$domain"; then
-                    if [[ "$domain" == ip && -f /root/cert/ip/.huzf-ip-ssl/current/config ]]; then
+                    if [[ "$domain" == ip ]] && ip_ssl_managed_state_exists /root/cert/ip; then
                         if ip_ssl_scheduled /root/cert/ip renew-force; then
                             LOGI "IP certificate renewed."
                         else

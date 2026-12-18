@@ -132,7 +132,7 @@ El panel controla y opera los servicios, mientras que los runtimes del proxy sig
 | Proxy inverso y nodos | [Proxy inverso](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/) · [Varios nodos](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/multi-node/) |
 | Referencia y solución de problemas | [Variables de entorno](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/api/) · [Preguntas frecuentes](https://mr-huzhifei.github.io/Huzfvpn/docs/help/faq/) |
 
-Las herramientas de configuración del navegador se ejecutan localmente. Los ejemplos de despliegue cloud sin interacción están en [`deploy/cloud-init/`](deploy/cloud-init/); el instalador general funciona sin interacción cuando no hay TTY o se establece `XUI_NONINTERACTIVE=1`.
+Las herramientas de configuración del navegador se ejecutan localmente. Los ejemplos de despliegue cloud sin interacción están en [`deploy/cloud-init/`](deploy/cloud-init/); el instalador general funciona sin interacción cuando no hay TTY o se establece `HUZF_NONINTERACTIVE=1` (`XUI_NONINTERACTIVE=1` sigue disponible como alias heredado).
 
 ## Contribuir
 

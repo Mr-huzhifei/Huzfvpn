@@ -29,7 +29,7 @@ const SECURITY_SCHEMES = {
     type: 'apiKey',
     in: 'cookie',
     name: '3x-ui',
-    description: 'Session cookie set by POST /login. Browser-only.',
+    description: 'Compatibility session cookie set by POST /login. Browser-only; the cookie name is part of the existing session contract.',
   },
 };
 

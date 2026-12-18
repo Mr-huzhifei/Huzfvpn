@@ -122,11 +122,12 @@ migration instructions.
 ## Unattended / cloud-init
 
 The installer runs non-interactively for automation when it has no TTY. Set
-`XUI_NONINTERACTIVE=1` to select this mode explicitly; generated credentials are
-written to the root-only file `/etc/huzf/install-result.env`.
+`HUZF_NONINTERACTIVE=1` to select this mode explicitly. The legacy
+`XUI_NONINTERACTIVE=1` alias is also accepted; generated credentials are written
+to the root-only file `/etc/huzf/install-result.env`.
 
 ```bash
-XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
+HUZF_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
 The repository's [`deploy/`](https://github.com/Mr-huzhifei/Huzfvpn/tree/main/deploy)

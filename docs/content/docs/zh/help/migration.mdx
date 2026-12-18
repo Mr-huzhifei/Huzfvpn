@@ -1,6 +1,6 @@
 ---
 title: 迁移
-description: 从 3x-ui / x-ui 迁移到 Huzf、在服务器之间迁移，或在不同 Huzf 版本之间迁移。
+description: 从 Huzf / x-ui 迁移到 Huzf、在服务器之间迁移，或在不同 Huzf 版本之间迁移。
 icon: ArrowRightLeft
 ---
 
@@ -38,9 +38,9 @@ icon: ArrowRightLeft
 [版本发布说明](https://github.com/Mr-huzhifei/Huzfvpn/releases)
 并做好备份。
 
-## 从 3x-ui / x-ui 迁移
+## 从旧版 x-ui 或上游 3x-ui 迁移
 
-从上游 3x-ui 或旧版 x-ui 迁移时，安装脚本会自动识别旧的
+从旧版 x-ui 迁移时，安装脚本会自动识别旧的
 `/etc/x-ui`、`x-ui.db`、`/var/log/x-ui` 与旧环境文件并继续使用原有数据；
 `XUI_*` 环境变量仍作为兼容回退保留。将旧版 x-ui 面板的数据库直接导入
 Huzf **不受支持**——两者的数据库结构不同。请全新安装并重新创建入站/客户端，

@@ -132,7 +132,7 @@ The panel handles control and operations while proxy runtimes follow their own l
 | Reverse proxy & nodes | [Reverse proxy](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/) · [Multi-node](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/multi-node/) |
 | Reference & troubleshooting | [Environment variables](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/api/) · [FAQ](https://mr-huzhifei.github.io/Huzfvpn/docs/help/faq/) |
 
-Browser-based configuration tools run locally. Unattended cloud deployment examples are in [`deploy/cloud-init/`](deploy/cloud-init/); the general installer runs non-interactively without a TTY or when `XUI_NONINTERACTIVE=1` is set.
+Browser-based configuration tools run locally. Unattended cloud deployment examples are in [`deploy/cloud-init/`](deploy/cloud-init/); the general installer runs non-interactively without a TTY or when `HUZF_NONINTERACTIVE=1` is set (`XUI_NONINTERACTIVE=1` remains a legacy alias).
 
 ## Contributing
 

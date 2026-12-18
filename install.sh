@@ -60,10 +60,10 @@ arch() {
 
 echo "Arch: $(arch)"
 
-# Non-interactive mode: triggered explicitly via XUI_NONINTERACTIVE=1, or
-# implicitly when stdin is not a TTY (e.g. `curl ... | bash`, cloud-init).
+# Non-interactive mode: triggered explicitly via HUZF_NONINTERACTIVE=1 (legacy
+# XUI_NONINTERACTIVE=1 is accepted), or implicitly when stdin is not a TTY.
 # In this mode every prompt below is replaced by an env var or a sane default.
-if [[ "${XUI_NONINTERACTIVE:-0}" == "1" ]] || [[ ! -t 0 ]]; then
+if [[ "${HUZF_NONINTERACTIVE:-${XUI_NONINTERACTIVE:-0}}" == "1" ]] || [[ ! -t 0 ]]; then
     NONINTERACTIVE=1
 else
     NONINTERACTIVE=0

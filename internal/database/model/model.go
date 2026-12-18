@@ -882,10 +882,8 @@ type Setting struct {
 	Value string `json:"value" form:"value"`
 }
 
-// Node represents a remote 3x-ui-compatible panel registered with the central panel.
-// The central panel polls each node's existing /panel/api/server/status
-// endpoint over HTTP using the per-node ApiToken to populate the runtime
-// status fields below.
+// Node represents a remote Huzf-compatible panel registered with a central panel.
+// The central panel polls `/panel/api/server/status` using the node's API token.
 type Node struct {
 	Id                  int      `json:"id" form:"id" gorm:"primaryKey;autoIncrement" example:"1"`
 	Name                string   `json:"name" form:"name" gorm:"uniqueIndex" validate:"required" example:"de-fra-1"`

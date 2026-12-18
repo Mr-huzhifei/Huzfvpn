@@ -20,7 +20,7 @@ type Msg struct {
 	Obj     any    `json:"obj"`
 }
 
-// PanelRestart describes the listener that took the restart call and the one that follows.
+// PanelRestart describes the listener receiving the restart call and the listener after restart.
 type PanelRestart struct {
 	Port     int  `json:"port" example:"2053"`
 	TLS      bool `json:"tls" example:"false"`

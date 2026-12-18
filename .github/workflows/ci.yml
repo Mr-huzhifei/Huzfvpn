@@ -739,12 +739,14 @@ jobs:
           bash -n install-docker-baota.sh
           bash scripts/test/native-deploy-ssl-test.sh
           bash scripts/test/docker-baota-deploy-test.sh
+          bash scripts/test/deployment-fixes-test.sh
           bash -n huzf.sh
           bash scripts/sync-ip-ssl-helpers.sh --check
           bash scripts/test/ip-ssl-test.sh
           bash scripts/test/ip-ssl-entrypoint-test.sh
           IP_SSL_LINUX_TEST=1 bash scripts/test/ip-ssl-listener-test.sh
           bash scripts/test/ip-ssl-certificate-test.sh
+          bash scripts/test/ip-ssl-menu-test.sh
           bash -n scripts/bt-reverse-proxy-huzf.sh
           bash scripts/test/bt-reverse-proxy-huzf-test.sh
       - name: IP certificate lifecycle with upstream acme.sh (offline orders)

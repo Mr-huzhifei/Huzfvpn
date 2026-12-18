@@ -106,7 +106,7 @@ const outboundSubscriptionBodyParams: EndpointParam[] = [
     name: 'userAgent',
     in: 'body (form)',
     type: 'string',
-    desc: 'Custom User-Agent sent when fetching this subscription. Defaults to "3x-ui-outbound-sub/1.0".',
+    desc: 'Custom User-Agent sent when fetching this subscription. Defaults to the legacy-compatible "3x-ui-outbound-sub/1.0" value.',
     optional: true,
     defaultValue: '3x-ui-outbound-sub/1.0',
   },
@@ -2872,7 +2872,7 @@ export const sections: readonly Section[] = [
         summary:
           'Restart the entire Huzf process after a 3-second grace period. The connection drops immediately; the panel comes back online ~5-10 seconds later.',
         description:
-          'The answer names the listener that took the call (port, tls) and the one the restarted panel opens (nextPort, nextTls), with XUI_PORT and an unloadable certificate pair already applied. A client reaching the panel through a proxy or a port mapping compares port and tls with the address it used, and follows a change only where they match.',
+          'The answer names the listener that took the call (port, tls) and the one the restarted panel opens (nextPort, nextTls), with HUZF_PORT and a loadable certificate pair already applied. A client reaching the panel through a proxy or a port mapping compares port and tls with the address it used, and follows a change only where they match.',
         responseSchema: 'PanelRestart',
       },
       {

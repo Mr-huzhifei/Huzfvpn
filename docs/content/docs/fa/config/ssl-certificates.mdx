@@ -1,6 +1,6 @@
 ---
 title: گواهی‌های SSL
-description: دریافت و تمدید گواهی‌های TLS برای پنل و ورودی‌های 3x-ui — با منوی ACME در x-ui (دامنه یا IP خام)، گواهی wildcard از طریق Cloudflare DNS-01، یا Certbot دستی.
+description: دریافت و تمدید گواهی‌های TLS برای پنل Huzf و ورودی‌ها — با منوی ACME خود Huzf برای دامنه یا IP خام، Cloudflare DNS-01 برای wildcard، یا Certbot دستی.
 icon: ShieldCheck
 ---
 
@@ -8,7 +8,7 @@ icon: ShieldCheck
 API شما رمزگذاری شود) و TLS را روی **ورودی‌ها** خاتمه دهید (VLESS-TLS، Trojan،
 Shadowsocks-TLS و موارد مشابه). سه راه برای به‌دست‌آوردن گواهی وجود دارد:
 
-- **منوی `x-ui`** — کلاینت داخلی [ACME](https://en.wikipedia.org/wiki/Automatic_Certificate_Management_Environment).
+- **منوی `huzf`** — کلاینت داخلی [ACME](https://en.wikipedia.org/wiki/Automatic_Certificate_Management_Environment).
   آسان‌ترین گزینه برای یک دامنه‌ی واحد یا یک IP خام.
 - **Cloudflare DNS-01** — این هم از همان منو؛ برای گواهی‌های **wildcard** یا
   زمانی که پورت 80 مسدود است / سرور پشت پراکسی Cloudflare قرار دارد لازم است.
@@ -21,9 +21,9 @@ Shadowsocks-TLS و موارد مشابه). سه راه برای به‌دست‌
   TLS یک سایت واقعی را قرض می‌گیرند. این صفحه برای پنل و برای ورودی‌های کلاسیک TLS است.
 </Callout>
 
-## منوی SSL در `x-ui` (Let's Encrypt)
+## منوی SSL در `huzf` (Let's Encrypt)
 
-`x-ui` را اجرا کنید و **`20` — SSL Certificate Management** را انتخاب کنید. این گزینه
+`huzf` را اجرا کنید و **`20` — SSL Certificate Management** را انتخاب کنید. این گزینه
 [acme.sh](https://github.com/acmesh-official/acme.sh) را به کار می‌گیرد و موارد زیر را ارائه می‌دهد:
 
 | گزینه                          | کاری که انجام می‌دهد                                                 |
@@ -57,7 +57,7 @@ Shadowsocks-TLS و موارد مشابه). سه راه برای به‌دست‌
 <Step>
 ### صادرکننده را اجرا کنید
 
-`x-ui` ← `20` ← **Get SSL (Domain)**، سپس دامنه را وارد کنید. acme.sh گواهی را
+`huzf` ← `20` ← **Get SSL (Domain)**، سپس دامنه را وارد کنید. acme.sh گواهی را
 درخواست می‌کند و آن را زیر `/root/cert/<domain>/` به‌صورت `fullchain.pem`
 (زنجیره‌ی گواهی) و `privkey.pem` (کلید خصوصی) ذخیره می‌کند.
 </Step>
@@ -78,6 +78,11 @@ Shadowsocks-TLS و موارد مشابه). سه راه برای به‌دست‌
 دامنه‌ای ندارید؟ گزینه‌ی **Get SSL for IP Address** را انتخاب کنید تا یک گواهی
 کوتاه‌مدت (با اعتبار حدود ۶ روز، که به‌صورت خودکار تمدید می‌شود) متصل به IP سرور
 به‌دست آورید. برای دسترسی به پنل روی HTTPS پیش از آنکه دامنه‌ای راه‌اندازی کنید مفید است.
+
+برای نصب بدون‌نظارت، `HUZF_SSL_IPV6` را با یک IPv6 عمومی مشخص تنظیم کنید تا در گواهی قرار بگیرد.
+در صورت خالی‌بودن یا تنظیم‌نشدن، فقط گواهی IPv4 صادر می‌شود؛ مقدار نامعتبر باعث خطای تنظیم SSL خواهد شد.
+
+گواهی IP و وضعیت تمدید در `/root/cert/ip/.huzf-ip-ssl/` نگهداری می‌شوند. Huzf پیش از فعال‌سازی، زنجیره، اعتبار، IP SAN و تطبیق کلید را بررسی می‌کند؛ در صورت شکست، گواهی قبلی حفظ می‌شود. وضعیت گواهی از نسخه‌های قدیمی هنگام مدیریت بعدی به‌طور خودکار منتقل می‌شود.
 
 ## Cloudflare (گواهی wildcard با DNS-01)
 
@@ -104,7 +109,7 @@ DNS دامنه‌ی شما باید توسط Cloudflare مدیریت شود و �
 <Step>
 ### صادرکننده‌ی Cloudflare را اجرا کنید
 
-`x-ui` ← **`21` — Cloudflare SSL Certificate**. هنگام پرسش، **`t`** را برای یک
+`huzf` ← **`21` — Cloudflare SSL Certificate**. هنگام پرسش، **`t`** را برای یک
 توکن API (پیش‌فرض) یا **`g`** را برای Global API Key انتخاب کنید، سپس دامنه‌ی خود را
 وارد کنید (و برای Global API Key، ایمیل حساب و کلید خود را). acme.sh رکورد TXT را
 می‌سازد، اعتبارسنجی می‌کند و آن را پاک‌سازی می‌کند.

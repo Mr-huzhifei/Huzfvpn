@@ -110,12 +110,12 @@ docker compose --profile postgres up -d
 ## 无人值守 / cloud-init
 
 安装程序也可**非交互式**运行，用于自动化。设置
-`XUI_NONINTERACTIVE=1`（或在无 TTY 的环境下运行），它便会全程零提示地完成
+`HUZF_NONINTERACTIVE=1`（旧名称 `XUI_NONINTERACTIVE=1` 仍兼容；或在无 TTY 的环境下运行），它便会全程零提示地完成
 端到端安装，生成随机凭据并写入
 `/etc/huzf/install-result.env`：
 
 ```bash
-XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
+HUZF_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
 仓库的 [`deploy/`](https://github.com/Mr-huzhifei/Huzfvpn/tree/main/deploy)

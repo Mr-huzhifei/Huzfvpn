@@ -132,7 +132,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 | 反向代理与节点 | [反向代理](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/) · [多节点](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/multi-node/) |
 | 参考与排错 | [环境变量](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/env-vars/) · [API 文档](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/api/) · [常见问题](https://mr-huzhifei.github.io/Huzfvpn/docs/help/faq/) |
 
-浏览器中的配置工具在本地运行。云端无人值守部署示例见 [`deploy/cloud-init/`](deploy/cloud-init/)；通用安装器在无 TTY 或设置 `XUI_NONINTERACTIVE=1` 时自动运行。
+浏览器中的配置工具在本地运行。云端无人值守部署示例见 [`deploy/cloud-init/`](deploy/cloud-init/)；通用安装器在无 TTY 或设置 `HUZF_NONINTERACTIVE=1` 时自动运行（`XUI_NONINTERACTIVE=1` 作为旧名称仍兼容）。
 
 ## 参与贡献
 
