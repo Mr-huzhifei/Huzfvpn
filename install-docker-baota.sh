@@ -104,7 +104,7 @@ awk '
 # Upgrade an existing installer Compose file without replacing unrelated settings.
 # The accepted Compose schema above rejects unknown configuration before this edit.
 if ! grep -Fq -- '"39000-39999:39000-39999/tcp"' "$candidate_compose" && ! grep -Fq -- '"39000-39999:39000-39999/udp"' "$candidate_compose"; then
-    temporary_compose="$(mktemp "\${install_dir}/.docker-compose.baota.yml.XXXXXX")" || fail 'Could not create a temporary Compose upgrade file.'
+    temporary_compose="$(mktemp "${install_dir}/.docker-compose.baota.yml.XXXXXX")" || fail 'Could not create a temporary Compose upgrade file.'
     awk '
         { print }
         /^      - "127\.0\.0\.1:2096:2096\/tcp"$/ {
@@ -127,7 +127,7 @@ docker compose -f "$candidate_compose" config --quiet || fail 'Docker Compose co
 
 if [[ -n "$temporary_compose" ]]; then
     if [[ -e "$compose_file" ]]; then
-        backup_file="\${compose_file}.bak.$(date +%Y%m%d%H%M%S)"
+        backup_file="${compose_file}.bak.$(date +%Y%m%d%H%M%S)"
         cp -p -- "$compose_file" "$backup_file" || fail 'Could not back up the existing Compose file; leaving it untouched.'
         mv -f -- "$temporary_compose" "$compose_file" || fail 'Could not install the upgraded Compose file; backup retained.'
     else
