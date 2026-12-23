@@ -38,6 +38,11 @@ func panelListenersFrom(get settingLookup) ([]panelListener, error) {
 	if err != nil {
 		return nil, err
 	}
+	if override, configured, err := config.GetWebListenOverride(); err != nil {
+		return nil, err
+	} else if configured {
+		webListen = override
+	}
 	webPort, overridden, overrideErr := config.GetPortOverride()
 	if !overridden || overrideErr != nil {
 		stored, err := read("webPort")
@@ -60,6 +65,11 @@ func panelListenersFrom(get settingLookup) ([]panelListener, error) {
 	subListen, err := get("subListen")
 	if err != nil {
 		return nil, err
+	}
+	if override, configured, err := config.GetSubListenOverride(); err != nil {
+		return nil, err
+	} else if configured {
+		subListen = override
 	}
 	stored, err := read("subPort")
 	if err != nil {

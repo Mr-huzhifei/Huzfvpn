@@ -588,6 +588,11 @@ func (s *SettingService) SetXrayOutboundTestUrl(url string) error {
 }
 
 func (s *SettingService) GetListen() (string, error) {
+	if listen, configured, err := config.GetWebListenOverride(); err != nil {
+		return "", err
+	} else if configured {
+		return listen, nil
+	}
 	return s.getString("webListen")
 }
 
@@ -1295,6 +1300,11 @@ func (s *SettingService) GetSubIncyResolveDnsIp() (string, error) {
 }
 
 func (s *SettingService) GetSubListen() (string, error) {
+	if listen, configured, err := config.GetSubListenOverride(); err != nil {
+		return "", err
+	} else if configured {
+		return listen, nil
+	}
 	return s.getString("subListen")
 }
 

@@ -51,11 +51,13 @@ case "\${action:-}" in
     config)
         [[ -f "\$compose_file" ]] || exit 3
         [[ "\${CONFIG_FAIL:-0}" == 0 ]] || exit 1
-        grep -Fq '"127.0.0.1:2053:2053/tcp"' "\$compose_file" || exit 4
-        grep -Fq '"127.0.0.1:2096:2096/tcp"' "\$compose_file" || exit 4
+        grep -Fqx '    network_mode: host' "\$compose_file" || exit 4
+        grep -Fq 'HUZF_WEB_LISTEN: "127.0.0.1"' "\$compose_file" || exit 4
+        grep -Fq 'HUZF_SUB_LISTEN: "127.0.0.1"' "\$compose_file" || exit 4
         grep -Fq './db:/etc/huzf' "\$compose_file" || exit 4
         grep -Fq './cert:/root/cert' "\$compose_file" || exit 4
         grep -Fq './acme:/root/.acme.sh' "\$compose_file" || exit 4
+        ! grep -Fq '    ports:' "\$compose_file" || exit 4
         [[ "\${UNSAFE_COMPOSE:-0}" == 0 ]] || exit 0
         ;;
     pull) [[ "\${PULL_FAIL:-0}" == 0 ]] ;;
@@ -127,9 +129,11 @@ setup_case success
 run_case "${MOCK_BIN}:${SYSTEM_PATH}"
 DEPLOY_DIR="${CASE_DIR}/work/huzf-baota"
 [[ -f "${DEPLOY_DIR}/docker-compose.baota.yml" ]] || fail 'Compose file was not installed'
-for expected in 'image: ghcr.io/mr-huzhifei/huzfvpn:latest' 'container_name: huzf-baota' '127.0.0.1:2053:2053/tcp' '127.0.0.1:2096:2096/tcp' './db:/etc/huzf' './cert:/root/cert' './acme:/root/.acme.sh'; do
+for expected in 'image: ghcr.io/mr-huzhifei/huzfvpn:latest' 'container_name: huzf-baota' 'network_mode: host' 'HUZF_WEB_LISTEN: "127.0.0.1"' 'HUZF_SUB_LISTEN: "127.0.0.1"' './db:/etc/huzf' './cert:/root/cert' './acme:/root/.acme.sh'; do
     contains "${DEPLOY_DIR}/docker-compose.baota.yml" "$expected"
 done
+not_contains "${DEPLOY_DIR}/docker-compose.baota.yml" '    ports:'
+not_contains "${DEPLOY_DIR}/docker-compose.baota.yml" '39000'
 for path in db cert acme; do [[ -d "${DEPLOY_DIR}/${path}" ]] || fail "persistent directory was not created: ${path}"; done
 contains "${CASE_DIR}/docker.log" 'compose -f'
 contains "${CASE_DIR}/docker.log" 'pull'
@@ -140,12 +144,12 @@ contains "${CASE_DIR}/output.log" 'location / {'
 contains "${CASE_DIR}/output.log" 'proxy_pass http://127.0.0.1:2053;'
 contains "${CASE_DIR}/output.log" 'proxy_pass http://127.0.0.1:2096;'
 contains "${CASE_DIR}/output.log" 'Trusted Proxy CIDRs'
-contains "${CASE_DIR}/output.log" 'single-IP CIDR'
-contains "${CASE_DIR}/output.log" 'Publish each client-facing inbound TCP/UDP port separately'
+contains "${CASE_DIR}/output.log" '127.0.0.1/32,::1/128'
+contains "${CASE_DIR}/output.log" 'Network mode: host. Every TCP/UDP inbound port created in Huzf is exposed directly on this host.'
 [[ ! -s "${CASE_DIR}/nginx.log" && ! -s "${CASE_DIR}/baota.log" ]] || fail 'installer invoked Baota Nginx or panel commands'
 not_contains "${CASE_DIR}/docker.log" '/www/server'
 not_contains "${CASE_DIR}/curl.log" '/www/server'
-printf 'PASS: deployment preserves loopback bindings and prints Baota proxy guidance\n'
+printf 'PASS: deployment uses host networking, keeps panel listeners on loopback, and prints Baota proxy guidance\n'
 
 setup_case missing-docker
 expect_failure 'missing Docker CLI' ''
@@ -193,7 +197,7 @@ mkdir -p "${CASE_DIR}/work/huzf-baota"
 cp "$COMPOSE_FIXTURE" "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml"
 printf '    privileged: true\n' >> "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml"
 expect_failure 'privileged Compose override' "${MOCK_BIN}:${SYSTEM_PATH}"
-contains "${CASE_DIR}/output.log" 'only reviewed container settings and explicit port mappings are accepted'
+contains "${CASE_DIR}/output.log" 'only reviewed container settings are accepted'
 not_contains "${CASE_DIR}/docker.log" ' config'
 printf 'PASS: privileged Compose overrides are rejected before Docker\n'
 
@@ -202,7 +206,7 @@ mkdir -p "${CASE_DIR}/work/huzf-baota"
 cp "$COMPOSE_FIXTURE" "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml"
 printf '      - /:/host\n' >> "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml"
 expect_failure 'host volume Compose override' "${MOCK_BIN}:${SYSTEM_PATH}"
-contains "${CASE_DIR}/output.log" 'only reviewed container settings and explicit port mappings are accepted'
+contains "${CASE_DIR}/output.log" 'only reviewed container settings are accepted'
 not_contains "${CASE_DIR}/docker.log" ' config'
 printf 'PASS: unapproved host mounts are rejected before Docker\n'
 
@@ -247,11 +251,55 @@ printf 'PASS: existing Compose file and database, certificate, and ACME data are
 setup_case unsafe-compose
 mkdir -p "${CASE_DIR}/work/huzf-baota/db" "${CASE_DIR}/work/huzf-baota/cert" "${CASE_DIR}/work/huzf-baota/acme"
 cp "$COMPOSE_FIXTURE" "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml"
-printf '    network_mode: host\n' >> "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml"
+printf '    network_mode: bridge\n' >> "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml"
 expect_failure 'unsafe Compose network mode' "${MOCK_BIN}:${SYSTEM_PATH}" UNSAFE_COMPOSE=1
-contains "${CASE_DIR}/output.log" 'only reviewed container settings and explicit port mappings are accepted'
+contains "${CASE_DIR}/output.log" 'only reviewed container settings are accepted'
 not_contains "${CASE_DIR}/docker.log" ' config'
-printf 'PASS: unapproved host-network Compose settings are rejected before Compose\n'
+printf 'PASS: unapproved Compose network settings are rejected before Compose\n'
+
+setup_case legacy-upgrade
+mkdir -p "${CASE_DIR}/work/huzf-baota/db" "${CASE_DIR}/work/huzf-baota/cert" "${CASE_DIR}/work/huzf-baota/acme"
+cat > "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml" <<'LEGACY_COMPOSE'
+services:
+  huzf:
+    image: ghcr.io/mr-huzhifei/huzfvpn:latest
+    container_name: huzf-baota
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    volumes:
+      - ./db:/etc/huzf
+      - ./cert:/root/cert
+      - ./acme:/root/.acme.sh
+    environment:
+      XRAY_VMESS_AEAD_FORCED: "false"
+      HUZF_ENABLE_FAIL2BAN: "false"
+    tty: true
+    ports:
+      - "127.0.0.1:2053:2053/tcp"
+      - "127.0.0.1:2096:2096/tcp"
+      - "39000-39999:39000-39999/tcp"
+      - "39000-39999:39000-39999/udp"
+LEGACY_COMPOSE
+cp "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml" "${CASE_DIR}/expected-legacy.yml"
+run_case "${MOCK_BIN}:${SYSTEM_PATH}"
+upgraded="${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml"
+contains "$upgraded" '    network_mode: host'
+contains "$upgraded" '      HUZF_WEB_LISTEN: "127.0.0.1"'
+contains "$upgraded" '      HUZF_SUB_LISTEN: "127.0.0.1"'
+contains "$upgraded" '      HUZF_ENABLE_FAIL2BAN: "false"'
+not_contains "$upgraded" '    ports:'
+not_contains "$upgraded" '39000'
+not_contains "$upgraded" '127.0.0.1:2053:2053/tcp'
+backup_file=''
+for candidate in "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml.bak."*; do
+    backup_file="$candidate"
+    break
+done
+[[ -n "$backup_file" && -f "$backup_file" ]] || fail 'legacy Compose upgrade did not create a backup'
+cmp -s "${CASE_DIR}/expected-legacy.yml" "$backup_file" || fail 'legacy Compose backup does not match the original file'
+printf 'PASS: legacy bridge Compose files migrate to host networking with a backup\n'
 
 setup_case container-collision
 mkdir -p "${CASE_DIR}/work/huzf-baota/db"

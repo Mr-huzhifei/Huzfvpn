@@ -53,8 +53,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 docker compose up -d
 ```
 
-宝塔反向代理推荐使用单独的 `docker-compose.baota.yml`。它固定到稳定版镜像
-`v2.0.0`，并将面板和订阅端口限制绑定到宿主机 `127.0.0.1`。将 Compose 文件下载到独立部署目录并启动：
+宝塔反向代理推荐使用单独的 `docker-compose.baota.yml`。它以 host 网络模式运行容器，面板中创建的任何 TCP/UDP 入站端口都会直接在宿主机生效；面板和订阅端口通过 `HUZF_WEB_LISTEN` / `HUZF_SUB_LISTEN` 仅绑定到宿主机 `127.0.0.1`，供宝塔 Nginx 回源。将 Compose 文件下载到独立部署目录并启动：
 
 ```bash
 mkdir -p huzf-baota && cd huzf-baota
@@ -66,7 +65,7 @@ docker compose -f docker-compose.baota.yml up -d
 
 配置宝塔 Nginx 和 Huzf 的可信代理 CIDR，参见[宝塔 Docker 反向代理指南](/docs/operations/reverse-proxy)。
 升级前先备份 `db/`、证书和 ACME 状态目录，再将 Compose 文件中的镜像标签改为目标版本，执行 `pull` 和 `up -d`。
-面板 `2053` 和订阅 `2096` 仅发布到 loopback；需要给远程客户端使用的代理入站 TCP/UDP 端口，必须另外发布。
+面板 `2053` 和订阅 `2096` 仅监听 `127.0.0.1`；代理入站端口直接监听宿主机，请避开宝塔 Nginx 已占用的端口（如 `80`/`443`），并在宝塔防火墙与云安全组中放行。
 
 默认 Compose 使用 SQLite。如需使用内置的 **PostgreSQL** 服务，请取消 `docker-compose.yml` 中两行 `HUZF_DB_*`
 的注释，并使用对应 profile 启动：

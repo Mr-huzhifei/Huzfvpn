@@ -5,6 +5,7 @@ package config
 import (
 	_ "embed"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -160,6 +161,28 @@ func GetPortOverride() (port int, configured bool, err error) {
 	}
 
 	return port, true, nil
+}
+
+// GetWebListenOverride returns a valid HUZF_WEB_LISTEN; an invalid value is an
+// error so the panel never silently falls back to binding every interface.
+func GetWebListenOverride() (listen string, configured bool, err error) {
+	return getListenOverride("HUZF_WEB_LISTEN")
+}
+
+func GetSubListenOverride() (listen string, configured bool, err error) {
+	return getListenOverride("HUZF_SUB_LISTEN")
+}
+
+func getListenOverride(name string) (listen string, configured bool, err error) {
+	value, ok := LookupEnv(name)
+	value = strings.TrimSpace(value)
+	if !ok || value == "" {
+		return "", false, nil
+	}
+	if net.ParseIP(value) == nil {
+		return "", true, fmt.Errorf("%s must be a single IP address", name)
+	}
+	return value, true, nil
 }
 
 // GetBinFolderPath returns the path to the binary folder, defaulting to "bin" if not set via XUI_BIN_FOLDER.

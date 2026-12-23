@@ -56,9 +56,10 @@ docker compose up -d
 ```
 
 For a Baota-hosted reverse proxy, use the separate `docker-compose.baota.yml`. It
-pins the stable image at `v2.0.0` and binds the panel and subscription ports to
-host loopback only. Download the Compose file to a dedicated deployment directory
-and start it:
+runs with host networking, so every TCP/UDP inbound port created in the panel is
+exposed directly on the host, while `HUZF_WEB_LISTEN` / `HUZF_SUB_LISTEN` keep the
+panel and subscription ports bound to host loopback for Baota Nginx. Download the
+Compose file to a dedicated deployment directory and start it:
 
 ```bash
 mkdir -p huzf-baota && cd huzf-baota
@@ -70,10 +71,11 @@ docker compose -f docker-compose.baota.yml up -d
 
 Configure Baota Nginx and Huzf's trusted proxy CIDR as described in the
 [Baota Docker reverse proxy guide](/docs/operations/reverse-proxy). Back up
-`db/`, certificates, and ACME state before upgrading; deliberately change the
-pinned image tag, then run `pull` and `up -d`. Panel port `2053` and subscription
-port `2096` are published only on loopback. Publish each proxy inbound's TCP/UDP
-ports separately if remote clients need them.
+`db/`, certificates, and ACME state before upgrading; then run `pull` and
+`up -d`. Panel port `2053` and subscription port `2096` listen on loopback only.
+Proxy inbounds bind the host directly: avoid ports already used by Baota Nginx
+(such as `80`/`443`) and allow the chosen ports in Baota Firewall and your cloud
+security group.
 
 The default Compose setup uses SQLite. To use the bundled **PostgreSQL** service,
 uncomment the two `HUZF_DB_*` lines in `docker-compose.yml` and start the profile:

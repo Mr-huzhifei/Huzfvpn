@@ -29,6 +29,8 @@ The default SQLite database path is `/etc/huzf/huzf.db`. See
 | Variable                 | Default | Description                                                              |
 | ------------------------ | ------- | ------------------------------------------------------------------------ |
 | `XUI_PORT`               | —       | Override the panel port (1–65535). Takes precedence over the stored setting. |
+| `HUZF_WEB_LISTEN`        | —       | Override the panel listen IP (single IP, e.g. `127.0.0.1`). Beats the stored setting; an invalid value refuses startup. |
+| `HUZF_SUB_LISTEN`        | —       | Override the subscription listen IP (single IP, e.g. `127.0.0.1`). Beats the stored setting; an invalid value refuses startup. |
 | `XUI_INIT_WEB_BASE_PATH` | `/`     | Initial web base path on **first** launch (e.g. `/panel`).               |
 | `XUI_ENABLE_FAIL2BAN`    | `true`  | Enable Fail2ban-based IP-limit enforcement.                              |
 | `XUI_SKIP_HSTS`          | `false` | Skip the HSTS header — set `true` when TLS is terminated by a reverse proxy. |
