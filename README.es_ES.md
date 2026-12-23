@@ -82,7 +82,7 @@ Elige el método de despliegue adecuado. Ejecuta los instaladores como `root` en
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
-Para instalar una versión concreta, añade su etiqueta al comando, por ejemplo `v2.0.1`. Usa `dev-latest` para la versión de desarrollo continua. El instalador genera las credenciales iniciales; consúltalas en la salida o en el archivo de resultados protegido y cambia la contraseña tras el primer inicio de sesión.
+Para instalar una versión concreta, añade su etiqueta al comando, por ejemplo `v2.0.0`. Usa `dev-latest` para la versión de desarrollo continua. El instalador genera las credenciales iniciales; consúltalas en la salida o en el archivo de resultados protegido y cambia la contraseña tras el primer inicio de sesión.
 
 ### HTTPS nativo: Debian / Ubuntu / Alpine
 

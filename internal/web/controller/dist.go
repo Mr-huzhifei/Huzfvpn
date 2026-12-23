@@ -84,6 +84,13 @@ func normalizeWebBasePath(basePath string) string {
 	return basePath
 }
 
+func rewriteDistAssetPaths(body []byte, basePath string) []byte {
+	for _, prefix := range []string{`src="/assets/`, `href="/assets/`, `href="/icons/`} {
+		body = bytes.ReplaceAll(body, []byte(prefix), []byte(strings.Replace(prefix, `="/`, `="`+basePath, 1)))
+	}
+	return body
+}
+
 func pwaHeadInjection(basePath, pageName string) []byte {
 	if pageName != "index.html" && pageName != "login.html" {
 		return nil
@@ -106,8 +113,7 @@ func serveDistPage(c *gin.Context, name string) {
 	}
 
 	if basePath != "/" {
-		body = bytes.ReplaceAll(body, []byte(`src="/assets/`), []byte(`src="`+basePath+`assets/`))
-		body = bytes.ReplaceAll(body, []byte(`href="/assets/`), []byte(`href="`+basePath+`assets/`))
+		body = rewriteDistAssetPaths(body, basePath)
 	}
 
 	jsEscape := strings.NewReplacer(

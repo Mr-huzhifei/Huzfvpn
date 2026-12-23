@@ -10,8 +10,7 @@ export function usePageTitle() {
 
   useEffect(() => {
     const key = PANEL_TITLE_KEYS[pathname];
-    const title = key ? t(key) : 'huzf';
-    const host = window.location.hostname;
-    document.title = host ? `${host} - ${title}` : title;
+    const title = key ? t(key) : '';
+    document.title = title ? `Huzf - ${title}` : 'Huzf';
   }, [pathname, t]);
 }

@@ -175,10 +175,9 @@ export class HttpUtil {
 }
 
 export function applyDocumentTitle(): void {
-  const host = window.location.hostname;
-  if (!host) return;
   const current = document.title.trim();
-  document.title = current ? `${host} - ${current}` : host;
+  document.title =
+    current && !current.startsWith('Huzf') ? `Huzf - ${current}` : current || 'Huzf';
 }
 
 export class PromiseUtil {

@@ -82,7 +82,7 @@ Ortamınıza uygun dağıtım yöntemini seçin. Kurulum betiklerini desteklenen
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
-Belirli bir sürümü kurmak için komuta sürüm etiketini ekleyin; örneğin `v2.0.1`. Sürekli güncellenen geliştirme sürümü için `dev-latest` kullanın. Kurulum aracı ilk giriş bilgilerini oluşturur; bunları kurulum çıktısından veya korumalı sonuç dosyasından alın ve ilk girişten sonra parolayı değiştirin.
+Belirli bir sürümü kurmak için komuta sürüm etiketini ekleyin; örneğin `v2.0.0`. Sürekli güncellenen geliştirme sürümü için `dev-latest` kullanın. Kurulum aracı ilk giriş bilgilerini oluşturur; bunları kurulum çıktısından veya korumalı sonuç dosyasından alın ve ilk girişten sonra parolayı değiştirin.
 
 ### Yerel HTTPS: Debian / Ubuntu / Alpine
 

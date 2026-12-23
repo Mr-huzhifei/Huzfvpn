@@ -36,6 +36,18 @@ func TestWithServerBasePath(t *testing.T) {
 	}
 }
 
+func TestRewriteDistAssetPathsUsesRuntimeBasePath(t *testing.T) {
+	body := []byte(`<script src="/assets/index.js"></script><link href="/assets/app.css"><link rel="icon" href="/icons/huzf-32.png">`)
+	got := string(rewriteDistAssetPaths(body, "/panel-secret/"))
+	want := `<script src="/panel-secret/assets/index.js"></script><link href="/panel-secret/assets/app.css"><link rel="icon" href="/panel-secret/icons/huzf-32.png">`
+	if got != want {
+		t.Fatalf("rewritten body = %q, want %q", got, want)
+	}
+	if root := string(rewriteDistAssetPaths(body, "/")); root != string(body) {
+		t.Fatalf("root base path changed body: %q", root)
+	}
+}
+
 func TestWithServerBasePathInvalidJSON(t *testing.T) {
 	if _, err := withServerBasePath([]byte("not json"), "/test/"); err == nil {
 		t.Errorf("expected error on invalid spec, got nil")

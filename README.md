@@ -82,7 +82,7 @@ Huzf 将代理服务配置、客户端生命周期、流量统计与订阅管理
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
-安装指定版本时，在命令后附加版本标签，例如 `v2.0.1`；滚动开发版本为 `dev-latest`。首次安装会生成登录凭据，请从安装输出或权限受限的结果文件中获取，并在首次登录后立即修改密码。
+安装指定版本时，在命令后附加版本标签，例如 `v2.0.0`；滚动开发版本为 `dev-latest`。首次安装会生成登录凭据，请从安装输出或权限受限的结果文件中获取，并在首次登录后立即修改密码。
 
 ### 原生 HTTPS：Debian / Ubuntu / Alpine
 
@@ -98,7 +98,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-docker-baota.sh)
 ```
 
-安装器在当前目录创建 `huzf-baota/`，启动 Compose，并输出可复制到宝塔 Nginx 的反向代理配置。面板 `2053/tcp` 与订阅 `2096/tcp` 默认仅绑定宿主机 loopback；数据保存在 `db/`、`cert/` 与 `acme/`。代理客户端需要访问的入站端口，请按需单独发布。
+安装器在当前目录创建 `huzf-baota/`，以 host 网络模式启动 Compose，并输出可复制到宝塔 Nginx 的反向代理配置：面板里创建的任何 TCP/UDP 入站端口都会直接在宿主机生效，无需逐个改 Compose。面板 `2053/tcp` 与订阅 `2096/tcp` 通过 `HUZF_WEB_LISTEN` / `HUZF_SUB_LISTEN` 仅绑定 `127.0.0.1`，供宝塔 Nginx 回源；数据保存在 `db/`、`cert/` 与 `acme/`。入站端口请避开宝塔 Nginx 已占用的 80/443 等端口，并在宝塔防火墙与云安全组中放行。
 
 ## 架构概览
 
@@ -119,7 +119,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 - 首次登录后更换安装器生成的密码；不要公开分享凭据、私钥、API token 或订阅链接。
 - 面板对公网开放前，配置 HTTPS 或可信反向代理。
-- Docker 部署保留面板与订阅服务的 loopback 绑定；反代只信任实际 Docker gateway 的单 IP CIDR，不要信任整个容器子网。
+- Docker 部署保留面板与订阅服务的 loopback 绑定：宝塔 host 网络模式通过 `HUZF_WEB_LISTEN`/`HUZF_SUB_LISTEN` 绑定 `127.0.0.1`，桥接模式只信任实际 Docker gateway 的单 IP CIDR，不要信任整个容器子网。
 - 只开放客户端实际需要的代理入站 TCP/UDP 端口，并设置对应防火墙规则。
 - 自签证书可以加密连接，但客户端需要显式信任后才会消除浏览器警告。
 

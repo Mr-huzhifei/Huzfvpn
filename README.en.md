@@ -82,7 +82,7 @@ Choose the deployment method that fits your environment. Run installation script
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
-To install a specific release, pass its tag after the command, for example `v2.0.1`. Use `dev-latest` for the rolling development build. The installer generates initial credentials; retrieve them from the installer output or the protected result file, then change the password after your first login.
+To install a specific release, pass its tag after the command, for example `v2.0.0`. Use `dev-latest` for the rolling development build. The installer generates initial credentials; retrieve them from the installer output or the protected result file, then change the password after your first login.
 
 ### Native HTTPS: Debian / Ubuntu / Alpine
 
@@ -119,7 +119,7 @@ The panel handles control and operations while proxy runtimes follow their own l
 
 - Change installer-generated credentials after the first login. Never share credentials, private keys, API tokens, or subscription URLs publicly.
 - Configure HTTPS or a trusted reverse proxy before exposing the panel to the internet.
-- Keep the panel and subscription service bound to loopback in Docker. Trust only the actual Docker gateway IP as a single CIDR; do not trust the entire container subnet.
+- Keep the panel and subscription service bound to loopback in Docker: the Baota host-network deployment uses `HUZF_WEB_LISTEN`/`HUZF_SUB_LISTEN` to bind `127.0.0.1`, while bridge deployments should trust only the actual Docker gateway IP as a single CIDR, never the entire container subnet.
 - Expose only the proxy inbound TCP/UDP ports clients need and configure the corresponding firewall rules.
 - A self-signed certificate encrypts the connection, but clients must explicitly trust it to avoid browser warnings.
 
