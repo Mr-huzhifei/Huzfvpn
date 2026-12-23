@@ -129,7 +129,7 @@ setup_case success
 run_case "${MOCK_BIN}:${SYSTEM_PATH}"
 DEPLOY_DIR="${CASE_DIR}/work/huzf-baota"
 [[ -f "${DEPLOY_DIR}/docker-compose.baota.yml" ]] || fail 'Compose file was not installed'
-for expected in 'image: ghcr.io/mr-huzhifei/huzfvpn:latest' 'container_name: huzf-baota' 'network_mode: host' 'HUZF_WEB_LISTEN: "127.0.0.1"' 'HUZF_SUB_LISTEN: "127.0.0.1"' './db:/etc/huzf' './cert:/root/cert' './acme:/root/.acme.sh'; do
+for expected in 'image: ghcr.io/mr-huzhifei/huzfvpn:latest' 'container_name: huzf-baota' 'network_mode: host' 'HUZF_USERNAME: "huzf"' 'HUZF_PASSWORD: "huzf"' 'HUZF_WEB_LISTEN: "127.0.0.1"' 'HUZF_SUB_LISTEN: "127.0.0.1"' './db:/etc/huzf' './cert:/root/cert' './acme:/root/.acme.sh'; do
     contains "${DEPLOY_DIR}/docker-compose.baota.yml" "$expected"
 done
 not_contains "${DEPLOY_DIR}/docker-compose.baota.yml" '    ports:'
@@ -139,6 +139,7 @@ contains "${CASE_DIR}/docker.log" 'compose -f'
 contains "${CASE_DIR}/docker.log" 'pull'
 contains "${CASE_DIR}/docker.log" 'up -d'
 contains "${CASE_DIR}/output.log" 'http://127.0.0.1:2053'
+contains "${CASE_DIR}/output.log" 'Default panel login: huzf / huzf'
 contains "${CASE_DIR}/output.log" 'http://127.0.0.1:2096'
 contains "${CASE_DIR}/output.log" 'location / {'
 contains "${CASE_DIR}/output.log" 'proxy_pass http://127.0.0.1:2053;'
@@ -286,6 +287,8 @@ cp "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml" "${CASE_DIR}/expected-
 run_case "${MOCK_BIN}:${SYSTEM_PATH}"
 upgraded="${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml"
 contains "$upgraded" '    network_mode: host'
+contains "$upgraded" '      HUZF_USERNAME: "huzf"'
+contains "$upgraded" '      HUZF_PASSWORD: "huzf"'
 contains "$upgraded" '      HUZF_WEB_LISTEN: "127.0.0.1"'
 contains "$upgraded" '      HUZF_SUB_LISTEN: "127.0.0.1"'
 contains "$upgraded" '      HUZF_ENABLE_FAIL2BAN: "false"'

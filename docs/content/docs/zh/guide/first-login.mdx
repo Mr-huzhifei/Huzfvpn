@@ -37,7 +37,7 @@ huzf              # menu → 11 (View Current Settings)
 huzf settings     # or the one-shot form
 ```
 
-对于 **Docker**，请从容器日志中读取生成的凭据，或运行 `docker exec -it <container> huzf setting -show`。
+对于 **Docker**，全新的数据库首次启动使用固定登录 `huzf` / `huzf`，首次登录后请立即在面板设置中修改密码。已有数据库会保留原有凭据；可用 `docker exec -it <container> huzf setting -show` 查看或重置。
 
 <Callout type="warn">
   如果你的面板仍在使用默认的 `admin` / `admin`（面板会就此发出警告），请立即修改——在创建任何入站之前。

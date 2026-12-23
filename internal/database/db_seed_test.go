@@ -108,6 +108,56 @@ func TestEnsureFirstUserCreatesOneWorkingCredential(t *testing.T) {
 	}
 }
 
+// Docker seeds its first login from env so operators get the documented fixed
+// credentials; half-configured overrides must fail instead of silently randomizing.
+func TestEnsureFirstUserUsesConfiguredCredentials(t *testing.T) {
+	cases := []struct {
+		name, user, pass, wantUser, wantPass string
+		wantErr                              bool
+	}{
+		{name: "both configured", user: "huzf", pass: "huzf", wantUser: "huzf", wantPass: "huzf"},
+		{name: "username without password", user: "huzf", wantErr: true},
+		{name: "password without username", pass: "huzf", wantErr: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("HUZF_USERNAME", tc.user)
+			t.Setenv("HUZF_PASSWORD", tc.pass)
+			t.Setenv("XUI_USERNAME", "")
+			t.Setenv("XUI_PASSWORD", "")
+			if err := InitDB(filepath.Join(t.TempDir(), "x-ui.db")); err != nil {
+				t.Fatalf("InitDB: %v", err)
+			}
+			t.Cleanup(func() { _ = CloseDB() })
+
+			username, password, err := EnsureFirstUser()
+			if tc.wantErr {
+				if err == nil {
+					t.Fatalf("EnsureFirstUser() = %q, %q, nil; want an error", username, password)
+				}
+				var count int64
+				if err := db.Model(&model.User{}).Count(&count).Error; err != nil || count != 0 {
+					t.Fatalf("users = %d (%v), want 0 after rejected configuration", count, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("EnsureFirstUser: %v", err)
+			}
+			if username != tc.wantUser || password != tc.wantPass {
+				t.Fatalf("EnsureFirstUser() = %q, %q; want %q, %q", username, password, tc.wantUser, tc.wantPass)
+			}
+			var stored model.User
+			if err := db.First(&stored).Error; err != nil {
+				t.Fatalf("read user: %v", err)
+			}
+			if stored.Username != tc.wantUser || !crypto.CheckPasswordHash(stored.Password, tc.wantPass) {
+				t.Fatalf("stored user %q does not log in with the configured credentials", stored.Username)
+			}
+		})
+	}
+}
+
 // Old releases drew the cookie-signing secret from a clock-seeded math/rand, and a
 // stored value cannot tell its generator, so an upgrade must replace it exactly once.
 func TestSessionSecretRotatesOnceOnUpgrade(t *testing.T) {

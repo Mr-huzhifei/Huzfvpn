@@ -41,8 +41,10 @@ x-ui              # menu → 11 (View Current Settings)
 huzf settings     # or the one-shot form
 ```
 
-В случае **Docker** прочитайте сгенерированные учётные данные из логов
-контейнера или выполните `docker exec -it <container> huzf setting -show`.
+В случае **Docker** новая база запускается с фиксированным логином `huzf` / `huzf`;
+сразу после первого входа смените пароль в настройках панели. Существующие базы
+сохраняют прежние учётные данные; просмотреть или сбросить их можно командой
+`docker exec -it <container> huzf setting -show`.
 
 <Callout type="warn">
   Если ваша панель всё ещё использует учётные данные по умолчанию `admin` /

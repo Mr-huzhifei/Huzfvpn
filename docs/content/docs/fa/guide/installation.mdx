@@ -44,6 +44,10 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 docker compose up -d
 ```
 
+Docker هنگام خالی بودن پایگاه‌داده، نخستین کاربر پنل را با ورود ثابت `huzf` / `huzf`
+می‌سازد؛ پس از نخستین ورود رمز عبور را در تنظیمات پنل تغییر دهید. پایگاه‌داده‌های
+موجود مشخصات فعلی خود را حفظ می‌کنند.
+
 برای استفاده از PostgreSQL همراه، دو خط `HUZF_DB_*` را در `docker-compose.yml` از حالت توضیح خارج کنید و profile را فعال کنید:
 
 ```bash

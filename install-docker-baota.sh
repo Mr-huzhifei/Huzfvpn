@@ -38,12 +38,14 @@ validate_host_compose() {
         }
         /^      - (NET_ADMIN|NET_RAW)$/ { if (!allowed["cap_add"]) bad=1; next }
         /^      - \.\/(db|cert|acme):\/[^[:space:]]+$/ { if (!allowed["volumes"]) bad=1; next }
+        /^      HUZF_USERNAME: "huzf"$/ { if (!allowed["environment"] || username++) bad=1; next }
+        /^      HUZF_PASSWORD: "huzf"$/ { if (!allowed["environment"] || password++) bad=1; next }
         /^      XRAY_VMESS_AEAD_FORCED: "false"$/ { if (!allowed["environment"]) bad=1; next }
         /^      HUZF_ENABLE_FAIL2BAN: "(true|false)"$/ { if (!allowed["environment"]) bad=1; next }
         /^      HUZF_WEB_LISTEN: "127\.0\.0\.1"$/ { if (!allowed["environment"] || web_listen++) bad=1; next }
         /^      HUZF_SUB_LISTEN: "127\.0\.0\.1"$/ { if (!allowed["environment"] || sub_listen++) bad=1; next }
         { bad=1 }
-        END { if (top != 1 || service != 1 || image != 1 || container_name != 1 || restart != 1 || network_mode != 1 || tty != 1 || web_listen != 1 || sub_listen != 1 || bad) exit 1 }
+        END { if (top != 1 || service != 1 || image != 1 || container_name != 1 || restart != 1 || network_mode != 1 || tty != 1 || username > 1 || password > 1 || web_listen != 1 || sub_listen != 1 || bad) exit 1 }
     ' "$1"
 }
 
@@ -83,6 +85,8 @@ upgrade_legacy_compose() {
         in_ports { in_ports=0 }
         /^    environment:$/ {
             print
+            print "      HUZF_USERNAME: \"huzf\""
+            print "      HUZF_PASSWORD: \"huzf\""
             print "      HUZF_WEB_LISTEN: \"127.0.0.1\""
             print "      HUZF_SUB_LISTEN: \"127.0.0.1\""
             next
@@ -132,6 +136,8 @@ services:
       - ./cert:/root/cert
       - ./acme:/root/.acme.sh
     environment:
+      HUZF_USERNAME: "huzf"
+      HUZF_PASSWORD: "huzf"
       HUZF_WEB_LISTEN: "127.0.0.1"
       HUZF_SUB_LISTEN: "127.0.0.1"
       XRAY_VMESS_AEAD_FORCED: "false"
@@ -183,6 +189,7 @@ done
 
 printf '\nHuzf Docker deployment is running from: %s\n' "$install_dir"
 printf 'Panel: http://127.0.0.1:2053 (host loopback only)\n'
+printf 'Default panel login: huzf / huzf (change the password in Panel Settings after first login).\n'
 printf 'Subscriptions: http://127.0.0.1:2096 (host loopback only)\n'
 printf 'Persistent directories: %s/db (database), %s/cert (certificates), %s/acme (ACME state).\n' "$install_dir" "$install_dir" "$install_dir"
 printf 'Network mode: host. Every TCP/UDP inbound port created in Huzf is exposed directly on this host.\n'

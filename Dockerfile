@@ -67,6 +67,9 @@ RUN chmod +x \
   /usr/bin/huzf
 
 ENV HUZF_IN_DOCKER="true"
+# Fixed first-login credentials for empty Docker databases; change the password after login.
+ENV HUZF_USERNAME="huzf"
+ENV HUZF_PASSWORD="huzf"
 ENV HUZF_MAIN_FOLDER="/app"
 ENV HUZF_DB_FOLDER="/etc/huzf"
 ENV HUZF_ENABLE_FAIL2BAN="true"

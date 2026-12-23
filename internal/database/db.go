@@ -1584,14 +1584,21 @@ func isIgnorableDuplicateColumnErr(gdb *gorm.DB, err error, mdl any) bool {
 	return false
 }
 
-// EnsureFirstUser creates the panel's first user with random credentials and returns
-// them, or returns "" when one exists; only the starting server calls it, so it can print them.
+// EnsureFirstUser creates the panel's first user and returns the credentials, or
+// "" when one exists; HUZF_USERNAME/HUZF_PASSWORD pin them for container images.
 func EnsureFirstUser() (username, password string, err error) {
 	empty, err := isTableEmpty("users")
 	if err != nil || !empty {
 		return "", "", err
 	}
-	username, password = random.Seq(10), random.Seq(16)
+	username = strings.TrimSpace(config.Getenv("XUI_USERNAME"))
+	password = config.Getenv("XUI_PASSWORD")
+	if (username == "") != (password == "") {
+		return "", "", errors.New("HUZF_USERNAME and HUZF_PASSWORD must be set together")
+	}
+	if username == "" {
+		username, password = random.Seq(10), random.Seq(16)
+	}
 	hashedPassword, err := crypto.HashPasswordAsBcrypt(password)
 	if err != nil {
 		return "", "", err

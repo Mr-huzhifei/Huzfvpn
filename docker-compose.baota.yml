@@ -12,6 +12,8 @@ services:
       - ./cert:/root/cert
       - ./acme:/root/.acme.sh
     environment:
+      HUZF_USERNAME: "huzf"
+      HUZF_PASSWORD: "huzf"
       HUZF_WEB_LISTEN: "127.0.0.1"
       HUZF_SUB_LISTEN: "127.0.0.1"
       XRAY_VMESS_AEAD_FORCED: "false"

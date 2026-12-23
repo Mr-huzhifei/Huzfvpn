@@ -129,7 +129,7 @@ func runWebServer() {
 	}
 	defer closePanelDatabase(lease)
 	if password != "" {
-		log.Printf("No panel user existed, so one was generated. Username: %s  Password: %s  (shown once; change it in Panel Settings)", username, password)
+		log.Printf("No panel user existed, so one was created. Username: %s  Password: %s  (shown once; change it in Panel Settings)", username, password)
 	}
 	lockCtx, cancelLock := context.WithTimeout(context.Background(), database.MaintenanceWait)
 	err = lease.SetExclusive(lockCtx, false)

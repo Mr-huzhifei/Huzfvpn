@@ -41,7 +41,9 @@ huzf              # open the management menu
 huzf settings     # print current settings
 ```
 
-For Docker, read the generated credentials from the container logs or run:
+For Docker, fresh databases start with the fixed login `huzf` / `huzf`. Change
+the password in Panel Settings immediately after the first login. Existing
+databases keep the credentials already stored; inspect or reset them with:
 
 ```bash
 docker exec -it <container> huzf setting -show

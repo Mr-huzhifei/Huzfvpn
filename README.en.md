@@ -98,7 +98,7 @@ The installer configures HTTPS on local TCP port `443` and creates a self-signed
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-docker-baota.sh)
 ```
 
-Run the installer from the directory where you want `huzf-baota/` created. It starts a Compose stack and prints an Nginx reverse-proxy snippet for Baota. The panel (`2053/tcp`) and subscription service (`2096/tcp`) bind to host loopback by default; data persists in `db/`, `cert/`, and `acme/`. Publish only the proxy inbound ports your clients need.
+Run the installer from the directory where you want `huzf-baota/` created. It starts a Compose stack and prints an Nginx reverse-proxy snippet for Baota. The panel (`2053/tcp`) and subscription service (`2096/tcp`) bind to host loopback by default; data persists in `db/`, `cert/`, and `acme/`. Docker starts with the fixed login `huzf` / `huzf`; change the password in Panel Settings immediately after the first login. Publish only the proxy inbound ports your clients need.
 
 ## Architecture at a glance
 

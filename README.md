@@ -98,7 +98,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-docker-baota.sh)
 ```
 
-安装器在当前目录创建 `huzf-baota/`，以 host 网络模式启动 Compose，并输出可复制到宝塔 Nginx 的反向代理配置：面板里创建的任何 TCP/UDP 入站端口都会直接在宿主机生效，无需逐个改 Compose。面板 `2053/tcp` 与订阅 `2096/tcp` 通过 `HUZF_WEB_LISTEN` / `HUZF_SUB_LISTEN` 仅绑定 `127.0.0.1`，供宝塔 Nginx 回源；数据保存在 `db/`、`cert/` 与 `acme/`。入站端口请避开宝塔 Nginx 已占用的 80/443 等端口，并在宝塔防火墙与云安全组中放行。
+安装器在当前目录创建 `huzf-baota/`，以 host 网络模式启动 Compose，并输出可复制到宝塔 Nginx 的反向代理配置：面板里创建的任何 TCP/UDP 入站端口都会直接在宿主机生效，无需逐个改 Compose。面板 `2053/tcp` 与订阅 `2096/tcp` 通过 `HUZF_WEB_LISTEN` / `HUZF_SUB_LISTEN` 仅绑定 `127.0.0.1`，供宝塔 Nginx 回源；数据保存在 `db/`、`cert/` 与 `acme/`。Docker 首次启动使用固定登录 `huzf` / `huzf`，首次登录后请立即在面板设置中修改密码。入站端口请避开宝塔 Nginx 已占用的 80/443 等端口，并在宝塔防火墙与云安全组中放行。
 
 ## 架构概览
 

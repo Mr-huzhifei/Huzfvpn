@@ -53,6 +53,8 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 docker compose up -d
 ```
 
+Docker 在数据库为空时会以固定登录 `huzf` / `huzf` 创建首个面板用户；首次登录后请在面板设置中修改密码。已有数据库会保留当前凭据。
+
 宝塔反向代理推荐使用单独的 `docker-compose.baota.yml`。它以 host 网络模式运行容器，面板中创建的任何 TCP/UDP 入站端口都会直接在宿主机生效；面板和订阅端口通过 `HUZF_WEB_LISTEN` / `HUZF_SUB_LISTEN` 仅绑定到宿主机 `127.0.0.1`，供宝塔 Nginx 回源。将 Compose 文件下载到独立部署目录并启动：
 
 ```bash

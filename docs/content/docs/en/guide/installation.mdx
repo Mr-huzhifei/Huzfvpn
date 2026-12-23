@@ -55,6 +55,10 @@ you intentionally want the panel port directly reachable:
 docker compose up -d
 ```
 
+Docker creates its first panel user with the fixed login `huzf` / `huzf` when
+the database is empty; change the password in Panel Settings after the first
+login. Existing databases keep their current credentials.
+
 For a Baota-hosted reverse proxy, use the separate `docker-compose.baota.yml`. It
 runs with host networking, so every TCP/UDP inbound port created in the panel is
 exposed directly on the host, while `HUZF_WEB_LISTEN` / `HUZF_SUB_LISTEN` keep the

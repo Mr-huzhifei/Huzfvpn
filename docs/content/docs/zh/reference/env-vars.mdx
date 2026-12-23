@@ -31,6 +31,8 @@ Huzf 从 `HUZF_*` 环境变量中读取其运行时配置，旧的 `XUI_*` 变�
 | `HUZF_PORT`              | —       | 覆盖面板端口（1–65535）。优先级高于已存储的设置。                       |
 | `HUZF_WEB_LISTEN`        | —       | 覆盖面板监听 IP（单个 IP，例如 `127.0.0.1`）。优先级高于已存储设置；非法值会导致启动失败。 |
 | `HUZF_SUB_LISTEN`        | —       | 覆盖订阅服务监听 IP（单个 IP，例如 `127.0.0.1`）。优先级高于已存储设置；非法值会导致启动失败。 |
+| `HUZF_USERNAME`          | —       | 数据库中没有任何用户时创建的首个面板用户名；必须与 `HUZF_PASSWORD` 同时设置。Docker 镜像默认为 `huzf`。 |
+| `HUZF_PASSWORD`          | —       | 数据库中没有任何用户时创建的首个面板密码；必须与 `HUZF_USERNAME` 同时设置。Docker 镜像默认为 `huzf`。 |
 | `HUZF_INIT_WEB_BASE_PATH` | `/`    | **首次**启动时的初始 Web 根路径（例如 `/panel`）。                       |
 | `HUZF_ENABLE_FAIL2BAN`   | `true`  | 启用基于 Fail2ban 的 IP 限制强制执行。                                  |
 | `HUZF_SKIP_HSTS`         | `false` | 跳过 HSTS 标头——当 TLS 由反向代理终结时设为 `true`。                    |
