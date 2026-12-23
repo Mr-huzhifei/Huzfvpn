@@ -57,6 +57,8 @@ services:
     ports:
       - "127.0.0.1:2053:2053/tcp"
       - "127.0.0.1:2096:2096/tcp"
+      - "39000-39999:39000-39999/tcp"
+      - "39000-39999:39000-39999/udp"
 COMPOSE
 fi
 
@@ -92,17 +94,48 @@ awk '
     /^      HUZF_ENABLE_FAIL2BAN: "(true|false)"$/ { if (!allowed["environment"]) bad=1; next }
     /^      - "127\.0\.0\.1:2053:2053\/tcp"$/ { if (!allowed["ports"]) bad=1; panel++; next }
     /^      - "127\.0\.0\.1:2096:2096\/tcp"$/ { if (!allowed["ports"]) bad=1; subpage++; next }
+    /^      - "39000-39999:39000-39999\/tcp"$/ { if (!allowed["ports"]) bad=1; next }
+    /^      - "39000-39999:39000-39999\/udp"$/ { if (!allowed["ports"]) bad=1; next }
     /^      - "127\.0\.0\.1:[0-9]{1,5}:[0-9]{1,5}(\/(tcp|udp))?"$/ { if (!allowed["ports"]) bad=1; next }
     { bad=1 }
     END { if (top != 1 || service != 1 || image != 1 || container_name != 1 || restart != 1 || tty != 1 || panel != 1 || subpage != 1 || bad) exit 1 }
 ' "$candidate_compose" || fail 'Compose file contains unsupported or privileged configuration; only reviewed container settings and explicit port mappings are accepted.'
 
+# Upgrade an existing installer Compose file without replacing unrelated settings.
+# The accepted Compose schema above rejects unknown configuration before this edit.
+if ! grep -Fq -- '"39000-39999:39000-39999/tcp"' "$candidate_compose" && ! grep -Fq -- '"39000-39999:39000-39999/udp"' "$candidate_compose"; then
+    temporary_compose="$(mktemp "${install_dir}/.docker-compose.baota.yml.XXXXXX")" || fail 'Could not create a temporary Compose upgrade file.'
+    awk '
+        { print }
+        /^      - "127\.0\.0\.1:2096:2096\/tcp"$/ {
+            print "      - \"39000-39999:39000-39999/tcp\""
+            print "      - \"39000-39999:39000-39999/udp\""
+        }
+    ' "$candidate_compose" > "$temporary_compose" || fail 'Could not add the inbound port range.'
+    candidate_compose="$temporary_compose"
+fi
+
+# Reject a partial TCP/UDP range configuration.
+if grep -Fq -- '"39000-39999:39000-39999/tcp"' "$candidate_compose" && ! grep -Fq -- '"39000-39999:39000-39999/udp"' "$candidate_compose"; then
+    fail 'Compose has the inbound TCP range but is missing its UDP range.'
+fi
+if grep -Fq -- '"39000-39999:39000-39999/udp"' "$candidate_compose" && ! grep -Fq -- '"39000-39999:39000-39999/tcp"' "$candidate_compose"; then
+    fail 'Compose has the inbound UDP range but is missing its TCP range.'
+fi
+
 docker compose -f "$candidate_compose" config --quiet || fail 'Docker Compose configuration validation failed; no containers were changed.'
 
 if [[ -n "$temporary_compose" ]]; then
-    mv -n -- "$temporary_compose" "$compose_file" || fail 'Could not install the Compose file.'
-    [[ ! -e "$temporary_compose" ]] || fail 'A Compose file appeared during setup; leaving it untouched.'
+    if [[ -e "$compose_file" ]]; then
+        backup_file="${compose_file}.bak.$(date +%Y%m%d%H%M%S)"
+        cp -p -- "$compose_file" "$backup_file" || fail 'Could not back up the existing Compose file; leaving it untouched.'
+        mv -f -- "$temporary_compose" "$compose_file" || fail 'Could not install the upgraded Compose file; backup retained.'
+    else
+        mv -n -- "$temporary_compose" "$compose_file" || fail 'Could not install the Compose file.'
+        [[ ! -e "$temporary_compose" ]] || fail 'A Compose file appeared during setup; leaving it untouched.'
+    fi
     temporary_compose=''
+    candidate_compose="$compose_file"
 fi
 
 docker compose -f "$compose_file" pull || fail 'Image pull failed; existing containers were left running.'
@@ -122,7 +155,8 @@ printf '\nHuzf Docker deployment is running from: %s\n' "$install_dir"
 printf 'Panel: http://127.0.0.1:2053 (host loopback only)\n'
 printf 'Subscriptions: http://127.0.0.1:2096 (host loopback only)\n'
 printf 'Persistent directories: %s/db (database), %s/cert (certificates), %s/acme (ACME state).\n' "$install_dir" "$install_dir" "$install_dir"
-printf 'Publish each client-facing inbound TCP/UDP port separately in the Compose ports section and firewall.\n'
+printf 'Client inbound range: TCP and UDP 39000-39999 (same host/container ports).\n'
+printf 'Set Huzf inbound listen ports within 39000-39999, then allow this range in Baota Firewall and your cloud security group.\n'
 printf 'In Baota, add the following location to the panel site server block. Do not replace Baota Nginx files.\n\n'
 cat <<'PANEL_NGINX'
 location / {
