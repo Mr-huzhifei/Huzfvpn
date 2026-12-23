@@ -127,10 +127,10 @@ El panel controla y opera los servicios, mientras que los runtimes del proxy sig
 
 | Tema | Recursos |
 | --- | --- |
-| Instalación y primer acceso | [Guía de instalación](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/installation/) · [Primer acceso](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/first-login/) |
-| Protocolos y suscripciones | [Configuración de entradas](https://mr-huzhifei.github.io/Huzfvpn/docs/config/inbounds/) · [Suscripciones](https://mr-huzhifei.github.io/Huzfvpn/docs/config/subscription/) |
-| Proxy inverso y nodos | [Proxy inverso](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/) · [Varios nodos](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/multi-node/) |
-| Referencia y solución de problemas | [Variables de entorno](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/api/) · [Preguntas frecuentes](https://mr-huzhifei.github.io/Huzfvpn/docs/help/faq/) |
+| Instalación y primer acceso | [Guía de instalación](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/) · [Primer acceso](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/first-login/) |
+| Protocolos y suscripciones | [Configuración de entradas](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/inbounds/) · [Suscripciones](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/subscription/) |
+| Proxy inverso y nodos | [Proxy inverso](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/reverse-proxy/) · [Varios nodos](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/multi-node/) |
+| Referencia y solución de problemas | [Variables de entorno](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/api/) · [Preguntas frecuentes](https://mr-huzhifei.github.io/Huzfvpn/en/docs/help/faq/) |
 
 Las herramientas de configuración del navegador se ejecutan localmente. Los ejemplos de despliegue cloud sin interacción están en [`deploy/cloud-init/`](deploy/cloud-init/); el instalador general funciona sin interacción cuando no hay TTY o se establece `XUI_NONINTERACTIVE=1`.
 

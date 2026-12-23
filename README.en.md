@@ -18,6 +18,8 @@
 
 [Quick start](#quick-start) · [Capabilities](#core-capabilities) · [Architecture](#architecture-at-a-glance) · [Documentation](#documentation--support) · [Contributing](#contributing)
 
+[Online docs](https://mr-huzhifei.github.io/Huzfvpn/en/) · [Releases](https://github.com/Mr-huzhifei/Huzfvpn/releases) · [Issues](https://github.com/Mr-huzhifei/Huzfvpn/issues)
+
 </div>
 
 <p align="center">
@@ -74,7 +76,15 @@ Huzf brings proxy configuration, client lifecycle, traffic visibility, and subsc
 
 ## Quick start
 
-Choose the deployment method that fits your environment. Run installation scripts as `root` on a supported Linux distribution.
+Choose the deployment method that fits your environment, then follow the [first-login guide](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/first-login/) to change credentials, enable 2FA, and configure HTTPS. Run installation scripts as `root` on a supported Linux distribution.
+
+| Method | Best for | Entry point |
+| --- | --- | --- |
+| **Linux installer** | Recommended general installation, with stable, pinned, and development releases | [`install.sh`](#general-linux-installer) |
+| **Native HTTPS** | Debian, Ubuntu, or Alpine with HTTPS directly on local port 443 | [`install-native.sh`](#native-https-debian--ubuntu--alpine) |
+| **Docker + Baota** | Baota Nginx as the reverse proxy | [`install-docker-baota.sh`](#docker--baota) |
+| **Docker Compose** | Existing Docker environments managed directly with Compose | [`docker-compose.yml`](#docker-compose) |
+| **cloud-init** | Unattended cloud-server provisioning | [`deploy/cloud-init/`](deploy/cloud-init/) |
 
 ### General Linux installer
 
@@ -82,7 +92,13 @@ Choose the deployment method that fits your environment. Run installation script
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
-To install a specific release, pass its tag after the command, for example `v2.0.0`. Use `dev-latest` for the rolling development build. The installer generates initial credentials; retrieve them from the installer output or the protected result file, then change the password after your first login.
+To install a specific release, pass its tag after the command, for example `v2.0.0`. Use `dev-latest` for the rolling development build. The installer generates random credentials, a panel port, and a web base path; retrieve them from the installer output or `/etc/huzf/install-result.env` (mode `600`), then change the password after your first login.
+
+For unattended provisioning:
+
+```bash
+XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
+```
 
 ### Native HTTPS: Debian / Ubuntu / Alpine
 
@@ -98,7 +114,19 @@ The installer configures HTTPS on local TCP port `443` and creates a self-signed
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-docker-baota.sh)
 ```
 
-Run the installer from the directory where you want `huzf-baota/` created. It starts a Compose stack and prints an Nginx reverse-proxy snippet for Baota. The panel (`2053/tcp`) and subscription service (`2096/tcp`) bind to host loopback by default; data persists in `db/`, `cert/`, and `acme/`. Docker starts with the fixed login `huzf` / `huzf`; change the password in Panel Settings immediately after the first login. Publish only the proxy inbound ports your clients need.
+Run the installer from the directory where you want `huzf-baota/` created. It starts a host-network Compose stack and prints an Nginx reverse-proxy snippet for Baota. The panel (`2053/tcp`) and subscription service (`2096/tcp`) bind only to `127.0.0.1`; data persists in `db/`, `cert/`, and `acme/`. Docker starts with the fixed login `huzf` / `huzf`; change the password in Panel Settings immediately after the first login. Every TCP/UDP inbound created in the panel is exposed directly on the host, so avoid ports used by Baota and allow required ports in both the Baota firewall and cloud security group.
+
+### Docker Compose
+
+The repository Compose file builds the image locally and publishes the panel on port `2053`:
+
+```bash
+git clone https://github.com/Mr-huzhifei/Huzfvpn.git
+cd Huzfvpn
+docker compose up -d
+```
+
+A new database starts with the fixed login `huzf` / `huzf`; an existing database keeps its current credentials. For production, pin the image version, restrict panel access, and change the password immediately after the first login. To use PostgreSQL, uncomment `HUZF_DB_TYPE` and `HUZF_DB_DSN` in `docker-compose.yml`, then run `docker compose --profile postgres up -d`.
 
 ## Architecture at a glance
 
@@ -127,10 +155,10 @@ The panel handles control and operations while proxy runtimes follow their own l
 
 | Topic | Resources |
 | --- | --- |
-| Installation & first login | [Installation guide](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/installation/) · [First login](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/first-login/) |
-| Protocols & subscriptions | [Inbound configuration](https://mr-huzhifei.github.io/Huzfvpn/docs/config/inbounds/) · [Subscriptions](https://mr-huzhifei.github.io/Huzfvpn/docs/config/subscription/) |
-| Reverse proxy & nodes | [Reverse proxy](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/) · [Multi-node](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/multi-node/) |
-| Reference & troubleshooting | [Environment variables](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/api/) · [FAQ](https://mr-huzhifei.github.io/Huzfvpn/docs/help/faq/) |
+| Installation & first login | [Installation guide](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/) · [First login](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/first-login/) |
+| Protocols & subscriptions | [Inbound configuration](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/inbounds/) · [Subscriptions](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/subscription/) |
+| Reverse proxy & nodes | [Reverse proxy](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/reverse-proxy/) · [Multi-node](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/multi-node/) |
+| Reference & troubleshooting | [Environment variables](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/api/) · [FAQ](https://mr-huzhifei.github.io/Huzfvpn/en/docs/help/faq/) |
 
 Browser-based configuration tools run locally. Unattended cloud deployment examples are in [`deploy/cloud-init/`](deploy/cloud-init/); the general installer runs non-interactively without a TTY or when `XUI_NONINTERACTIVE=1` is set.
 

@@ -40,7 +40,7 @@ huzf settings     # or the one-shot form
 对于 **Docker**，全新的数据库首次启动使用固定登录 `huzf` / `huzf`，首次登录后请立即在面板设置中修改密码。已有数据库会保留原有凭据；可用 `docker exec -it <container> huzf setting -show` 查看或重置。
 
 <Callout type="warn">
-  如果你的面板仍在使用默认的 `admin` / `admin`（面板会就此发出警告），请立即修改——在创建任何入站之前。
+  如果你的面板仍在使用默认的 `huzf` / `huzf`（面板会就此发出警告），请立即修改——在创建任何入站之前。
 </Callout>
 
 ## 修改凭据、端口和路径
@@ -71,7 +71,7 @@ Huzf 支持 TOTP 双因素认证（兼容 Google Authenticator、Aegis 等）。
 <Step>
 ### 设置高强度且唯一的凭据
 
-将生成的（或 `admin/admin`）用户名和密码替换为高强度的值。
+将生成的（或 `huzf/huzf`）用户名和密码替换为高强度的值。
 </Step>
 
 <Step>

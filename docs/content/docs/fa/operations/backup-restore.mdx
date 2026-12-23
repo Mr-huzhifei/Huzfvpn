@@ -1,6 +1,6 @@
 ---
 title: پشتیبان‌گیری و بازیابی
-description: از پایگاه‌داده و گواهی‌های 3x-ui خود به‌صورت دستی یا از طریق ربات Telegram پشتیبان بگیرید و آن‌ها را بازیابی کنید.
+description: از پایگاه‌داده و گواهی‌های Huzf خود به‌صورت دستی یا از طریق ربات Telegram پشتیبان بگیرید و آن‌ها را بازیابی کنید.
 icon: DatabaseBackup
 ---
 
@@ -20,7 +20,7 @@ icon: DatabaseBackup
 مستقیماً از سرور کپی نمایید:
 
 ```bash title="copy the SQLite database"
-cp /etc/huzf/huzf.db /root/x-ui-backup-$(date +%F).db
+cp /etc/huzf/huzf.db /root/huzf-backup-$(date +%F).db
 ```
 
 برای بازیابی، پنل را متوقف کنید، پایگاه‌داده را سر جای خود برگردانید و دوباره آن را اجرا کنید.
@@ -41,8 +41,8 @@ cp /etc/huzf/huzf.db /root/x-ui-backup-$(date +%F).db
 می‌کند (برای بررسی یا انتقال میان دستگاه‌ها کاربردی است):
 
 ```bash
-huzf migrate-db --dump /root/x-ui.sql       # SQLite -> SQL text
-huzf migrate-db --restore /root/x-ui.sql     # SQL text -> SQLite
+huzf migrate-db --dump /root/huzf.sql       # SQLite -> SQL text
+huzf migrate-db --restore /root/huzf.sql     # SQL text -> SQLite
 ```
 
 برای مهاجرت به PostgreSQL، به [پایگاه‌داده](/docs/reference/database) مراجعه کنید.

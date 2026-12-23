@@ -44,7 +44,7 @@ Huzf 从 `HUZF_*` 环境变量中读取其运行时配置，旧的 `XUI_*` 变�
 
 | Variable                  | Default                         | Description                                                                                                                                                            |
 | ------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NODE_TOKEN_ENCRYPTION`   | `off`                           | `off`、`migration`（读取时接受明文或密文，写入一律加密）或 `required`（写入相同，但缺少密钥时启动失败）。注意此处没有 `XUI_` 前缀。                                     |
+| `NODE_TOKEN_ENCRYPTION`   | `off`                           | `off`、`migration`（读取时接受明文或密文，写入一律加密）或 `required`（写入相同，但缺少密钥时启动失败）。注意此处没有 `HUZF_` 前缀。                                     |
 | `HUZF_NODE_TOKEN_KEY_FILE` | `/etc/huzf/node_token_key.json` | JSON 密钥环，权限须为 `0600` 或更严格（Windows 上不检查，由 NTFS 权限保护）。优先加载。                                                                                |
 | `HUZF_NODE_TOKEN_KEY`      | —                               | 单个 base64 编码的 32 字节密钥，仅在未设置密钥文件时读取。其密钥 ID 固定为 `env`，因此无法轮换。                                                                      |
 
@@ -99,13 +99,13 @@ huzf encrypt-tokens
 
 | Variable                      | Default                                      | Description                                                       |
 | ----------------------------- | -------------------------------------------- | ----------------------------------------------------------------- |
-| `XUI_TUNNEL_HEALTH_MONITOR`   | `false`                                      | 启用监测器。                                                      |
-| `XUI_TUNNEL_HEALTH_PROXY`     | —                                            | 用于发送探测的代理，例如 `socks5://127.0.0.1:1080`。留空 = 仅检查主机连通性。 |
-| `XUI_TUNNEL_HEALTH_URL`       | `https://www.cloudflare.com/cdn-cgi/trace`   | 要探测的 URL。                                                    |
-| `XUI_TUNNEL_HEALTH_INTERVAL`  | `30s`                                        | 探测之间的间隔。                                                 |
-| `XUI_TUNNEL_HEALTH_TIMEOUT`   | `10s`                                        | 单次探测的超时时间。                                            |
-| `XUI_TUNNEL_HEALTH_FAILURES`  | `3`                                          | 触发重启前的连续失败次数。                                      |
-| `XUI_TUNNEL_HEALTH_COOLDOWN`  | `5m`                                         | 两次重启之间的最小延迟。                                        |
+| `HUZF_TUNNEL_HEALTH_MONITOR`   | `false`                                      | 启用监测器。                                                      |
+| `HUZF_TUNNEL_HEALTH_PROXY`     | —                                            | 用于发送探测的代理，例如 `socks5://127.0.0.1:1080`。留空 = 仅检查主机连通性。 |
+| `HUZF_TUNNEL_HEALTH_URL`       | `https://www.cloudflare.com/cdn-cgi/trace`   | 要探测的 URL。                                                    |
+| `HUZF_TUNNEL_HEALTH_INTERVAL`  | `30s`                                        | 探测之间的间隔。                                                 |
+| `HUZF_TUNNEL_HEALTH_TIMEOUT`   | `10s`                                        | 单次探测的超时时间。                                            |
+| `HUZF_TUNNEL_HEALTH_FAILURES`  | `3`                                          | 触发重启前的连续失败次数。                                      |
+| `HUZF_TUNNEL_HEALTH_COOLDOWN`  | `5m`                                         | 两次重启之间的最小延迟。                                        |
 
 ## 无人值守安装
 

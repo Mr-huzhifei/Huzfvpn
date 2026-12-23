@@ -127,10 +127,10 @@ Panel kontrol ve işletimden sorumludur; proxy runtime'ları kendi yaşam döng�
 
 | Konu | Kaynaklar |
 | --- | --- |
-| Kurulum ve ilk giriş | [Kurulum rehberi](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/installation/) · [İlk giriş](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/first-login/) |
-| Protokoller ve abonelikler | [Gelen bağlantı yapılandırması](https://mr-huzhifei.github.io/Huzfvpn/docs/config/inbounds/) · [Abonelikler](https://mr-huzhifei.github.io/Huzfvpn/docs/config/subscription/) |
-| Ters proxy ve düğümler | [Ters proxy](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/) · [Çoklu düğüm](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/multi-node/) |
-| Başvuru ve sorun giderme | [Ortam değişkenleri](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/api/) · [SSS](https://mr-huzhifei.github.io/Huzfvpn/docs/help/faq/) |
+| Kurulum ve ilk giriş | [Kurulum rehberi](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/) · [İlk giriş](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/first-login/) |
+| Protokoller ve abonelikler | [Gelen bağlantı yapılandırması](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/inbounds/) · [Abonelikler](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/subscription/) |
+| Ters proxy ve düğümler | [Ters proxy](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/reverse-proxy/) · [Çoklu düğüm](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/multi-node/) |
+| Başvuru ve sorun giderme | [Ortam değişkenleri](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/api/) · [SSS](https://mr-huzhifei.github.io/Huzfvpn/en/docs/help/faq/) |
 
 Tarayıcı içindeki yapılandırma araçları yerel çalışır. Etkileşimsiz bulut dağıtım örnekleri [`deploy/cloud-init/`](deploy/cloud-init/) dizinindedir. Genel kurulum aracı TTY yoksa veya `XUI_NONINTERACTIVE=1` ayarlanmışsa etkileşimsiz çalışır.
 

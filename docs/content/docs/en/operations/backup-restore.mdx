@@ -1,6 +1,6 @@
 ---
 title: Backup & Restore
-description: Back up and restore your 3x-ui database and certificates, manually or via the Telegram bot.
+description: Back up and restore your Huzf database and certificates, manually or via the Telegram bot.
 icon: DatabaseBackup
 ---
 
@@ -20,7 +20,7 @@ You can download a backup from the panel's overview, or copy the database file
 directly from the server:
 
 ```bash title="copy the SQLite database"
-cp /etc/huzf/huzf.db /root/x-ui-backup-$(date +%F).db
+cp /etc/huzf/huzf.db /root/huzf-backup-$(date +%F).db
 ```
 
 To restore, stop the panel, put the database back in place, and start it again.
@@ -41,8 +41,8 @@ The `huzf migrate-db` command converts the SQLite database to and from a plain
 SQL text dump (handy for inspection or transferring between machines):
 
 ```bash
-huzf migrate-db --dump /root/x-ui.sql       # SQLite -> SQL text
-huzf migrate-db --restore /root/x-ui.sql     # SQL text -> SQLite
+huzf migrate-db --dump /root/huzf.sql       # SQLite -> SQL text
+huzf migrate-db --restore /root/huzf.sql     # SQL text -> SQLite
 ```
 
 To move to PostgreSQL instead, see [Database](/docs/reference/database).

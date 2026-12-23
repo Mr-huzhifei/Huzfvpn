@@ -127,10 +127,10 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 | الموضوع | الموارد |
 | --- | --- |
-| التثبيت وتسجيل الدخول الأول | [دليل التثبيت](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/installation/) · [تسجيل الدخول الأول](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/first-login/) |
-| البروتوكولات والاشتراكات | [إعداد الاتصالات الواردة](https://mr-huzhifei.github.io/Huzfvpn/docs/config/inbounds/) · [الاشتراكات](https://mr-huzhifei.github.io/Huzfvpn/docs/config/subscription/) |
-| reverse proxy والعُقد | [Reverse proxy](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/) · [تعدد العُقد](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/multi-node/) |
-| المرجع واستكشاف الأخطاء | [متغيرات البيئة](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/api/) · [الأسئلة الشائعة](https://mr-huzhifei.github.io/Huzfvpn/docs/help/faq/) |
+| التثبيت وتسجيل الدخول الأول | [دليل التثبيت](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/) · [تسجيل الدخول الأول](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/first-login/) |
+| البروتوكولات والاشتراكات | [إعداد الاتصالات الواردة](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/inbounds/) · [الاشتراكات](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/subscription/) |
+| reverse proxy والعُقد | [Reverse proxy](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/reverse-proxy/) · [تعدد العُقد](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/multi-node/) |
+| المرجع واستكشاف الأخطاء | [متغيرات البيئة](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/api/) · [الأسئلة الشائعة](https://mr-huzhifei.github.io/Huzfvpn/en/docs/help/faq/) |
 
 تعمل أدوات الإعداد داخل المتصفح محليًا. أمثلة النشر السحابي دون تدخل موجودة في [`deploy/cloud-init/`](deploy/cloud-init/)؛ ويعمل المثبّت العام دون تفاعل عند غياب TTY أو ضبط `XUI_NONINTERACTIVE=1`.
 

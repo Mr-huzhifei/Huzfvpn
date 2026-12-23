@@ -127,10 +127,10 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 | Тема | Материалы |
 | --- | --- |
-| Установка и первый вход | [Руководство по установке](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/installation/) · [Первый вход](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/first-login/) |
-| Протоколы и подписки | [Настройка входящих подключений](https://mr-huzhifei.github.io/Huzfvpn/docs/config/inbounds/) · [Подписки](https://mr-huzhifei.github.io/Huzfvpn/docs/config/subscription/) |
-| Обратный прокси и узлы | [Обратный прокси](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/) · [Несколько узлов](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/multi-node/) |
-| Справка и устранение неполадок | [Переменные окружения](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/api/) · [FAQ](https://mr-huzhifei.github.io/Huzfvpn/docs/help/faq/) |
+| Установка и первый вход | [Руководство по установке](https://mr-huzhifei.github.io/Huzfvpn/ru/docs/guide/installation/) · [Первый вход](https://mr-huzhifei.github.io/Huzfvpn/ru/docs/guide/first-login/) |
+| Протоколы и подписки | [Настройка входящих подключений](https://mr-huzhifei.github.io/Huzfvpn/ru/docs/config/inbounds/) · [Подписки](https://mr-huzhifei.github.io/Huzfvpn/ru/docs/config/subscription/) |
+| Обратный прокси и узлы | [Обратный прокси](https://mr-huzhifei.github.io/Huzfvpn/ru/docs/operations/reverse-proxy/) · [Несколько узлов](https://mr-huzhifei.github.io/Huzfvpn/ru/docs/operations/multi-node/) |
+| Справка и устранение неполадок | [Переменные окружения](https://mr-huzhifei.github.io/Huzfvpn/ru/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/ru/docs/reference/api/) · [FAQ](https://mr-huzhifei.github.io/Huzfvpn/ru/docs/help/faq/) |
 
 Инструменты настройки в браузере работают локально. Примеры автоматического облачного развёртывания находятся в [`deploy/cloud-init/`](deploy/cloud-init/); общий установщик запускается без вопросов при отсутствии TTY или с `XUI_NONINTERACTIVE=1`.
 

@@ -659,8 +659,8 @@ export const zhCNApiDocTranslations: ApiDocTranslations = {
       '供 AI 代理（Claude、Cursor、VS Code）使用的 Model Context Protocol 端点。MCP 客户端使用 admin Bearer 令牌连接此 URL；受限令牌 scope 会被拒绝。',
     'Panel configuration and user credentials. All endpoints live under /panel/api/setting and require a logged-in session or Bearer token.':
       '管理面板配置和用户凭据。所有端点位于 /panel/api/setting 下，需要已登录会话或 Bearer 令牌。',
-    'The answer names the listener that took the call (port, tls) and the one the restarted panel opens (nextPort, nextTls), with XUI_PORT and an unloadable certificate pair already applied. A client reaching the panel through a proxy or a port mapping compares port and tls with the address it used, and follows a change only where they match.':
-      '响应会给出接收请求的监听器（port、tls）以及重启后面板打开的监听器（nextPort、nextTls）；此时 XUI_PORT 和可加载的证书对已生效。经代理或端口映射访问的客户端会将 port 和 tls 与当前访问地址进行比较，仅在匹配时跟随变更。',
+    'The answer names the listener that took the call (port, tls) and the one the restarted panel opens (nextPort, nextTls), with HUZF_PORT and an unloadable certificate pair already applied. A client reaching the panel through a proxy or a port mapping compares port and tls with the address it used, and follows a change only where they match.':
+      '响应会给出接收请求的监听器（port、tls）以及重启后面板打开的监听器（nextPort、nextTls）；此时 HUZF_PORT 和可加载的证书对已生效。经代理或端口映射访问的客户端会将 port 和 tls 与当前访问地址进行比较，仅在匹配时跟随变更。',
     'Manage scoped Bearer tokens for programmatic auth. admin grants the full panel API; monitor is read-only for status and metrics; node-sync manages node configuration without panel updates; node-admin adds panel self-update to node-sync. Tokens may expire and are stored as SHA-256 hashes. The plaintext is returned only once at creation.':
       '管理程序化认证用的带范围 Bearer 令牌。admin 拥有完整面板 API 权限；monitor 只读状态和指标；node-sync 可管理节点配置但不能更新面板；node-admin 在 node-sync 权限基础上可启动面板自更新。令牌可设置过期时间，并以 SHA-256 哈希存储；明文仅在创建时返回一次。',
     'Xray configuration template, outbound management, Warp/Nord/PIA integration, and config testing. All endpoints under /panel/api/xray.':

@@ -18,6 +18,8 @@
 
 [快速开始](#快速开始) · [核心能力](#核心能力) · [架构](#架构概览) · [文档](#文档与支持) · [贡献](#参与贡献)
 
+[在线文档](https://mr-huzhifei.github.io/Huzfvpn/) · [发布版本](https://github.com/Mr-huzhifei/Huzfvpn/releases) · [提交问题](https://github.com/Mr-huzhifei/Huzfvpn/issues)
+
 </div>
 
 <p align="center">
@@ -74,7 +76,15 @@ Huzf 将代理服务配置、客户端生命周期、流量统计与订阅管理
 
 ## 快速开始
 
-选择适合你环境的部署方式。安装脚本面向受支持的 Linux 发行版，请以 `root` 运行。
+先按部署方式选择入口，再阅读[首次登录指南](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/first-login/)完成改密、2FA 和 HTTPS 配置。安装脚本面向受支持的 Linux 发行版，请以 `root` 运行。
+
+| 方式 | 适用场景 | 入口 |
+| --- | --- | --- |
+| **Linux 安装器** | 推荐的通用安装方式，支持稳定版、指定版本和开发版 | [`install.sh`](#通用-linux-安装器) |
+| **原生 HTTPS** | Debian、Ubuntu 或 Alpine，希望直接获得本机 443 HTTPS | [`install-native.sh`](#原生-httpsdebian--ubuntu--alpine) |
+| **Docker + 宝塔** | 使用宝塔 Nginx 作为反向代理 | [`install-docker-baota.sh`](#docker--宝塔) |
+| **Docker Compose** | 已有 Docker 环境，想自行管理 Compose | [`docker-compose.yml`](#docker-compose) |
+| **cloud-init** | 云服务器无人值守部署 | [`deploy/cloud-init/`](deploy/cloud-init/) |
 
 ### 通用 Linux 安装器
 
@@ -82,7 +92,13 @@ Huzf 将代理服务配置、客户端生命周期、流量统计与订阅管理
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
-安装指定版本时，在命令后附加版本标签，例如 `v2.0.0`；滚动开发版本为 `dev-latest`。首次安装会生成登录凭据，请从安装输出或权限受限的结果文件中获取，并在首次登录后立即修改密码。
+安装指定版本时，在命令后附加版本标签，例如 `v2.0.0`；滚动开发版本为 `dev-latest`。首次安装会生成随机登录凭据、端口和 Web 根路径，请从安装输出或 `/etc/huzf/install-result.env`（权限 `600`）获取，并在首次登录后立即修改密码。
+
+无人值守部署：
+
+```bash
+XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
+```
 
 ### 原生 HTTPS：Debian / Ubuntu / Alpine
 
@@ -90,7 +106,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
-安装器配置本机 TCP `443`，并生成包含 IP SAN 的自签证书。此原生安装入口使用固定登录凭据 `huzf` / `huzf`，首次登录后必须立即修改密码；不要在公网直接暴露未改默认密码的面板。若云厂商将其他公网端口映射到本机 `443`，请设置 `HUZF_SSL_PUBLIC_PORT` 为公网端口。浏览器默认不信任自签证书，需要在客户端设备上显式信任。
+安装器配置本机 TCP `443`，并生成包含 IP SAN 的自签证书。此入口使用固定登录凭据 `huzf` / `huzf`，首次登录后必须立即修改密码；不要在公网直接暴露未改默认密码的面板。若云厂商将其他公网端口映射到本机 `443`，请设置 `HUZF_SSL_PUBLIC_PORT` 为公网端口。浏览器默认不信任自签证书，需要在客户端设备上显式信任。
 
 ### Docker + 宝塔
 
@@ -98,7 +114,19 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-docker-baota.sh)
 ```
 
-安装器在当前目录创建 `huzf-baota/`，以 host 网络模式启动 Compose，并输出可复制到宝塔 Nginx 的反向代理配置：面板里创建的任何 TCP/UDP 入站端口都会直接在宿主机生效，无需逐个改 Compose。面板 `2053/tcp` 与订阅 `2096/tcp` 通过 `HUZF_WEB_LISTEN` / `HUZF_SUB_LISTEN` 仅绑定 `127.0.0.1`，供宝塔 Nginx 回源；数据保存在 `db/`、`cert/` 与 `acme/`。Docker 首次启动使用固定登录 `huzf` / `huzf`，首次登录后请立即在面板设置中修改密码。入站端口请避开宝塔 Nginx 已占用的 80/443 等端口，并在宝塔防火墙与云安全组中放行。
+安装器在当前目录创建 `huzf-baota/`，以 host 网络模式启动 Compose，并输出宝塔 Nginx 反向代理配置。面板 `2053/tcp` 与订阅 `2096/tcp` 仅绑定 `127.0.0.1`，数据保存在 `db/`、`cert/` 与 `acme/`。Docker 首次启动使用固定登录 `huzf` / `huzf`，首次登录后请立即在面板设置中修改密码。面板里创建的 TCP/UDP 入站端口会直接在宿主机生效，请避开宝塔 Nginx 已占用的端口，并在宝塔防火墙与云安全组中放行。
+
+### Docker Compose
+
+仓库中的 Compose 默认构建本地镜像并发布 `2053` 面板端口：
+
+```bash
+git clone https://github.com/Mr-huzhifei/Huzfvpn.git
+cd Huzfvpn
+docker compose up -d
+```
+
+新建数据库首次启动使用固定登录 `huzf` / `huzf`；已有数据库会保留原凭据。生产环境建议固定镜像版本、限制面板访问来源，并在首次登录后立即改密。使用 PostgreSQL 时，取消 `docker-compose.yml` 中 `HUZF_DB_TYPE` 与 `HUZF_DB_DSN` 的注释，然后运行 `docker compose --profile postgres up -d`。
 
 ## 架构概览
 

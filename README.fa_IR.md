@@ -127,10 +127,10 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 | موضوع | منابع |
 | --- | --- |
-| نصب و ورود نخست | [راهنمای نصب](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/installation/) · [ورود نخست](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/first-login/) |
-| پروتکل و اشتراک | [پیکربندی اینباند](https://mr-huzhifei.github.io/Huzfvpn/docs/config/inbounds/) · [اشتراک‌ها](https://mr-huzhifei.github.io/Huzfvpn/docs/config/subscription/) |
-| reverse proxy و نودها | [Reverse proxy](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/) · [چندنودی](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/multi-node/) |
-| مرجع و عیب‌یابی | [متغیرهای محیطی](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/api/) · [پرسش‌های رایج](https://mr-huzhifei.github.io/Huzfvpn/docs/help/faq/) |
+| نصب و ورود نخست | [راهنمای نصب](https://mr-huzhifei.github.io/Huzfvpn/fa/docs/guide/installation/) · [ورود نخست](https://mr-huzhifei.github.io/Huzfvpn/fa/docs/guide/first-login/) |
+| پروتکل و اشتراک | [پیکربندی اینباند](https://mr-huzhifei.github.io/Huzfvpn/fa/docs/config/inbounds/) · [اشتراک‌ها](https://mr-huzhifei.github.io/Huzfvpn/fa/docs/config/subscription/) |
+| reverse proxy و نودها | [Reverse proxy](https://mr-huzhifei.github.io/Huzfvpn/fa/docs/operations/reverse-proxy/) · [چندنودی](https://mr-huzhifei.github.io/Huzfvpn/fa/docs/operations/multi-node/) |
+| مرجع و عیب‌یابی | [متغیرهای محیطی](https://mr-huzhifei.github.io/Huzfvpn/fa/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/fa/docs/reference/api/) · [پرسش‌های رایج](https://mr-huzhifei.github.io/Huzfvpn/fa/docs/help/faq/) |
 
 ابزارهای پیکربندی داخل مرورگر به‌صورت محلی اجرا می‌شوند. نمونه‌های استقرار ابری بدون تعامل در [`deploy/cloud-init/`](deploy/cloud-init/) قرار دارند؛ نصب‌کنندهٔ عمومی بدون TTY یا با تنظیم `XUI_NONINTERACTIVE=1` غیرتعاملی اجرا می‌شود.
 

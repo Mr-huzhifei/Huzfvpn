@@ -27,6 +27,7 @@
 This directory contains the source for the Huzf documentation site — a static-first
 documentation and product site built with [Fumadocs](https://fumadocs.dev) on Next.js.
 Pages are prerendered, and interactive configuration tools run entirely in the browser.
+The public site is available at <https://mr-huzhifei.github.io/Huzfvpn/>.
 
 ## What's inside
 
@@ -104,9 +105,9 @@ proxy.ts         # i18n middleware
 
 ## Internationalization
 
-Documentation is authored in **English**. Persian (`fa`, RTL), Russian (`ru`), and
-Chinese (`zh`) locales are wired up; untranslated pages fall back to English so they
-never 404. English URLs are unprefixed; other locales live under `/fa`, `/ru`, `/zh`.
+Chinese (`zh`) is the default locale and owns the unprefixed `/docs` URLs. English,
+Persian (`fa`, RTL), and Russian (`ru`) are available under `/en`, `/fa`, and `/ru`.
+Untranslated pages fall back to Chinese so they never 404.
 
 ## Deployment
 
