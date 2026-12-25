@@ -17,7 +17,7 @@ Manage inbounds, clients, subscriptions, and multiple nodes from one panel. Huzf
 
 [Quick start](#quick-start) · [Updates and uninstall](#updates-and-uninstall) · [Security baseline](#security-baseline) · [Documentation](#documentation-and-support)
 
-[Online docs](https://mr-huzhifei.github.io/Huzfvpn/) · [Releases](https://github.com/Mr-huzhifei/Huzfvpn/releases) · [Issues](https://github.com/Mr-huzhifei/Huzfvpn/issues)
+[Online docs](https://mr-huzhifei.github.io/Huzfvpn/en/) · [Releases](https://github.com/Mr-huzhifei/Huzfvpn/releases) · [Issues](https://github.com/Mr-huzhifei/Huzfvpn/issues)
 
 </div>
 
