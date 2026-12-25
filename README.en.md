@@ -64,7 +64,7 @@ Huzf brings proxy configuration, client lifecycle, traffic and quota management,
 | Method | Best for | Entry point |
 | --- | --- | --- |
 | Linux installer | Recommended general setup with stable, pinned, and development releases | [`install.sh`](#general-linux-installer) |
-| Native HTTPS | Debian, Ubuntu, or Alpine with local HTTPS on port 443 | [`install-native.sh`](#native-https-debian--ubuntu--alpine) |
+| Native HTTPS | Debian, Ubuntu, or Alpine with HTTPS on 443 by default, high ports and DNS-01 supported | [`install-native.sh`](#native-https-debian--ubuntu--alpine) |
 | Docker + Baota | Baota Nginx as the reverse proxy | [`install-docker-baota.sh`](#docker--baota) |
 | Docker Compose | Existing Docker Engine and Compose v2 users | [`docker-compose.yml`](#docker-compose) |
 | cloud-init | Unattended cloud deployment | [`deploy/cloud-init/`](deploy/cloud-init/) |
@@ -100,11 +100,56 @@ The installer generates random credentials, a panel port, and a web base path. I
 
 #### Native HTTPS: Debian / Ubuntu / Alpine
 
-```bash
-bash <(curl -fLs https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
+Download and review this standalone script as root. It verifies and installs the release archive directly. A fresh installation uses SQLite and the username `huzf`. The random password is saved in `/etc/huzf/install-result.env` (mode `0600`). Restrict access to your management devices.
+
+```sh
+curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh -o install-native.sh
+sh install-native.sh --help
 ```
 
-This entry point uses local TCP `443` and creates a self-signed certificate with an IP SAN. The first login is `huzf` / `huzf`. Change it immediately and never expose the panel publicly with the default password. If your provider maps another public port to local `443`, set `HUZF_SSL_PUBLIC_PORT`. Browsers do not trust self-signed certificates by default, so explicitly trust the certificate on client devices.
+**Choose a port.** The local listener defaults to TCP `443`. If only high ports are available, choose one line to match your network, then select a certificate option in the same shell.
+
+```sh
+# The provider forwards public 24443 to local 443
+export HUZF_SSL_PUBLIC_PORT=24443
+# Or listen directly on 24443 with the same public port
+export HUZF_PANEL_PORT=24443
+```
+
+`HUZF_SSL_PUBLIC_PORT` only changes the advertised URL. Configure forwarding and firewall rules separately. A certificate identifies a hostname or IP address independently of the port.
+
+**Domain with high ports only.** Use DNS-01. Point the hostname at the server and install Certbot with the matching DNS plugin. This example uses the [Cloudflare plugin](https://certbot-dns-cloudflare.readthedocs.io/en/stable/). Limit the token to DNS updates for the relevant zone. Keep the root-owned credentials file (mode `0600`) for renewal. Review the [CA terms](https://letsencrypt.org/repository/) and run this command only if you agree, replacing the example hostname and email.
+
+```sh
+HUZF_TLS_MODE=dns HUZF_DOMAIN=panel.example.org \
+  HUZF_DNS_CREDENTIALS=/root/cloudflare.ini \
+  HUZF_ACME_EMAIL=admin@example.org HUZF_ACME_AGREE_TOS=1 \
+  sh install-native.sh
+```
+
+The default plugin is `cloudflare`. Use `HUZF_DNS_PLUGIN` for plugins with the same credentials and propagation options. For other providers, issue with your own client and use `files`. Visit the certified hostname, for example `https://panel.example.org:24443/`.
+
+**Existing certificate.** Supply a full PEM chain and matching unencrypted private key (prefer mode `0600`). For an IP certificate, replace `HUZF_DOMAIN` with `HUZF_SERVER_IP`. For a private CA, set `HUZF_CA_FILE` and configure clients to trust that CA.
+
+```sh
+HUZF_TLS_MODE=files HUZF_DOMAIN=panel.example.org \
+  HUZF_CERT_FILE=/etc/ssl/panel/fullchain.pem \
+  HUZF_KEY_FILE=/etc/ssl/panel/privkey.pem \
+  sh install-native.sh
+```
+
+**Public IPv4 only.** If public TCP `80` reaches an unused local port `80`, use Certbot with IP support (5.4+ recommended) for a [short-lived IP certificate](https://letsencrypt.org/2026/03/11/shorter-certs-certbot/). Set a real email after accepting the terms. Set `HUZF_SERVER_IP` if automatic detection returns an outbound gateway address.
+
+```sh
+HUZF_TLS_MODE=http HUZF_ACME_EMAIL=admin@example.org \
+  HUZF_ACME_AGREE_TOS=1 sh install-native.sh
+```
+
+If both public `80` and `443` are blocked and you have only an IP, [DNS-01 cannot validate it](https://letsencrypt.org/docs/challenge-types/). Running `sh install-native.sh` on a new server creates a self-signed server certificate with an IP SAN, valid for 365 days. Browsers require explicit trust. Verify the SHA-256 fingerprint over a trusted channel, configure client trust, and rerun within 30 days of expiry to rotate and update client trust. For automatic browser trust, use a domain with DNS-01.
+
+- Append `--check` to validate inputs and existing certificates without placing an order or testing public reachability. Issuance and verification failures never trigger a downgrade to self-signed TLS.
+- `dns` and `http` use Certbot renewal through a Certbot timer on Debian/Ubuntu or crond on Alpine. Test with `certbot renew --dry-run`. For `files`, renew with your existing tool and restart `huzf` after replacement.
+- Rerunning on a standard SQLite installation repairs HTTPS and ports while keeping the account, API tokens and base path. The panel's `cert` command also updates the subscription certificate. Back up `/etc/huzf/` and certificates first and allow a short interruption. Use the update command for binary upgrades.
 
 #### Docker + Baota
 

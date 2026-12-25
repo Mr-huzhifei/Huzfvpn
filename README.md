@@ -64,7 +64,7 @@ Huzf 将代理配置、客户端生命周期、流量与额度、订阅管理和
 | 方式 | 适合场景 | 入口 |
 | --- | --- | --- |
 | Linux 安装器 | 推荐的通用安装方式，支持稳定版、指定版本和开发版 | [`install.sh`](#通用-linux-安装器) |
-| 原生 HTTPS | Debian、Ubuntu 或 Alpine，需要本机 443 HTTPS | [`install-native.sh`](#原生-httpsdebian--ubuntu--alpine) |
+| 原生 HTTPS | Debian、Ubuntu 或 Alpine，默认本机 443，支持高端口和 DNS-01 | [`install-native.sh`](#原生-httpsdebian--ubuntu--alpine) |
 | Docker + 宝塔 | 使用宝塔 Nginx 做反向代理 | [`install-docker-baota.sh`](#docker--宝塔) |
 | Docker Compose | 已有 Docker Engine 和 Compose v2，希望自行管理容器 | [`docker-compose.yml`](#docker-compose) |
 | cloud-init | 云服务器无人值守部署 | [`deploy/cloud-init/`](deploy/cloud-init/) |
@@ -100,11 +100,56 @@ bash <(curl -fLs https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/inst
 
 #### 原生 HTTPS：Debian / Ubuntu / Alpine
 
-```bash
-bash <(curl -fLs https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
+独立脚本会直接校验并安装发布包。以 root 身份下载并审阅，执行时只需这个文件。新装使用 SQLite，用户名为 `huzf`，随机密码保存在 `/etc/huzf/install-result.env`（`0600`）。仅允许管理设备访问面板。
+
+```sh
+curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh -o install-native.sh
+sh install-native.sh --help
 ```
 
-该入口使用本机 TCP `443` 并生成带 IP SAN 的自签证书，首次登录凭据为 `huzf` / `huzf`。首次登录后必须立即改密，严禁将默认密码的面板直接暴露到公网。若云厂商把其他公网端口映射到本机 `443`，设置 `HUZF_SSL_PUBLIC_PORT`。浏览器默认不信任自签证书，需要在客户端设备上显式信任。
+**先选端口。** 默认本机监听 TCP `443`。如果公网只开放高端口，按实际网络选一行，在同一个终端继续选择证书。
+
+```sh
+# 云厂商已将公网 24443 转发到本机 443
+export HUZF_SSL_PUBLIC_PORT=24443
+# 或者本机直接监听 24443，公网端口相同
+export HUZF_PANEL_PORT=24443
+```
+
+`HUZF_SSL_PUBLIC_PORT` 只改变访问地址。端口转发和防火墙由你配置。证书校验的是域名或 IP，换端口不需要重新签发。
+
+**有域名，只开放高端口。** 推荐 DNS-01。将域名解析到服务器，安装 Certbot 和对应的 DNS 插件。以下示例使用 [Cloudflare 插件](https://certbot-dns-cloudflare.readthedocs.io/en/stable/)。仅授予目标区域所需的 DNS 权限，凭据文件归 root 所有，权限为 `0600`，续期时保留。确认接受[证书机构条款](https://letsencrypt.org/repository/)后，用真实域名和邮箱替换示例值。
+
+```sh
+HUZF_TLS_MODE=dns HUZF_DOMAIN=panel.example.org \
+  HUZF_DNS_CREDENTIALS=/root/cloudflare.ini \
+  HUZF_ACME_EMAIL=admin@example.org HUZF_ACME_AGREE_TOS=1 \
+  sh install-native.sh
+```
+
+默认插件为 `cloudflare`。`HUZF_DNS_PLUGIN` 适用于支持相同凭据文件和传播等待参数的插件。其他 DNS 服务商可自行签发后选 `files`。访问时使用证书中的域名，例如 `https://panel.example.org:24443/`。
+
+**已有证书。** 传入完整 PEM 证书链和配套的无口令私钥，私钥建议 `0600`。IP 证书用 `HUZF_SERVER_IP` 替换 `HUZF_DOMAIN`。私有 CA 可另设 `HUZF_CA_FILE`，客户端也要信任该 CA。
+
+```sh
+HUZF_TLS_MODE=files HUZF_DOMAIN=panel.example.org \
+  HUZF_CERT_FILE=/etc/ssl/panel/fullchain.pem \
+  HUZF_KEY_FILE=/etc/ssl/panel/privkey.pem \
+  sh install-native.sh
+```
+
+**只有公网 IPv4。** 若公网 TCP `80` 能直达本机空闲的 `80`，可用支持 IP 的 Certbot（建议 5.4+）申请[短期 IP 证书](https://letsencrypt.org/2026/03/11/shorter-certs-certbot/)。同意条款后设置实际邮箱。若探测到的是出口 IP，另设 `HUZF_SERVER_IP`。
+
+```sh
+HUZF_TLS_MODE=http HUZF_ACME_EMAIL=admin@example.org \
+  HUZF_ACME_AGREE_TOS=1 sh install-native.sh
+```
+
+若只有 IP 且公网 `80/443` 均不可达，[DNS-01 无法验证 IP](https://letsencrypt.org/docs/challenge-types/)。新装直接运行 `sh install-native.sh` 会生成带 IP SAN 的自签服务器证书，有效期 365 天。浏览器不会自动信任它。请通过可信渠道核对 SHA-256 指纹，在客户端配置信任，到期前 30 天内重跑并更新客户端信任。需要浏览器默认信任时，优先使用域名和 DNS-01。
+
+- 在命令末尾加 `--check` 可预检参数和已有证书，不会申请证书或测试公网连通性。签发或校验失败时不会自动退回自签。
+- `dns` 和 `http` 使用 Certbot 续期。Debian/Ubuntu 需要 Certbot 定时器，Alpine 使用 crond。安装后用 `certbot renew --dry-run` 验证续期。`files` 由原工具续期，换证后重启 `huzf`。
+- 已安装的标准 SQLite 实例重跑只修复 HTTPS 和端口，保留账号、API 令牌和访问路径。面板的 `cert` 命令也会修改订阅证书。先备份 `/etc/huzf/` 和证书，预留短暂停机时间。升级程序请使用更新命令。
 
 #### Docker + 宝塔
 
