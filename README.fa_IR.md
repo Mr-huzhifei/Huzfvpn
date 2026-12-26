@@ -8,9 +8,9 @@
 <p align="center"><strong>یک پنل برای مدیریت اینباندها، کلاینت‌ها، اشتراک‌ها و نودهای چندسروری.</strong><br>روی زیرساخت خودتان اجرا کنید؛ Huzf، Xray-core را به‌عنوان runtime مستقل پیکربندی و مدیریت می‌کند.</p>
 
 <p>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn?style=for-the-badge&logo=github&logoColor=white" alt="آخرین نسخه پایدار"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="وضعیت CI"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/docker.yml?branch=main&style=for-the-badge&logo=docker&logoColor=white&label=Docker" alt="ساخت Docker"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn-new/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn-new?style=for-the-badge&logo=github&logoColor=white" alt="آخرین نسخه پایدار"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn-new/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn-new/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="وضعیت CI"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn-new/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn-new/docker.yml?branch=main&style=for-the-badge&logo=docker&logoColor=white&label=Docker" alt="ساخت Docker"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2563EB?style=for-the-badge&logo=gnu&logoColor=white" alt="مجوز GPL-3.0"></a>
 </p>
 
@@ -79,7 +79,7 @@ Huzf پیکربندی پروکسی، چرخهٔ عمر کلاینت‌ها، م�
 ### نصب‌کنندهٔ عمومی Linux
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh)
 ```
 
 برای نصب نسخهٔ مشخص، برچسب انتشار را پس از دستور وارد کنید؛ برای نمونه `v2.0.0`. نسخهٔ توسعهٔ چرخشی با `dev-latest` ارائه می‌شود. نصب‌کننده اطلاعات ورود اولیه می‌سازد؛ آن را از خروجی نصب یا فایل نتیجهٔ محافظت‌شده دریافت کنید و پس از ورود اول گذرواژه را عوض کنید.
@@ -87,7 +87,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 ### HTTPS بومی: Debian / Ubuntu / Alpine
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install-native.sh)
 ```
 
 نصب‌کننده HTTPS را روی TCP محلی `443` راه‌اندازی و گواهی خودامضایی با IP SAN ایجاد می‌کند. این نصب‌کنندهٔ بومی از نام کاربری و گذرواژهٔ ثابت `huzf` / `huzf` استفاده می‌کند؛ بلافاصله پس از اولین ورود گذرواژه را عوض کنید و پنل را با گذرواژهٔ پیش‌فرض در معرض اینترنت نگذارید. اگر ارائه‌دهندهٔ شما پورت عمومی دیگری را به `443` محلی نگاشت می‌کند، مقدار `HUZF_SSL_PUBLIC_PORT` را روی همان پورت عمومی بگذارید. مرورگرها به‌صورت پیش‌فرض به گواهی خودامضا اعتماد نمی‌کنند؛ آن را در دستگاه‌های کلاینت صریحاً مورد اعتماد قرار دهید.
@@ -95,7 +95,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 ### Docker + Baota
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-docker-baota.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install-docker-baota.sh)
 ```
 
 نصب‌کننده در پوشهٔ جاری `huzf-baota/` را می‌سازد، Compose را اجرا می‌کند و قطعهٔ reverse proxy برای Nginx در Baota را نمایش می‌دهد. پنل (`2053/tcp`) و سرویس اشتراک (`2096/tcp`) به‌صورت پیش‌فرض فقط روی loopback میزبان در دسترس‌اند؛ داده‌ها در `db/`، `cert/` و `acme/` باقی می‌مانند. فقط پورت‌های ورودی پروکسی موردنیاز کلاینت‌ها را منتشر کنید.
@@ -127,10 +127,10 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 | موضوع | منابع |
 | --- | --- |
-| نصب و ورود نخست | [راهنمای نصب](https://mr-huzhifei.github.io/Huzfvpn/fa/docs/guide/installation/) · [ورود نخست](https://mr-huzhifei.github.io/Huzfvpn/fa/docs/guide/first-login/) |
-| پروتکل و اشتراک | [پیکربندی اینباند](https://mr-huzhifei.github.io/Huzfvpn/fa/docs/config/inbounds/) · [اشتراک‌ها](https://mr-huzhifei.github.io/Huzfvpn/fa/docs/config/subscription/) |
-| reverse proxy و نودها | [Reverse proxy](https://mr-huzhifei.github.io/Huzfvpn/fa/docs/operations/reverse-proxy/) · [چندنودی](https://mr-huzhifei.github.io/Huzfvpn/fa/docs/operations/multi-node/) |
-| مرجع و عیب‌یابی | [متغیرهای محیطی](https://mr-huzhifei.github.io/Huzfvpn/fa/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/fa/docs/reference/api/) · [پرسش‌های رایج](https://mr-huzhifei.github.io/Huzfvpn/fa/docs/help/faq/) |
+| نصب و ورود نخست | [راهنمای نصب](https://mr-huzhifei.github.io/Huzfvpn-new/fa/docs/guide/installation/) · [ورود نخست](https://mr-huzhifei.github.io/Huzfvpn-new/fa/docs/guide/first-login/) |
+| پروتکل و اشتراک | [پیکربندی اینباند](https://mr-huzhifei.github.io/Huzfvpn-new/fa/docs/config/inbounds/) · [اشتراک‌ها](https://mr-huzhifei.github.io/Huzfvpn-new/fa/docs/config/subscription/) |
+| reverse proxy و نودها | [Reverse proxy](https://mr-huzhifei.github.io/Huzfvpn-new/fa/docs/operations/reverse-proxy/) · [چندنودی](https://mr-huzhifei.github.io/Huzfvpn-new/fa/docs/operations/multi-node/) |
+| مرجع و عیب‌یابی | [متغیرهای محیطی](https://mr-huzhifei.github.io/Huzfvpn-new/fa/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn-new/fa/docs/reference/api/) · [پرسش‌های رایج](https://mr-huzhifei.github.io/Huzfvpn-new/fa/docs/help/faq/) |
 
 ابزارهای پیکربندی داخل مرورگر به‌صورت محلی اجرا می‌شوند. نمونه‌های استقرار ابری بدون تعامل در [`deploy/cloud-init/`](deploy/cloud-init/) قرار دارند؛ نصب‌کنندهٔ عمومی بدون TTY یا با تنظیم `XUI_NONINTERACTIVE=1` غیرتعاملی اجرا می‌شود.
 
@@ -138,8 +138,8 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 - [راهنمای مشارکت](CONTRIBUTING.md)
 - [سیاست امنیتی](SECURITY.md)
-- [نسخه‌ها](https://github.com/Mr-huzhifei/Huzfvpn/releases)
-- [گزارش مشکل و پیشنهاد](https://github.com/Mr-huzhifei/Huzfvpn/issues)
+- [نسخه‌ها](https://github.com/Mr-huzhifei/Huzfvpn-new/releases)
+- [گزارش مشکل و پیشنهاد](https://github.com/Mr-huzhifei/Huzfvpn-new/issues)
 
 ## مجوز
 

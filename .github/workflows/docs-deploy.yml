@@ -39,11 +39,11 @@ jobs:
       - name: Build (static export)
         env:
           DEPLOY_TARGET: static
-          NEXT_PUBLIC_BASE_PATH: /Huzfvpn
+          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
           NEXT_PUBLIC_SITE_URL: https://mr-huzhifei.github.io
         run: pnpm build
       - name: Publish Chinese at the project root
-        # Mirror the default locale under /Huzfvpn/ while retaining its explicit /zh/ route.
+        # Mirror the default locale at the project root while retaining its explicit /zh/ route.
         run: |
           cp -a out/zh/. out/
           mkdir -p out/en out/fa out/ru

@@ -8,8 +8,8 @@ export interface InstallOptions {
   webBasePath: string;
 }
 
-const REPO_RAW = 'https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh';
-const IMAGE = 'ghcr.io/mr-huzhifei/huzfvpn';
+const REPO_RAW = 'https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh';
+const IMAGE = 'ghcr.io/mr-huzhifei/huzfvpn-new';
 const RELEASE_TAG = /^v?\d+\.\d+\.\d+$/;
 
 function normalizedVersion(version: string): string {

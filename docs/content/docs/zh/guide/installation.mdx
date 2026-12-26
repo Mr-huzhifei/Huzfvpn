@@ -22,20 +22,20 @@ Virtuozzo、Arch、Manjaro、openSUSE（Tumbleweed/Leap）、Alpine——以及 
 并安装 `huzf` 管理命令。
 
 ```bash title="latest stable"
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh)
 ```
 
 在命令后附加标签即可安装**指定版本**：
 
 ```bash title="pinned version"
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) v2.0.0
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh) v2.0.0
 ```
 
 传入 `dev-latest` 可安装滚动更新的**开发版**构建（来自 `main` 的最新逐提交预发布版本
 ——并非稳定版）：
 
 ```bash title="rolling dev build"
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) dev-latest
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh) dev-latest
 ```
 
 安装完成后，记下打印出的登录信息并运行 `huzf` 打开
@@ -46,12 +46,12 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 <Tab value="Docker">
 
-默认 Compose 直接拉取预构建镜像 `ghcr.io/mr-huzhifei/huzfvpn:latest`，无需下载源码或本机编译。
+默认 Compose 直接拉取预构建镜像 `ghcr.io/mr-huzhifei/huzfvpn-new:latest`，无需下载源码或本机编译。
 它使用 SQLite，并在所有宿主机网卡发布 `2053` 端口。请先限制访问来源。使用宝塔反代时请跳到下面的宝塔配置，不要同时安装两套。
 
 ```bash
 mkdir huzf && cd huzf &&
-curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.yml -o docker-compose.yml &&
+curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/docker-compose.yml -o docker-compose.yml &&
 docker compose pull huzf && docker compose up -d --no-build huzf
 ```
 
@@ -61,7 +61,7 @@ Docker 在数据库为空时会以固定登录 `huzf` / `huzf` 创建首个面�
 
 ```bash
 mkdir -p huzf-baota && cd huzf-baota
-curl -fLo docker-compose.baota.yml https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.baota.yml
+curl -fLo docker-compose.baota.yml https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/docker-compose.baota.yml
 mkdir -p db cert acme
 docker compose -f docker-compose.baota.yml pull
 docker compose -f docker-compose.baota.yml up -d
@@ -85,7 +85,7 @@ docker compose --profile postgres up -d
 
 <Tab value="Manual">
 
-高级用户可从[发布页面](https://github.com/Mr-huzhifei/Huzfvpn/releases)
+高级用户可从[发布页面](https://github.com/Mr-huzhifei/Huzfvpn-new/releases)
 下载适用于你架构的发布归档包，解压后
 将二进制文件作为 systemd 服务运行。安装脚本正是将这些步骤自动化，
 因此除非你有特定理由要手动安装，否则更推荐使用脚本。
@@ -118,10 +118,10 @@ docker compose --profile postgres up -d
 `/etc/huzf/install-result.env`：
 
 ```bash
-XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
+XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh)
 ```
 
-仓库的 [`deploy/`](https://github.com/Mr-huzhifei/Huzfvpn/tree/main/deploy)
+仓库的 [`deploy/`](https://github.com/Mr-huzhifei/Huzfvpn-new/tree/main/deploy)
 目录提供了现成的 **cloud-init** user-data，可用于在任意云平台上进行无人值守安装
 （Hetzner、AWS、DigitalOcean、Vultr、GCP、Azure、Oracle）。
 

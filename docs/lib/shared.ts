@@ -7,7 +7,7 @@ export const docsContentRoute = '/llms.mdx/docs';
 
 export const productRepo = {
   user: 'Mr-huzhifei',
-  repo: 'Huzfvpn',
+  repo: 'Huzfvpn-new',
   branch: 'main',
 };
 

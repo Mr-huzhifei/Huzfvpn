@@ -8,9 +8,9 @@
 <p align="center"><strong>Un panel para gestionar entradas, clientes, suscripciones y nodos.</strong><br>Despliégalo en tu propia infraestructura; Huzf configura y opera Xray-core como un runtime independiente.</p>
 
 <p>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn?style=for-the-badge&logo=github&logoColor=white" alt="Última versión estable"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="Estado de CI"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/docker.yml?branch=main&style=for-the-badge&logo=docker&logoColor=white&label=Docker" alt="Build de Docker"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn-new/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn-new?style=for-the-badge&logo=github&logoColor=white" alt="Última versión estable"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn-new/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn-new/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="Estado de CI"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn-new/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn-new/docker.yml?branch=main&style=for-the-badge&logo=docker&logoColor=white&label=Docker" alt="Build de Docker"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2563EB?style=for-the-badge&logo=gnu&logoColor=white" alt="Licencia GPL-3.0"></a>
 </p>
 
@@ -79,7 +79,7 @@ Elige el método de despliegue adecuado. Ejecuta los instaladores como `root` en
 ### Instalador general para Linux
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh)
 ```
 
 Para instalar una versión concreta, añade su etiqueta al comando, por ejemplo `v2.0.0`. Usa `dev-latest` para la versión de desarrollo continua. El instalador genera las credenciales iniciales; consúltalas en la salida o en el archivo de resultados protegido y cambia la contraseña tras el primer inicio de sesión.
@@ -87,7 +87,7 @@ Para instalar una versión concreta, añade su etiqueta al comando, por ejemplo 
 ### HTTPS nativo: Debian / Ubuntu / Alpine
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install-native.sh)
 ```
 
 El instalador configura HTTPS en el puerto TCP local `443` y crea un certificado autofirmado con IP SAN. Este instalador nativo usa las credenciales fijas `huzf` / `huzf`; cambia la contraseña inmediatamente después del primer acceso y no expongas el panel a Internet con la contraseña predeterminada. Si tu proveedor asigna otro puerto público al `443` local, configura `HUZF_SSL_PUBLIC_PORT` con ese puerto público. Los navegadores no confían en certificados autofirmados de forma predeterminada; confía explícitamente en el certificado desde los dispositivos cliente.
@@ -95,7 +95,7 @@ El instalador configura HTTPS en el puerto TCP local `443` y crea un certificado
 ### Docker + Baota
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-docker-baota.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install-docker-baota.sh)
 ```
 
 Ejecuta el instalador desde el directorio donde quieras crear `huzf-baota/`. Inicia un stack Compose e imprime un fragmento de proxy inverso Nginx para Baota. El panel (`2053/tcp`) y las suscripciones (`2096/tcp`) se enlazan por defecto al loopback del host; los datos persisten en `db/`, `cert/` y `acme/`. Publica solo los puertos de entrada que necesiten tus clientes.
@@ -127,10 +127,10 @@ El panel controla y opera los servicios, mientras que los runtimes del proxy sig
 
 | Tema | Recursos |
 | --- | --- |
-| Instalación y primer acceso | [Guía de instalación](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/) · [Primer acceso](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/first-login/) |
-| Protocolos y suscripciones | [Configuración de entradas](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/inbounds/) · [Suscripciones](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/subscription/) |
-| Proxy inverso y nodos | [Proxy inverso](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/reverse-proxy/) · [Varios nodos](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/multi-node/) |
-| Referencia y solución de problemas | [Variables de entorno](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/api/) · [Preguntas frecuentes](https://mr-huzhifei.github.io/Huzfvpn/en/docs/help/faq/) |
+| Instalación y primer acceso | [Guía de instalación](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/guide/installation/) · [Primer acceso](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/guide/first-login/) |
+| Protocolos y suscripciones | [Configuración de entradas](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/config/inbounds/) · [Suscripciones](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/config/subscription/) |
+| Proxy inverso y nodos | [Proxy inverso](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/operations/reverse-proxy/) · [Varios nodos](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/operations/multi-node/) |
+| Referencia y solución de problemas | [Variables de entorno](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/reference/api/) · [Preguntas frecuentes](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/help/faq/) |
 
 Las herramientas de configuración del navegador se ejecutan localmente. Los ejemplos de despliegue cloud sin interacción están en [`deploy/cloud-init/`](deploy/cloud-init/); el instalador general funciona sin interacción cuando no hay TTY o se establece `XUI_NONINTERACTIVE=1`.
 
@@ -138,8 +138,8 @@ Las herramientas de configuración del navegador se ejecutan localmente. Los eje
 
 - [Guía de contribución](CONTRIBUTING.md)
 - [Política de seguridad](SECURITY.md)
-- [Versiones](https://github.com/Mr-huzhifei/Huzfvpn/releases)
-- [Problemas y comentarios](https://github.com/Mr-huzhifei/Huzfvpn/issues)
+- [Versiones](https://github.com/Mr-huzhifei/Huzfvpn-new/releases)
+- [Problemas y comentarios](https://github.com/Mr-huzhifei/Huzfvpn-new/issues)
 
 ## Licencia
 

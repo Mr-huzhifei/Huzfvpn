@@ -17,19 +17,19 @@ Huzf روی توزیع‌های رایج Linux و Windows اجرا می‌شود
 اسکریپت رسمی روش پیشنهادی است. در پایان نصب، اطلاعات ورود، پورت و مسیر پنل را یادداشت کنید.
 
 ```bash title="آخرین نسخه پایدار"
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh)
 ```
 
 برای نصب نسخه‌ای مشخص، برچسب انتشار را اضافه کنید:
 
 ```bash title="نسخهٔ مشخص"
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) v2.0.0
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh) v2.0.0
 ```
 
 برای نصب پیش‌انتشار چرخشی شاخهٔ `main` (نه نسخهٔ پایدار)، `dev-latest` را بدهید:
 
 ```bash title="نسخهٔ توسعه"
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) dev-latest
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh) dev-latest
 ```
 
 پس از نصب، `huzf` را اجرا کنید تا [منوی مدیریت](/docs/guide/update-uninstall#منوی-مدیریت-huzf) باز شود و سپس به [ورود نخست](/docs/guide/first-login) بروید.
@@ -38,11 +38,11 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 <Tab value="Docker">
 
-Compose ایمیج آمادهٔ `ghcr.io/mr-huzhifei/huzfvpn:latest` را دریافت می‌کند و از SQLite استفاده می‌کند. پیش از اجرا دسترسی به پورت `2053` را در همهٔ رابط‌ها محدود کنید:
+Compose ایمیج آمادهٔ `ghcr.io/mr-huzhifei/huzfvpn-new:latest` را دریافت می‌کند و از SQLite استفاده می‌کند. پیش از اجرا دسترسی به پورت `2053` را در همهٔ رابط‌ها محدود کنید:
 
 ```bash
 mkdir huzf && cd huzf &&
-curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.yml -o docker-compose.yml &&
+curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/docker-compose.yml -o docker-compose.yml &&
 docker compose pull huzf && docker compose up -d --no-build huzf
 ```
 
@@ -68,7 +68,7 @@ docker run -d \
   -v "$PWD/cert:/root/cert" \
   -v "$PWD/acme:/root/.acme.sh" \
   -p 2053:2053 \
-  ghcr.io/mr-huzhifei/huzfvpn:latest
+  ghcr.io/mr-huzhifei/huzfvpn-new:latest
 ```
 
 اگر ورودی‌های شبکه را فعال می‌کنید، پورت‌های TCP یا UDP آن‌ها را نیز منتشر کنید. در صورت تغییر `HUZF_PORT`، همان پورت کانتینر را نگاشت کنید.
@@ -77,7 +77,7 @@ docker run -d \
 
 <Tab value="Manual">
 
-بایگانی متناسب با سیستم‌عامل و معماری خود را از [صفحهٔ انتشارهای Huzf](https://github.com/Mr-huzhifei/Huzfvpn/releases) دریافت کنید و آن را به‌صورت سرویس اجرا کنید. اسکریپت نصب مراحل معمول را خودکار می‌کند.
+بایگانی متناسب با سیستم‌عامل و معماری خود را از [صفحهٔ انتشارهای Huzf](https://github.com/Mr-huzhifei/Huzfvpn-new/releases) دریافت کنید و آن را به‌صورت سرویس اجرا کنید. اسکریپت نصب مراحل معمول را خودکار می‌کند.
 
 </Tab>
 
@@ -101,10 +101,10 @@ docker run -d \
 وقتی TTY در دسترس نباشد، نصب‌کننده به‌صورت غیرتعاملی اجرا می‌شود. برای فعال‌کردن صریح این حالت، `XUI_NONINTERACTIVE=1` را تنظیم کنید. اطلاعات ورود در `/etc/huzf/install-result.env` ذخیره می‌شود.
 
 ```bash
-XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
+XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh)
 ```
 
-دایرکتوری [`deploy/`](https://github.com/Mr-huzhifei/Huzfvpn/tree/main/deploy) نمونه‌های cloud-init دارد.
+دایرکتوری [`deploy/`](https://github.com/Mr-huzhifei/Huzfvpn-new/tree/main/deploy) نمونه‌های cloud-init دارد.
 
 ## گام‌های بعدی
 

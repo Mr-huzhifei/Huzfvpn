@@ -50,7 +50,7 @@ Cross-building the Linux SQLite target from Windows (or vice versa) requires a s
 ## First-time setup
 
 ```bash
-git clone https://github.com/Mr-huzhifei/Huzfvpn.git
+git clone https://github.com/Mr-huzhifei/Huzfvpn-new.git
 cd Huzfvpn
 
 cp .env.example .env
@@ -323,6 +323,6 @@ must match the override, for example `HUZF_PORT: "8080"` with `ports: ["8080:808
 
 ## Issues
 
-- Bug reports and feature requests: [GitHub Issues](https://github.com/Mr-huzhifei/Huzfvpn/issues)
+- Bug reports and feature requests: [GitHub Issues](https://github.com/Mr-huzhifei/Huzfvpn-new/issues)
 
 Before filing a bug, include the OS, Go version, panel version (`/panel/api/server/status` or the dashboard footer), and the relevant excerpt from `huzf/huzf.log`.

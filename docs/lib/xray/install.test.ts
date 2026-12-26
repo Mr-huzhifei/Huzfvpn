@@ -15,7 +15,7 @@ const base: InstallOptions = {
 };
 
 describe('buildScriptCommand', () => {
-  const installer = 'https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh';
+  const installer = 'https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh';
 
   it('generates the Huzf installer command for the latest stable release', () => {
     expect(buildScriptCommand(base)).toBe(`bash <(curl -Ls ${installer})`);
@@ -43,7 +43,7 @@ describe('buildScriptCommand', () => {
 describe('buildDockerRun', () => {
   it('generates a Huzf container command with the selected port and data paths', () => {
     const cmd = buildDockerRun({ ...base, panelPort: '8443', webBasePath: '/panel' });
-    expect(cmd).toContain('ghcr.io/mr-huzhifei/huzfvpn:latest');
+    expect(cmd).toContain('ghcr.io/mr-huzhifei/huzfvpn-new:latest');
     expect(cmd).toContain('-e HUZF_ENABLE_FAIL2BAN=true');
     expect(cmd).toContain("-e HUZF_PORT='8443'");
     expect(cmd).toContain("-e HUZF_INIT_WEB_BASE_PATH='/panel'");
@@ -57,7 +57,7 @@ describe('buildDockerRun', () => {
 
   it('selects the requested release image for a pinned Docker version', () => {
     const cmd = buildDockerRun({ ...base, version: 'v2.0.0' });
-    expect(cmd).toContain('ghcr.io/mr-huzhifei/huzfvpn:v2.0.0');
+    expect(cmd).toContain('ghcr.io/mr-huzhifei/huzfvpn-new:v2.0.0');
   });
 
   it('rejects a nonnumeric or out-of-range published port', () => {
@@ -89,7 +89,7 @@ describe('buildDockerRun', () => {
 describe('buildDockerCompose', () => {
   it('generates a Huzf Compose service with published ports and persistent paths', () => {
     const yaml = buildDockerCompose({ ...base, panelPort: '2096', webBasePath: '/panel' });
-    expect(yaml).toContain('image: ghcr.io/mr-huzhifei/huzfvpn:latest');
+    expect(yaml).toContain('image: ghcr.io/mr-huzhifei/huzfvpn-new:latest');
     expect(yaml).toContain("- '127.0.0.1:2096:2096'");
     expect(yaml).toContain("HUZF_PORT: '2096'");
     expect(yaml).toContain('HUZF_INIT_WEB_BASE_PATH: "/panel"');
