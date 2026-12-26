@@ -42,19 +42,21 @@ func TestInboundMovePeerTransportVerifiesIdentityAndRejectsRedirects(t *testing.
 	pin := sha256.Sum256(srv.Certificate().Raw)
 	node := nodeForServer(t, srv, "pin", hex.EncodeToString(pin[:]))
 	node.Guid = identity.GUID
-	r := NewRemote(node, nil)
-	if got, err := r.IdentifyInboundMovePeer(t.Context()); err != nil || got != identity {
+	pinned := NewRemote(node, nil)
+	node.TlsVerifyMode = "unrecognized"
+	unverified := NewRemote(node, nil)
+
+	if got, err := pinned.IdentifyInboundMovePeer(t.Context()); err != nil || got != identity {
 		t.Fatalf("peer identity = %+v, %v", got, err)
 	}
 	req := InboundMovePeerRequest{Peer: identity, OperationID: "test-operation", Epoch: 3, InboundID: 5, Role: "source", Resource: "tag:source"}
-	if _, err := r.LookupInboundMovePeer(t.Context(), req); !errors.Is(err, ErrInboundMovePeerConflict) {
+	if _, err := pinned.LookupInboundMovePeer(t.Context(), req); !errors.Is(err, ErrInboundMovePeerConflict) {
 		t.Fatalf("reply with wrong epoch accepted: %v", err)
 	}
-	if _, err := r.ReserveInboundMovePeer(t.Context(), req); err == nil || redirects.Load() != 0 {
+	if _, err := pinned.ReserveInboundMovePeer(t.Context(), req); err == nil || redirects.Load() != 0 {
 		t.Fatalf("move request followed a redirect: %v, redirects=%d", err, redirects.Load())
 	}
-	node.TlsVerifyMode = "unrecognized"
-	if _, err := r.IdentifyInboundMovePeer(t.Context()); !errors.Is(err, ErrInboundMovePeerTLS) || requests.Load() != 3 {
+	if _, err := unverified.IdentifyInboundMovePeer(t.Context()); !errors.Is(err, ErrInboundMovePeerTLS) || requests.Load() != 3 {
 		t.Fatalf("unverified transport used: %v, requests=%d", err, requests.Load())
 	}
 }
