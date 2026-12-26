@@ -36,7 +36,7 @@ for invalid in '2.4.0; touch /tmp/legacy-version-pwned' '2.4.0$(touch /tmp/legac
 done
 [[ ! -s "$TEMP/downloads" && ! -s "$TEMP/installs" ]] || fail 'invalid legacy version reached curl or bash'
 printf 'v2.4.0\n' | legacy_version >/dev/null || fail 'valid legacy release was rejected'
-grep -Fq 'https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/v2.4.0/install.sh' "$TEMP/downloads" || fail 'legacy URL was not constructed from the validated version'
+grep -Fq 'https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/v2.4.0/install.sh' "$TEMP/downloads" || fail 'legacy URL was not constructed from the validated version'
 [[ "$(<"$TEMP/installs")" == v2.4.0 ]] || fail 'version argument was not passed directly to the installer'
 installer_tmp=$(awk '{print $NF}' "$TEMP/downloads" | tail -n1)
 [[ ! -e "$installer_tmp" ]] || fail 'temporary installer file was not removed'

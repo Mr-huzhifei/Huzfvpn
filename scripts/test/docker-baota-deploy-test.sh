@@ -60,7 +60,10 @@ case "\${action:-}" in
         ! grep -Fq '    ports:' "\$compose_file" || exit 4
         [[ "\${UNSAFE_COMPOSE:-0}" == 0 ]] || exit 0
         ;;
-    pull) [[ "\${PULL_FAIL:-0}" == 0 ]] ;;
+    pull)
+        grep -Eq '^    image: ghcr\.io/mr-huzhifei/huzfvpn-new:' "\$compose_file" || exit 5
+        [[ "\${PULL_FAIL:-0}" == 0 ]]
+        ;;
     up) [[ "\${UP_FAIL:-0}" == 0 ]] ;;
     *) exit 2 ;;
 esac
@@ -129,7 +132,7 @@ setup_case success
 run_case "${MOCK_BIN}:${SYSTEM_PATH}"
 DEPLOY_DIR="${CASE_DIR}/work/huzf-baota"
 [[ -f "${DEPLOY_DIR}/docker-compose.baota.yml" ]] || fail 'Compose file was not installed'
-for expected in 'image: ghcr.io/mr-huzhifei/huzfvpn:latest' 'container_name: huzf-baota' 'network_mode: host' 'HUZF_USERNAME: "huzf"' 'HUZF_PASSWORD: "huzf"' 'HUZF_WEB_LISTEN: "127.0.0.1"' 'HUZF_SUB_LISTEN: "127.0.0.1"' './db:/etc/huzf' './cert:/root/cert' './acme:/root/.acme.sh'; do
+for expected in 'image: ghcr.io/mr-huzhifei/huzfvpn-new:latest' 'container_name: huzf-baota' 'network_mode: host' 'HUZF_USERNAME: "huzf"' 'HUZF_PASSWORD: "huzf"' 'HUZF_WEB_LISTEN: "127.0.0.1"' 'HUZF_SUB_LISTEN: "127.0.0.1"' './db:/etc/huzf' './cert:/root/cert' './acme:/root/.acme.sh'; do
     contains "${DEPLOY_DIR}/docker-compose.baota.yml" "$expected"
 done
 not_contains "${DEPLOY_DIR}/docker-compose.baota.yml" '    ports:'
@@ -137,7 +140,7 @@ not_contains "${DEPLOY_DIR}/docker-compose.baota.yml" '39000'
 for path in db cert acme; do [[ -d "${DEPLOY_DIR}/${path}" ]] || fail "persistent directory was not created: ${path}"; done
 contains "${CASE_DIR}/docker.log" 'compose -f'
 contains "${CASE_DIR}/docker.log" 'pull'
-contains "${CASE_DIR}/docker.log" 'up -d'
+contains "${CASE_DIR}/docker.log" 'up -d --no-build'
 contains "${CASE_DIR}/output.log" 'http://127.0.0.1:2053'
 contains "${CASE_DIR}/output.log" 'Default panel login: huzf / huzf'
 contains "${CASE_DIR}/output.log" 'http://127.0.0.1:2096'
@@ -249,6 +252,20 @@ for path in db cert acme; do
 done
 printf 'PASS: existing Compose file and database, certificate, and ACME data are preserved\n'
 
+setup_case old-image
+mkdir -p "${CASE_DIR}/work/huzf-baota"
+installed="${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml"
+sed 's|/huzfvpn-new:latest|/huzfvpn:v2.0.0|' "$COMPOSE_FIXTURE" > "$installed"
+cp "$installed" "${CASE_DIR}/original.yml"
+expect_failure 'old image pull failure' "${MOCK_BIN}:${SYSTEM_PATH}" PULL_FAIL=1
+cmp -s "${CASE_DIR}/original.yml" "$installed" || fail 'failed pull changed the existing Compose file'
+not_contains "${CASE_DIR}/docker.log" ' up -d'
+run_case "${MOCK_BIN}:${SYSTEM_PATH}"
+sed 's|/huzfvpn-new:latest|/huzfvpn-new:v2.0.0|' "$COMPOSE_FIXTURE" > "${CASE_DIR}/expected.yml"
+cmp -s "${CASE_DIR}/expected.yml" "$installed" || fail 'image migration changed the pinned tag or host settings'
+cmp -s "${CASE_DIR}/original.yml" "$installed".bak.* || fail 'image migration did not preserve the original Compose file'
+printf 'PASS: host image migration preserves the tag and settings, and commits only after a successful pull\n'
+
 setup_case unsafe-compose
 mkdir -p "${CASE_DIR}/work/huzf-baota/db" "${CASE_DIR}/work/huzf-baota/cert" "${CASE_DIR}/work/huzf-baota/acme"
 cp "$COMPOSE_FIXTURE" "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml"
@@ -286,6 +303,7 @@ LEGACY_COMPOSE
 cp "${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml" "${CASE_DIR}/expected-legacy.yml"
 run_case "${MOCK_BIN}:${SYSTEM_PATH}"
 upgraded="${CASE_DIR}/work/huzf-baota/docker-compose.baota.yml"
+contains "$upgraded" '    image: ghcr.io/mr-huzhifei/huzfvpn-new:latest'
 contains "$upgraded" '    network_mode: host'
 contains "$upgraded" '      HUZF_USERNAME: "huzf"'
 contains "$upgraded" '      HUZF_PASSWORD: "huzf"'

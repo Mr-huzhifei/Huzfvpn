@@ -1,6 +1,6 @@
 services:
   huzf:
-    image: ghcr.io/mr-huzhifei/huzfvpn:latest
+    image: ghcr.io/mr-huzhifei/huzfvpn-new:latest
     container_name: huzf-baota
     restart: unless-stopped
     network_mode: host

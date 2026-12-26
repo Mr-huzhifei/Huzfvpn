@@ -840,13 +840,13 @@ resolve_repo_ref_sha() {
     local ref="$1" tag sha
     if [[ "$ref" == "latest" ]]; then
         tag=$(curl -fsSL --retry 3 --connect-timeout 15 --max-time 30 \
-            "https://api.github.com/repos/Mr-huzhifei/Huzfvpn/releases/latest" |
+            "https://api.github.com/repos/Mr-huzhifei/Huzfvpn-new/releases/latest" |
             sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)
         [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
         ref="$tag"
     fi
     sha=$(curl -fsSL --retry 3 --connect-timeout 15 --max-time 30 \
-        "https://api.github.com/repos/Mr-huzhifei/Huzfvpn/commits/${ref}" |
+        "https://api.github.com/repos/Mr-huzhifei/Huzfvpn-new/commits/${ref}" |
         sed -n 's/.*"sha"[[:space:]]*:[[:space:]]*"\([0-9a-fA-F]\{40\}\)".*/\1/p' | head -n1)
     [[ "$sha" =~ ^[0-9a-fA-F]{40}$ ]] || return 1
     printf '%s\n' "$sha"
@@ -858,7 +858,7 @@ run_repo_script() {
     sha=$(resolve_repo_ref_sha "$ref") || { LOGE "Could not resolve immutable repository ref: $ref"; return 1; }
     tmp=$(mktemp) || return 1
     if ! curl -fLsS --retry 3 --connect-timeout 15 --max-time 120 \
-        "https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/${sha}/${script}" -o "$tmp" || [[ ! -s "$tmp" ]]; then
+        "https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/${sha}/${script}" -o "$tmp" || [[ ! -s "$tmp" ]]; then
         rm -f "$tmp"
         LOGE "Could not download ${script} at ${sha}."
         return 1
@@ -958,11 +958,11 @@ replace_xui_script() {
 installed_script_url() {
     local ver
     ver=$("${xui_folder}/huzf" -v 2> /dev/null | tr -d '[:space:]')
-    if [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && curl -fsIL -o /dev/null "https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/v${ver}/huzf.sh"; then
-        echo "https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/v${ver}/huzf.sh"
+    if [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && curl -fsIL -o /dev/null "https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/v${ver}/huzf.sh"; then
+        echo "https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/v${ver}/huzf.sh"
     else
         echo -e "${yellow}No huzf.sh published for the installed version (${ver:-unknown}), using main${plain}" >&2
-        echo "https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/huzf.sh"
+        echo "https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/huzf.sh"
     fi
 }
 
@@ -1004,7 +1004,7 @@ legacy_version() {
     }
     echo "Downloading and installing panel version $tag_version..."
     if ! curl --proto '=https' --tlsv1.2 -fsSL \
-        "https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/v${tag_version}/install.sh" \
+        "https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/v${tag_version}/install.sh" \
         -o "$installer_tmp"; then
         rm -f -- "$installer_tmp"
         echo "Could not download panel version $tag_version."
@@ -1089,7 +1089,7 @@ uninstall() {
     echo ""
     echo -e "Uninstalled Successfully.\n"
     echo "If you need to install this panel again, you can use below command:"
-    echo -e "${green}bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/master/install.sh)${plain}"
+    echo -e "${green}bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh)${plain}"
     echo ""
     # Trap the SIGTERM signal
     trap delete_script SIGTERM
@@ -2128,7 +2128,7 @@ update_geofiles() {
         # The repository-owned release keeps all six files at one fixed URL.
         # -z still avoids downloading a file whose last-modified time is current.
         http_code=$(curl -sSfLRo "$temp_file" -z "$dest" -w '%{http_code}' \
-            "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/${remote_file}")
+            "https://github.com/Mr-huzhifei/Huzfvpn-new/releases/download/geodata-latest/${remote_file}")
         if [[ $? -ne 0 ]]; then
             echo -e "${red}${dat}.dat: download failed${plain}"
             rm -f "$temp_file"

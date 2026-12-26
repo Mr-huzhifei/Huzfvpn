@@ -44,7 +44,7 @@ type PanelUpdateInfo struct {
 
 const (
 	// panelRepo is the GitHub repository the panel checks and updates itself from.
-	panelRepo            = "Mr-huzhifei/Huzfvpn"
+	panelRepo            = "Mr-huzhifei/Huzfvpn-new"
 	panelUpdaterURL      = "https://raw.githubusercontent.com/" + panelRepo + "/main/update.sh"
 	maxPanelUpdaterBytes = 2 << 20
 	maxPanelReleaseBytes = 2 << 20

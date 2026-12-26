@@ -2837,7 +2837,7 @@ type geofileEntry struct {
 }
 
 const (
-	geodataMirrorRepo = "https://github.com/Mr-huzhifei/Huzfvpn"
+	geodataMirrorRepo = "https://github.com/Mr-huzhifei/Huzfvpn-new"
 	geodataMirrorTag  = "geodata-latest"
 )
 

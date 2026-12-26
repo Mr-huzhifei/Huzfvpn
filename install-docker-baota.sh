@@ -25,7 +25,7 @@ validate_host_compose() {
         /^[[:space:]]*#/ || /^[[:space:]]*$/ { next }
         /^services:$/ { if (top++) bad=1; next }
         /^  huzf:$/ { if (service++) bad=1; next }
-        /^    image: ghcr\.io\/mr-huzhifei\/huzfvpn:(latest|v?[0-9]+\.[0-9]+\.[0-9]+)$/ { if (!service || image++) bad=1; next }
+        /^    image: ghcr\.io\/mr-huzhifei\/huzfvpn(-new)?:(latest|v?[0-9]+\.[0-9]+\.[0-9]+)$/ { if (!service || image++) bad=1; next }
         /^    container_name: huzf-baota$/ { if (!service || container_name++) bad=1; next }
         /^    restart: unless-stopped$/ { if (!service || restart++) bad=1; next }
         /^    network_mode: host$/ { if (!service || network_mode++) bad=1; next }
@@ -54,7 +54,7 @@ validate_legacy_compose() {
         /^[[:space:]]*#/ || /^[[:space:]]*$/ { next }
         /^services:$/ { if (top++) bad=1; next }
         /^  huzf:$/ { if (service++) bad=1; next }
-        /^    image: ghcr\.io\/mr-huzhifei\/huzfvpn:(latest|v?[0-9]+\.[0-9]+\.[0-9]+)$/ { if (!service || image++) bad=1; next }
+        /^    image: ghcr\.io\/mr-huzhifei\/huzfvpn(-new)?:(latest|v?[0-9]+\.[0-9]+\.[0-9]+)$/ { if (!service || image++) bad=1; next }
         /^    container_name: huzf-baota$/ { if (!service || container_name++) bad=1; next }
         /^    restart: unless-stopped$/ { if (!service || restart++) bad=1; next }
         /^    tty: (true|false)$/ { if (!service || tty++) bad=1; next }
@@ -77,13 +77,14 @@ validate_legacy_compose() {
     ' "$1"
 }
 
-upgrade_legacy_compose() {
-    awk '
+upgrade_compose() {
+    awk -v legacy="$2" '
+        /^    image: / { sub(/\/huzfvpn:/, "/huzfvpn-new:") }
         /^    ports:$/ { print "    network_mode: host"; in_ports=1; next }
         in_ports && /^      - / { next }
         in_ports && /^      #/ { next }
         in_ports { in_ports=0 }
-        /^    environment:$/ {
+        legacy && /^    environment:$/ {
             print
             print "      HUZF_USERNAME: \"huzf\""
             print "      HUZF_PASSWORD: \"huzf\""
@@ -109,14 +110,18 @@ mkdir -p -- "$install_dir" "$install_dir/db" "$install_dir/cert" "$install_dir/a
 if [[ -e "$compose_file" || -L "$compose_file" ]]; then
     [[ -f "$compose_file" && ! -L "$compose_file" ]] || fail "${compose_file} must be a regular file, not a symlink."
     if validate_host_compose "$compose_file"; then
-        candidate_compose="$compose_file"
+        legacy=0
     elif validate_legacy_compose "$compose_file"; then
-        temporary_compose="$(mktemp "${install_dir}/.docker-compose.baota.yml.XXXXXX")" || fail 'Could not create a temporary Compose upgrade file.'
-        upgrade_legacy_compose "$compose_file" > "$temporary_compose" || fail 'Could not upgrade the Compose file to host networking.'
-        validate_host_compose "$temporary_compose" || fail 'Upgraded Compose file failed validation; the existing Compose file was left untouched.'
-        candidate_compose="$temporary_compose"
+        legacy=1
     else
         fail 'Compose file contains unsupported or privileged configuration; only reviewed container settings are accepted.'
+    fi
+    candidate_compose="$compose_file"
+    if ((legacy)) || grep -q '^    image: ghcr\.io/mr-huzhifei/huzfvpn:' "$compose_file"; then
+        temporary_compose="$(mktemp "${install_dir}/.docker-compose.baota.yml.XXXXXX")" || fail 'Could not create a temporary Compose upgrade file.'
+        upgrade_compose "$compose_file" "$legacy" > "$temporary_compose" || fail 'Could not upgrade the Compose file.'
+        validate_host_compose "$temporary_compose" || fail 'Upgraded Compose file failed validation; the existing Compose file was left untouched.'
+        candidate_compose="$temporary_compose"
     fi
 else
     temporary_compose="$(mktemp "${install_dir}/.docker-compose.baota.yml.XXXXXX")" || fail 'Could not create a temporary Compose file.'
@@ -124,7 +129,7 @@ else
     cat > "$candidate_compose" <<'COMPOSE'
 services:
   huzf:
-    image: ghcr.io/mr-huzhifei/huzfvpn:latest
+    image: ghcr.io/mr-huzhifei/huzfvpn-new:latest
     container_name: huzf-baota
     restart: unless-stopped
     network_mode: host
@@ -157,9 +162,10 @@ for required in \
     './acme:/root/.acme.sh'; do
     grep -Fq -- "$required" "$candidate_compose" || fail "Compose file is missing required host-network or loopback listener setting: ${required}"
 done
-grep -Eq '^    image: ghcr\.io/mr-huzhifei/huzfvpn:(latest|v?[0-9]+\.[0-9]+\.[0-9]+)$' "$candidate_compose" || fail 'Compose file must use the Huzf image with latest or a stable semver tag.'
+grep -Eq '^    image: ghcr\.io/mr-huzhifei/huzfvpn-new:(latest|v?[0-9]+\.[0-9]+\.[0-9]+)$' "$candidate_compose" || fail 'Compose file must use the Huzf image with latest or a stable semver tag.'
 
 docker compose -f "$candidate_compose" config --quiet || fail 'Docker Compose configuration validation failed; no containers were changed.'
+docker compose -f "$candidate_compose" pull || fail 'Image pull failed; existing containers were left running.'
 
 if [[ -n "$temporary_compose" ]]; then
     if [[ -e "$compose_file" ]]; then
@@ -171,11 +177,9 @@ if [[ -n "$temporary_compose" ]]; then
         [[ ! -e "$temporary_compose" ]] || fail 'A Compose file appeared during setup; leaving it untouched.'
     fi
     temporary_compose=''
-    candidate_compose="$compose_file"
 fi
 
-docker compose -f "$compose_file" pull || fail 'Image pull failed; existing containers were left running.'
-docker compose -f "$compose_file" up -d || fail 'Compose up failed; no down or container removal was attempted.'
+docker compose -f "$compose_file" up -d --no-build || fail 'Compose up failed; no down or container removal was attempted.'
 
 ready=0
 for _ in {1..30}; do

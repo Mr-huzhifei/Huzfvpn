@@ -326,7 +326,7 @@ prepare_release() {
         armv6*) arch=armv6 ;; armv5*) arch=armv5 ;; s390x) arch=s390x ;;
         *) fail 'Unsupported CPU architecture.' ;;
     esac
-    repo=Mr-huzhifei/Huzfvpn
+    repo=Mr-huzhifei/Huzfvpn-new
     releases=https://github.com/$repo/releases
     if [ -z "$version" ]; then
         effective=$(curl -fsSIL --proto '=https' --proto-redir '=https' --retry 3 --max-time 60 \

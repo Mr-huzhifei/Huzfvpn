@@ -423,12 +423,12 @@ func TestUpdateGeofileRejectsNameOutsideAllowlist(t *testing.T) {
 
 func TestStandardGeodataSources(t *testing.T) {
 	want := []GeodataSource{
-		{URL: "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geoip.dat", File: "geoip.dat"},
-		{URL: "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geoip_IR.dat", File: "geoip_IR.dat"},
-		{URL: "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geoip_RU.dat", File: "geoip_RU.dat"},
-		{URL: "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geosite.dat", File: "geosite.dat"},
-		{URL: "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geosite_IR.dat", File: "geosite_IR.dat"},
-		{URL: "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geosite_RU.dat", File: "geosite_RU.dat"},
+		{URL: "https://github.com/Mr-huzhifei/Huzfvpn-new/releases/download/geodata-latest/geoip.dat", File: "geoip.dat"},
+		{URL: "https://github.com/Mr-huzhifei/Huzfvpn-new/releases/download/geodata-latest/geoip_IR.dat", File: "geoip_IR.dat"},
+		{URL: "https://github.com/Mr-huzhifei/Huzfvpn-new/releases/download/geodata-latest/geoip_RU.dat", File: "geoip_RU.dat"},
+		{URL: "https://github.com/Mr-huzhifei/Huzfvpn-new/releases/download/geodata-latest/geosite.dat", File: "geosite.dat"},
+		{URL: "https://github.com/Mr-huzhifei/Huzfvpn-new/releases/download/geodata-latest/geosite_IR.dat", File: "geosite_IR.dat"},
+		{URL: "https://github.com/Mr-huzhifei/Huzfvpn-new/releases/download/geodata-latest/geosite_RU.dat", File: "geosite_RU.dat"},
 	}
 
 	got := StandardGeodataSources()
