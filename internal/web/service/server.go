@@ -27,6 +27,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
@@ -971,6 +972,7 @@ const (
 // Tests point these at a local server that stands in for GitHub. The Huzf fork
 // is preferred; XTLS remains a fallback for architectures not yet published there.
 var (
+	xrayFallbackReleasesURL = "https://api.github.com/repos/XTLS/Xray-core/releases"
 	xrayReleasesURL         = "https://api.github.com/repos/Mr-huzhifei/HuzfXray/releases"
 	xrayDownloadURL         = "https://github.com/Mr-huzhifei/HuzfXray/releases/download"
 	xrayFallbackDownloadURL = "https://github.com/XTLS/Xray-core/releases/download"
@@ -988,48 +990,102 @@ func xrayDownloadURLs(version, fileName string) []string {
 }
 
 func (s *ServerService) GetXrayVersions() ([]string, error) {
-	const bufferSize = 8192
+	versions, _, err := s.xrayReleases(context.Background())
+	return versions, err
+}
 
-	req, reqErr := http.NewRequestWithContext(context.Background(), http.MethodGet, xrayReleasesURL, nil)
-	if reqErr != nil {
-		return nil, reqErr
+// Both channels publish the same asset names. Keep each archive paired with
+// its own checksum, and only offer builds available for the current platform.
+type xrayRelease struct {
+	TagName string `json:"tag_name"`
+	Draft   bool   `json:"draft"`
+	Assets  []struct {
+		Name string `json:"name"`
+	} `json:"assets"`
+}
+
+func fetchXrayReleases(ctx context.Context, client *http.Client, url string) ([]xrayRelease, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
 	}
-	resp, err := s.settingService.NewProxiedHTTPClient(10 * time.Second).Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
-
-	// Check HTTP status code - GitHub API returns object instead of array on error
 	if resp.StatusCode != http.StatusOK {
-		bodyBytes, _ := io.ReadAll(io.LimitReader(resp.Body, maxXrayReleasesBytes))
-		var errorResponse struct {
-			Message string `json:"message"`
-		}
-		if json.Unmarshal(bodyBytes, &errorResponse) == nil && errorResponse.Message != "" {
-			return nil, fmt.Errorf("GitHub API error: %s", errorResponse.Message)
-		}
-		return nil, fmt.Errorf("GitHub API returned status %d: %s", resp.StatusCode, resp.Status)
+		return nil, fmt.Errorf("GitHub API %s: %s", url, resp.Status)
 	}
-
-	buffer := bytes.NewBuffer(make([]byte, bufferSize))
-	buffer.Reset()
-	if _, err := buffer.ReadFrom(io.LimitReader(resp.Body, maxXrayReleasesBytes)); err != nil {
+	var releases []xrayRelease
+	if err := json.NewDecoder(io.LimitReader(resp.Body, maxXrayReleasesBytes)).Decode(&releases); err != nil {
 		return nil, err
 	}
+	return releases, nil
+}
 
-	var releases []Release
-	if err := json.Unmarshal(buffer.Bytes(), &releases); err != nil {
-		return nil, err
+func (s *ServerService) xrayReleases(ctx context.Context) ([]string, map[string][]string, error) {
+	file := xrayArchiveName()
+	client := s.settingService.NewProxiedHTTPClient(10 * time.Second)
+	sources := []string{xrayReleasesURL, xrayFallbackReleasesURL}
+	type result struct {
+		releases []xrayRelease
+		err      error
 	}
-
+	results := make([]result, len(sources))
+	var wg sync.WaitGroup
+	for i, url := range sources {
+		wg.Go(func() {
+			results[i].releases, results[i].err = fetchXrayReleases(ctx, client, url)
+		})
+	}
+	wg.Wait()
+	if err := ctx.Err(); err != nil {
+		return nil, nil, err
+	}
+	available := make(map[string][]string)
+	var failures []error
+	for i, r := range results {
+		if r.err != nil {
+			failures = append(failures, r.err)
+			continue
+		}
+		for _, release := range r.releases {
+			if release.Draft {
+				continue
+			}
+			archive, digest := false, false
+			for _, a := range release.Assets {
+				switch a.Name {
+				case file:
+					archive = true
+				case file + ".dgst":
+					digest = true
+				}
+			}
+			if !archive || !digest {
+				continue
+			}
+			urls := xrayDownloadURLs(release.TagName, file)
+			url := urls[min(i, len(urls)-1)]
+			if !slices.Contains(available[release.TagName], url) {
+				available[release.TagName] = append(available[release.TagName], url)
+			}
+		}
+	}
+	if len(available) == 0 && len(failures) > 0 {
+		return nil, nil, errors.Join(failures...)
+	}
 	type parsedXrayVersion struct {
 		tag                 string
 		major, minor, patch int
 	}
-	parsedVersions := make([]parsedXrayVersion, 0, len(releases))
-	for _, release := range releases {
-		tagVersion := strings.TrimPrefix(release.TagName, "v")
+	parsedVersions := make([]parsedXrayVersion, 0, len(available))
+	for tag := range available {
+		tagVersion := strings.TrimPrefix(tag, "v")
+		if strings.Trim(tagVersion, "0123456789.") != "" {
+			continue
+		}
 		tagParts := strings.Split(tagVersion, ".")
 		if len(tagParts) != 3 {
 			continue
@@ -1046,7 +1102,7 @@ func (s *ServerService) GetXrayVersions() ([]string, error) {
 		forkOK := major == 2
 		if upstreamOK || forkOK {
 			parsedVersions = append(parsedVersions, parsedXrayVersion{
-				tag: release.TagName, major: major, minor: minor, patch: patch,
+				tag: tag, major: major, minor: minor, patch: patch,
 			})
 		}
 	}
@@ -1066,7 +1122,10 @@ func (s *ServerService) GetXrayVersions() ([]string, error) {
 	for _, version := range parsedVersions {
 		versions = append(versions, version.tag)
 	}
-	return versions, nil
+	if len(versions) == 0 {
+		return nil, nil, fmt.Errorf("no compatible Xray releases for %s", file)
+	}
+	return versions, available, nil
 }
 
 func (s *ServerService) StopXrayService() error {
@@ -1095,17 +1154,27 @@ func (s *ServerService) restartXrayService(origin XrayOrigin) error {
 	return nil
 }
 
-func (s *ServerService) downloadXRay(version string) (string, error) {
-	osName := runtime.GOOS
+func xrayArchiveName() string {
 	arch := runtime.GOARCH
-
-	switch osName {
-	case "darwin":
-		osName = "macos"
-	case "windows":
-		osName = "windows"
+	if arch == "arm" {
+		// Go always reports "arm"; the release workflow sets GOARM per build.
+		arch = "armv5"
+		if info, ok := debug.ReadBuildInfo(); ok {
+			for _, item := range info.Settings {
+				if item.Key == "GOARM" {
+					level, _, _ := strings.Cut(item.Value, ",")
+					arch = "armv" + level
+				}
+			}
+		}
 	}
+	return xrayArchiveNameFor(runtime.GOOS, arch)
+}
 
+func xrayArchiveNameFor(osName, arch string) string {
+	if osName == "darwin" {
+		osName = "macos"
+	}
 	switch arch {
 	case "amd64":
 		arch = "64"
@@ -1119,23 +1188,27 @@ func (s *ServerService) downloadXRay(version string) (string, error) {
 		arch = "arm32-v5"
 	case "386":
 		arch = "32"
-	case "s390x":
-		arch = "s390x"
+	case "mips", "mipsle":
+		arch = strings.Replace(arch, "mips", "mips32", 1)
 	}
+	return fmt.Sprintf("Xray-%s-%s.zip", osName, arch)
+}
 
-	fileName := fmt.Sprintf("Xray-%s-%s.zip", osName, arch)
-	urls := xrayDownloadURLs(version, fileName)
-	client := s.settingService.NewProxiedHTTPClient(60 * time.Second)
+func (s *ServerService) downloadXRay(ctx context.Context, urls []string) (string, error) {
+	client := s.settingService.NewProxiedHTTPClient(150 * time.Second)
 	var resp *http.Response
 	var err error
 	var url string
 	for i, candidate := range urls {
-		req, reqErr := http.NewRequestWithContext(context.Background(), http.MethodGet, candidate, nil)
+		req, reqErr := http.NewRequestWithContext(ctx, http.MethodGet, candidate, nil)
 		if reqErr != nil {
 			return "", reqErr
 		}
 		resp, err = client.Do(req)
 		if err != nil {
+			if i+1 < len(urls) && ctx.Err() == nil {
+				continue
+			}
 			return "", err
 		}
 		if resp.StatusCode == http.StatusOK {
@@ -1144,7 +1217,7 @@ func (s *ServerService) downloadXRay(version string) (string, error) {
 		}
 		status := resp.StatusCode
 		_ = resp.Body.Close()
-		if status != http.StatusNotFound || i == len(urls)-1 {
+		if i == len(urls)-1 || (status != http.StatusNotFound && status != http.StatusTooManyRequests && status < 500) {
 			return "", fmt.Errorf("download xray: unexpected HTTP %d", status)
 		}
 	}
@@ -1166,7 +1239,8 @@ func (s *ServerService) downloadXRay(version string) (string, error) {
 		}
 	}()
 
-	n, err := io.Copy(file, io.LimitReader(resp.Body, maxXrayArchiveBytes+1))
+	hasher := sha256.New()
+	n, err := io.Copy(io.MultiWriter(file, hasher), io.LimitReader(resp.Body, maxXrayArchiveBytes+1))
 	if err != nil {
 		return "", err
 	}
@@ -1177,15 +1251,8 @@ func (s *ServerService) downloadXRay(version string) (string, error) {
 	// Verify the archive against the SHA2-256 published in the release's .dgst
 	// sidecar before installing it. TLS protects the transport, not the artifact;
 	// a corrupted or tampered asset must not be installed and run as xray.
-	want, err := s.fetchXrayDigestSHA256(client, url+".dgst")
+	want, err := s.fetchXrayDigestSHA256(ctx, client, url+".dgst")
 	if err != nil {
-		return "", err
-	}
-	if _, err := file.Seek(0, io.SeekStart); err != nil {
-		return "", err
-	}
-	hasher := sha256.New()
-	if _, err := io.Copy(hasher, file); err != nil {
 		return "", err
 	}
 	if got := hex.EncodeToString(hasher.Sum(nil)); !strings.EqualFold(got, want) {
@@ -1202,8 +1269,10 @@ func (s *ServerService) downloadXRay(version string) (string, error) {
 
 // fetchXrayDigestSHA256 downloads the .dgst sidecar XTLS publishes next to each
 // release asset and returns the SHA2-256 hex digest it lists.
-func (s *ServerService) fetchXrayDigestSHA256(client *http.Client, dgstURL string) (string, error) {
-	req, reqErr := http.NewRequestWithContext(context.Background(), http.MethodGet, dgstURL, nil)
+func (s *ServerService) fetchXrayDigestSHA256(ctx context.Context, client *http.Client, dgstURL string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	req, reqErr := http.NewRequestWithContext(ctx, http.MethodGet, dgstURL, nil)
 	if reqErr != nil {
 		return "", fmt.Errorf("download xray checksum: %w", reqErr)
 	}
@@ -1240,7 +1309,21 @@ func parseXrayDigestSHA256(dgst []byte) (string, error) {
 }
 
 func (s *ServerService) UpdateXray(version string) error {
-	versions, err := s.GetXrayVersions()
+	return s.UpdateXrayContext(context.Background(), version)
+}
+
+// Only one update may replace the local binary or databases and restart Xray.
+var xrayUpdateMu sync.Mutex
+
+func (s *ServerService) UpdateXrayContext(ctx context.Context, version string) error {
+	if !xrayUpdateMu.TryLock() {
+		return errors.New("another Xray or GeoFiles update is in progress")
+	}
+	defer xrayUpdateMu.Unlock()
+	ctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
+	defer cancel()
+	// Revalidate before installation. The display cache may be stale.
+	versions, available, err := s.xrayReleases(ctx)
 	if err != nil {
 		return err
 	}
@@ -1250,7 +1333,7 @@ func (s *ServerService) UpdateXray(version string) error {
 
 	// Keep the running core up until the swap. The download may need its panel egress
 	// bridge, and if the candidate fails the config check, clients stay on the old core.
-	zipFileName, err := s.downloadXRay(version)
+	zipFileName, err := s.downloadXRay(ctx, available[version])
 	if err != nil {
 		return err
 	}
@@ -1329,6 +1412,10 @@ func (s *ServerService) UpdateXray(version string) error {
 		return fmt.Errorf("xray %s failed the config check and was not installed: %w", version, err)
 	}
 
+	// After this point the swap and restart must finish even on disconnect.
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if runtime.GOOS == "windows" {
 		// Windows cannot replace a running executable.
 		if err := s.stopXrayService(XrayOriginBinaryUpdate); err != nil {
@@ -2781,6 +2868,16 @@ var restartXrayAfterGeofileUpdate = func(s *ServerService) error {
 }
 
 func (s *ServerService) UpdateGeofile(fileName string) error {
+	return s.UpdateGeofileContext(context.Background(), fileName)
+}
+
+func (s *ServerService) UpdateGeofileContext(ctx context.Context, fileName string) error {
+	if !xrayUpdateMu.TryLock() {
+		return errors.New("another Xray or GeoFiles update is in progress")
+	}
+	defer xrayUpdateMu.Unlock()
+	ctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
+	defer cancel()
 	// Strict allowlist check to avoid writing uncontrolled files
 	if fileName != "" {
 		if _, ok := geofileAllowlist[fileName]; !ok {
@@ -2808,7 +2905,7 @@ func (s *ServerService) UpdateGeofile(fileName string) error {
 	}
 	defer os.RemoveAll(stageDir)
 
-	client := s.settingService.NewProxiedHTTPClient(0)
+	client := s.settingService.NewProxiedHTTPClient(90 * time.Second)
 
 	var errorMessages []string
 	installed := 0
@@ -2816,10 +2913,13 @@ func (s *ServerService) UpdateGeofile(fileName string) error {
 		entries := byRepo[repo]
 		slices.SortFunc(entries, func(a, b geofileEntry) int { return strings.Compare(a.FileName, b.FileName) })
 
-		staged, err := s.stageGeofileRelease(client, entries, binFolder, stageDir)
+		staged, err := s.stageGeofileRelease(ctx, client, entries, binFolder, stageDir)
 		if err != nil {
 			errorMessages = append(errorMessages, err.Error())
 			continue
+		}
+		if err := ctx.Err(); err != nil {
+			return err
 		}
 		for _, file := range staged {
 			if err := os.Rename(file.stagePath, file.destPath); err != nil {
@@ -2847,13 +2947,13 @@ func (s *ServerService) UpdateGeofile(fileName string) error {
 
 // stageGeofileRelease downloads one upstream's databases and verifies each
 // against a digest from the same release, staging all of them or none.
-func (s *ServerService) stageGeofileRelease(client *http.Client, entries []geofileEntry, binFolder, stageDir string) ([]stagedGeofile, error) {
+func (s *ServerService) stageGeofileRelease(ctx context.Context, client *http.Client, entries []geofileEntry, binFolder, stageDir string) ([]stagedGeofile, error) {
 	// Resolve "latest" once. These upstreams publish several times a day, and a
 	// release landing mid-batch would check one release's digest against another's bytes.
 	tag := entries[0].Tag
 	if tag == "" {
 		var err error
-		tag, err = resolveGeofileTag(client, entries[0].latestURL())
+		tag, err = resolveGeofileTag(ctx, client, entries[0].latestURL())
 		if err != nil {
 			return nil, common.NewErrorf("Error resolving Geofile release from %s: %v", entries[0].Repo, err)
 		}
@@ -2866,7 +2966,7 @@ func (s *ServerService) stageGeofileRelease(client *http.Client, entries []geofi
 		}
 		destPath := filepath.Join(binFolder, entry.FileName)
 		stagePath := filepath.Join(stageDir, entry.FileName)
-		changed, err := s.stageGeofile(client, entry, tag, destPath, stagePath)
+		changed, err := s.stageGeofile(ctx, client, entry, tag, destPath, stagePath)
 		if err != nil {
 			return nil, common.NewErrorf("Error downloading Geofile '%s': %v", entry.FileName, err)
 		}
@@ -2879,11 +2979,11 @@ func (s *ServerService) stageGeofileRelease(client *http.Client, entries []geofi
 
 // resolveGeofileTag reads the immutable release tag a `latest` download
 // redirects to, so the asset and its digest cannot come from two releases.
-func resolveGeofileTag(client *http.Client, latestURL string) (string, error) {
+func resolveGeofileTag(ctx context.Context, client *http.Client, latestURL string) (string, error) {
 	pinned := *client
 	pinned.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, latestURL, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, latestURL, nil)
 	if err != nil {
 		return "", err
 	}
@@ -2918,9 +3018,9 @@ func geofileTagFromLocation(location string) (string, error) {
 
 // stageGeofile downloads one database into stagePath and checks it against the
 // SHA-256 its upstream publishes. It reports false on 304, staging nothing.
-func (s *ServerService) stageGeofile(client *http.Client, entry geofileEntry, tag, destPath, stagePath string) (bool, error) {
+func (s *ServerService) stageGeofile(ctx context.Context, client *http.Client, entry geofileEntry, tag, destPath, stagePath string) (bool, error) {
 	assetURL := entry.taggedURL(tag)
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, assetURL, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, assetURL, nil)
 	if err != nil {
 		return false, common.NewErrorf("Failed to create HTTP request for %s: %v", assetURL, err)
 	}
@@ -2972,9 +3072,15 @@ func (s *ServerService) stageGeofile(client *http.Client, entry geofileEntry, ta
 		return false, common.NewErrorf("Failed to create Geofile %s: %v", stagePath, err)
 	}
 	hasher := sha256.New()
-	if _, err := io.Copy(io.MultiWriter(file, hasher), resp.Body); err != nil {
+	const maxGeofileBytes = 128 << 20
+	n, copyErr := io.Copy(io.MultiWriter(file, hasher), io.LimitReader(resp.Body, maxGeofileBytes+1))
+	if n > maxGeofileBytes || n == 0 {
+		_ = file.Close()
+		return false, fmt.Errorf("invalid Geofile size for %s: %d bytes", entry.FileName, n)
+	}
+	if copyErr != nil {
 		file.Close()
-		return false, common.NewErrorf("Failed to save Geofile %s: %v", stagePath, err)
+		return false, common.NewErrorf("Failed to save Geofile %s: %v", stagePath, copyErr)
 	}
 	if err := file.Close(); err != nil {
 		return false, common.NewErrorf("Failed to save Geofile %s: %v", stagePath, err)
@@ -2982,7 +3088,7 @@ func (s *ServerService) stageGeofile(client *http.Client, entry geofileEntry, ta
 
 	// TLS protects the transport, not the artifact. Xray parses these databases
 	// when it builds its routing matchers, so a bad one takes the core down.
-	want, err := s.fetchGeofileDigest(client, assetURL+".sha256sum", entry.Asset)
+	want, err := s.fetchGeofileDigest(ctx, client, assetURL+".sha256sum", entry.Asset)
 	if err != nil {
 		return false, err
 	}
@@ -2996,8 +3102,8 @@ func (s *ServerService) stageGeofile(client *http.Client, entry geofileEntry, ta
 
 // fetchGeofileDigest downloads the .sha256sum sidecar published beside a geo
 // database and returns the digest it lists for assetName.
-func (s *ServerService) fetchGeofileDigest(client *http.Client, sumsURL, assetName string) (string, error) {
-	req, reqErr := http.NewRequestWithContext(context.Background(), http.MethodGet, sumsURL, nil)
+func (s *ServerService) fetchGeofileDigest(ctx context.Context, client *http.Client, sumsURL, assetName string) (string, error) {
+	req, reqErr := http.NewRequestWithContext(ctx, http.MethodGet, sumsURL, nil)
 	if reqErr != nil {
 		return "", fmt.Errorf("download geofile checksum: %w", reqErr)
 	}

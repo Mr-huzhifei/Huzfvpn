@@ -80,12 +80,20 @@ _write_update_status() {
 
 _report_update_exit() {
     local code=$?
+    if [[ -n "${huzf_stage_dir:-}" ]]; then
+        rm -rf -- "$huzf_stage_dir"
+    fi
+    if [[ -n "${huzf_rc_stage:-}" ]]; then
+        rm -f -- "$huzf_rc_stage"
+    fi
     if [[ "${code}" -eq 0 ]]; then
         _write_update_status "success" "0"
     else
         _write_update_status "failed" "${code}"
     fi
 }
+huzf_stage_dir=
+huzf_rc_stage=
 trap _report_update_exit EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
@@ -94,7 +102,8 @@ trap 'exit 130' INT
 [[ $EUID -ne 0 ]] && _fail "FATAL ERROR: Please run this script with root privilege."
 
 if _command_exists curl; then
-    curl_bin=$(which curl)
+    # Reuse these limits for metadata, checksums and unit files.
+    curl_bin="$(command -v curl) --connect-timeout 10 --max-time 20 --retry 1 --retry-delay 2"
 else
     _fail "ERROR: Command 'curl' not found."
 fi
@@ -164,6 +173,11 @@ load_xui_env() {
 }
 
 install_base() {
+    # Native updates use the already-installed tools. Do not refresh the
+    # system package indexes on every run (especially on a web request).
+    if _command_exists tar && _command_exists openssl && _command_exists sha256sum; then
+        return 0
+    fi
     echo -e "${green}Updating and install dependency packages...${plain}"
     case "${release}" in
         ubuntu | debian | armbian)
@@ -219,30 +233,34 @@ config_after_update() {
     existing_webBasePath=${existing_webBasePath#/}
     local existing_port=$(printf '%s\n' "$settings" | awk '/^port: / {print $2}')
 
-    # Get server IP
-    local URL_lists=(
-        "https://api4.ipify.org"
-        "https://ipv4.icanhazip.com"
-        "https://v4.api.ipinfo.io/ip"
-        "https://ipv4.myexternalip.com/raw"
-        "https://4.ident.me"
-        "https://check-host.net/ip"
-    )
+    # Web updates already have the endpoint. Keep base path initialization
+    # below, but skip the six public IP probes used only in the CLI summary.
     local server_ip=""
-    for ip_address in "${URL_lists[@]}"; do
-        local response=$(curl -s -w "\n%{http_code}" --max-time 3 "${ip_address}" 2> /dev/null)
-        local http_code=$(echo "$response" | tail -n1)
-        local ip_result=$(echo "$response" | head -n-1 | tr -d '[:space:]"')
-        if [[ "${http_code}" == "200" && "${ip_result}" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            server_ip="${ip_result}"
-            break
-        fi
-    done
+    if [[ "${xui_update_run_id:-0}" == 0 ]]; then
+        # Get server IP
+        local URL_lists=(
+            "https://api4.ipify.org"
+            "https://ipv4.icanhazip.com"
+            "https://v4.api.ipinfo.io/ip"
+            "https://ipv4.myexternalip.com/raw"
+            "https://4.ident.me"
+            "https://check-host.net/ip"
+        )
+        for ip_address in "${URL_lists[@]}"; do
+            local response=$(curl -s -w "\n%{http_code}" --max-time 3 "${ip_address}" 2> /dev/null)
+            local http_code=$(echo "$response" | tail -n1)
+            local ip_result=$(echo "$response" | head -n-1 | tr -d '[:space:]"')
+            if [[ "${http_code}" == "200" && "${ip_result}" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                server_ip="${ip_result}"
+                break
+            fi
+        done
 
-    # Only used to print the access URL; never prompt, the web updater has no TTY.
-    if [[ -z "$server_ip" ]]; then
-        server_ip=$(hostname -I 2> /dev/null | awk '{print $1}')
-        server_ip="${server_ip:-<server-ip>}"
+        # Only used to print the access URL; never prompt, the web updater has no TTY.
+        if [[ -z "$server_ip" ]]; then
+            server_ip=$(hostname -I 2> /dev/null | awk '{print $1}')
+            server_ip="${server_ip:-<server-ip>}"
+        fi
     fi
 
     # Only an unset or default root path needs initialization.
@@ -257,20 +275,22 @@ config_after_update() {
 
     # An update only updates the panel: TLS stays exactly as configured. Set it up
     # explicitly from the Huzf menu (SSL Certificate Management).
-    local access_scheme="http" access_host="${server_ip}"
-    if [[ -n "$existing_cert" ]]; then
-        access_scheme="https"
-        access_host=$(basename "$(dirname "$existing_cert")")
-    fi
-    echo ""
-    echo -e "${green}═══════════════════════════════════════════${plain}"
-    echo -e "${green}     Panel Access Information              ${plain}"
-    echo -e "${green}═══════════════════════════════════════════${plain}"
-    echo -e "${green}Access URL: ${access_scheme}://${access_host}:${existing_port}/${existing_webBasePath}${plain}"
-    echo -e "${green}═══════════════════════════════════════════${plain}"
-    if [[ -z "$existing_cert" ]]; then
-        echo -e "${yellow}No SSL certificate is configured; the panel is served over HTTP.${plain}"
-        echo -e "${yellow}Run 'huzf' and choose SSL Certificate Management to set one up.${plain}"
+    if [[ "${xui_update_run_id:-0}" == 0 ]]; then
+        local access_scheme="http" access_host="${server_ip}"
+        if [[ -n "$existing_cert" ]]; then
+            access_scheme="https"
+            access_host=$(basename "$(dirname "$existing_cert")")
+        fi
+        echo ""
+        echo -e "${green}═══════════════════════════════════════════${plain}"
+        echo -e "${green}     Panel Access Information              ${plain}"
+        echo -e "${green}═══════════════════════════════════════════${plain}"
+        echo -e "${green}Access URL: ${access_scheme}://${access_host}:${existing_port}/${existing_webBasePath}${plain}"
+        echo -e "${green}═══════════════════════════════════════════${plain}"
+        if [[ -z "$existing_cert" ]]; then
+            echo -e "${yellow}No SSL certificate is configured; the panel is served over HTTP.${plain}"
+            echo -e "${yellow}Run 'huzf' and choose SSL Certificate Management to set one up.${plain}"
+        fi
     fi
 
     if [[ "$panel_needs_restart" -eq 1 ]]; then
@@ -513,24 +533,9 @@ _install_xui_service_unit() {
     return 0
 }
 
-# Older tags predate some of these files (huzf.rc arrived in v2.8.4). Serving
-# main's copy against an old binary is the mismatch this pinning exists to
-# prevent, so probe before the old install is removed and refuse the tag.
-require_repo_files() {
-    local ref="$1" name status
-    shift
-    [[ "${ref}" == "main" ]] && return 0
-    for name in "$@"; do
-        status=$(${curl_bin} -sIL --retry 3 --connect-timeout 15 -o /dev/null -w '%{http_code}' "https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/${ref}/${name}")
-        if [[ "${status}" != "200" ]]; then
-            _fail "ERROR: ${name} is not available for ${ref} (HTTP ${status}). Update to a release that ships it, or to 'dev-latest'. The current installation is untouched."
-        fi
-    done
-}
-
 update_huzf() {
     local legacy_service_unit="" legacy_rc_unit=""
-    cd "$(dirname "$xui_folder")/"
+    cd "$(dirname "$xui_folder")/" || _fail "ERROR: Cannot access the Huzf install directory."
 
     load_xui_env
 
@@ -566,22 +571,24 @@ update_huzf() {
     fi
     # The unit files are only fetched when the release tarball lacks them, so
     # they are checked at that point instead of here.
-    [[ $release == "alpine" ]] && require_repo_files "${script_ref}" "huzf.rc"
-    ${curl_bin} -fLRo huzf-linux-$(arch).tar.gz https://github.com/Mr-huzhifei/Huzfvpn/releases/download/${tag_version}/huzf-linux-$(arch).tar.gz 2> /dev/null
+    # The OpenRC file is fetched and checked for a nonempty response before stopping the service below.
+    # A separate HEAD request can fail on hosts where a normal GET succeeds.
+    ${curl_bin} -fLRo "huzf-linux-$(arch).tar.gz" "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/${tag_version}/huzf-linux-$(arch).tar.gz" \
+        --max-time 240 --retry-max-time 45 --speed-limit 1024 --speed-time 30
     if [[ $? -ne 0 ]]; then
-        _fail "ERROR: Failed to download Huzf, please be sure that your server can access GitHub"
+        rm -f "huzf-linux-$(arch).tar.gz"
+        _fail "ERROR: Failed to download Huzf. Check the network and access to GitHub release assets."
     fi
     if [[ ! -s huzf-linux-$(arch).tar.gz ]]; then
         rm huzf-linux-$(arch).tar.gz -f > /dev/null 2>&1
         _fail "ERROR: Downloaded Huzf release archive is empty, please be sure that your server can access GitHub"
     fi
-    # Releases publish <asset>.sha256 next to each archive. A mismatch or a
-    # failed sidecar download aborts the update; only a 404 (releases
-    # predating the sidecar) is tolerated with a warning.
+    # Both the stable and rolling channels ship a checksum. A missing sidecar
+    # can mean the rolling release is still uploading. Keep the old service up.
     archive="huzf-linux-$(arch).tar.gz"
     rm -f "${archive}.sha256"
-    sidecar_code=$(${curl_bin} -sL --retry 3 --retry-delay 3 --connect-timeout 15 --max-time 60 -o "${archive}.sha256" -w '%{http_code}' "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/${tag_version}/huzf-linux-$(arch).tar.gz.sha256" 2> /dev/null)
-    if [[ "${sidecar_code}" == "200" ]]; then
+    sidecar_code=$(${curl_bin} -sSL -o "${archive}.sha256" -w '%{http_code}' "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/${tag_version}/huzf-linux-$(arch).tar.gz.sha256" 2> /dev/null)
+    if [[ $? -eq 0 && "${sidecar_code}" == "200" ]]; then
         expected_sha256=$(awk 'NR == 1 {print $1}' "${archive}.sha256")
         actual_sha256=$(sha256sum "${archive}" | awk '{print $1}')
         rm -f "${archive}.sha256"
@@ -590,9 +597,6 @@ update_huzf() {
             _fail "ERROR: Checksum mismatch for $(basename "${archive}"): expected ${expected_sha256:-<none>}, got ${actual_sha256}"
         fi
         echo -e "${green}Checksum verified: ${actual_sha256}${plain}"
-    elif [[ "${sidecar_code}" == "404" ]]; then
-        rm -f "${archive}.sha256"
-        echo -e "${yellow}No checksum published for this release, skipping verification${plain}"
     else
         rm -f "${archive}.sha256" "${archive}"
         _fail "ERROR: Failed to download the checksum for huzf-linux-$(arch).tar.gz (HTTP ${sidecar_code})"
@@ -603,6 +607,7 @@ update_huzf() {
     if [[ $release == "alpine" ]]; then
         echo -e "${green}Downloading startup unit huzf.rc...${plain}"
         xui_rc_temp="/etc/init.d/huzf.tmp.$$"
+        huzf_rc_stage=$xui_rc_temp
         rm -f "${xui_rc_temp}"
         ${curl_bin} -fLRo "${xui_rc_temp}" "https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/${script_ref}/huzf.rc" > /dev/null 2>&1
         if [[ $? -ne 0 ]]; then
@@ -614,6 +619,23 @@ update_huzf() {
             _fail "ERROR: Downloaded startup unit huzf.rc is empty, please be sure that your server can access GitHub"
         fi
     fi
+
+    local extract_dir item
+    extract_dir=$(mktemp -d "$(dirname "$xui_folder")/.huzf-extract.XXXXXXXX") ||
+        _fail "ERROR: Cannot create a release staging directory"
+    huzf_stage_dir=$extract_dir
+    if ! tar zxf "$archive" -C "$extract_dir" || [[ ! -d "$extract_dir/huzf" ]]; then
+        rm -rf "$extract_dir"
+        rm -f "$archive"
+        _fail "ERROR: Failed to extract Huzf. The current installation is untouched."
+    fi
+    rm -f "$archive"
+    for item in huzf huzf.sh "bin/xray-linux-$(arch)"; do
+        if [[ ! -s "$extract_dir/huzf/$item" || ! -f "$extract_dir/huzf/$item" || -L "$extract_dir/huzf/$item" ]]; then
+            rm -rf "$extract_dir"
+            _fail "ERROR: Release is missing $item. The current installation is untouched."
+        fi
+    done
 
     if [[ -e ${xui_folder}/ ]]; then
         echo -e "${green}Stopping Huzf...${plain}"
@@ -678,16 +700,6 @@ update_huzf() {
         _fail "ERROR: Huzf not installed."
     fi
 
-    local extract_dir="$(dirname "$xui_folder")/.huzf-extract.$$"
-    rm -rf "$extract_dir"
-    mkdir -p "$extract_dir"
-    tar zxf huzf-linux-$(arch).tar.gz -C "$extract_dir" > /dev/null 2>&1
-    if [[ $? -ne 0 || ! -d "$extract_dir/huzf" ]]; then
-        rm -rf "$extract_dir"
-        rm huzf-linux-$(arch).tar.gz -f > /dev/null 2>&1
-        _fail "ERROR: Failed to extract the Huzf release archive"
-    fi
-    rm huzf-linux-$(arch).tar.gz -f > /dev/null 2>&1
     # Merge the release contents into the existing install directory. Moving
     # the extracted directory itself would nest it as $xui_folder/huzf because
     # the stopped installation directory is intentionally kept for user files.
@@ -696,6 +708,7 @@ update_huzf() {
         _fail "ERROR: failed to place the extracted panel contents"
     fi
     rm -rf "$extract_dir"
+    huzf_stage_dir=
     cd "$xui_folder" > /dev/null 2>&1
     if [[ $? -ne 0 || ! -s huzf ]]; then
         _fail "ERROR: Extracted Huzf archive is missing the Huzf binary -- the previous installation has already been removed, so the panel will not start until this is fixed; try running the update again"
@@ -839,7 +852,21 @@ update_huzf() {
     fi
 
     config_after_update
-
+    # OpenRC may return while the new daemon is still starting. Native HTTPS
+    # installations record the local listener separately from any public NAT port.
+    local native_port wait_until
+    if [[ "$xui_folder" == /usr/local/huzf && -r /etc/huzf/native-tls.conf ]] && command -v ss >/dev/null; then
+        native_port=$(awk -F= '$1 == "local" {print $2; exit}' /etc/huzf/native-tls.conf)
+        if [[ "$native_port" =~ ^[0-9]{1,5}$ && "$native_port" == "${HUZF_PORT:-${XUI_PORT:-}}" ]]; then
+            wait_until=$((SECONDS + 60))
+            until ss -H -ltn "sport = :$native_port" 2>/dev/null | grep -q .; do
+                if ((SECONDS >= wait_until)); then
+                    _fail "ERROR: Huzf did not resume listening on local TCP $native_port within 60 seconds. Check the service logs."
+                fi
+                sleep 1
+            done
+        fi
+    fi
     echo -e "${green}huzf ${tag_version}${plain} updating finished, it is running now..."
     echo -e ""
     echo -e "┌───────────────────────────────────────────────────────┐

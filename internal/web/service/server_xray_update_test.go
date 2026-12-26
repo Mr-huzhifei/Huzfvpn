@@ -3,6 +3,7 @@ package service
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -54,6 +55,18 @@ func xrayReleaseZip(t *testing.T, core string) []byte {
 	return buf.Bytes()
 }
 
+func mockXraySources(t *testing.T, primary, fallback string) {
+	t.Helper()
+	before, other := xrayReleasesURL, xrayFallbackReleasesURL
+	xrayReleasesURL, xrayFallbackReleasesURL = primary, fallback
+	t.Cleanup(func() { xrayReleasesURL, xrayFallbackReleasesURL = before, other })
+}
+
+func releaseJSON(tag string) string {
+	file := xrayArchiveName()
+	return fmt.Sprintf(`{"tag_name":%q,"assets":[{"name":%q},{"name":%q}]}`, tag, file, file+".dgst")
+}
+
 // xrayReleaseServer stands in for GitHub. It lists one version and serves asset with a
 // matching .dgst, or a 404 when asset is nil.
 func xrayReleaseServer(t *testing.T, version string, asset []byte) {
@@ -61,7 +74,7 @@ func xrayReleaseServer(t *testing.T, version string, asset []byte) {
 	sum := sha256.Sum256(asset)
 	mux := http.NewServeMux()
 	mux.HandleFunc("/releases", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, `[{"tag_name":%q}]`, version)
+		fmt.Fprintf(w, "[%s]", releaseJSON(version))
 	})
 	mux.HandleFunc("/download/"+version+"/", func(w http.ResponseWriter, r *http.Request) {
 		switch {
@@ -78,20 +91,14 @@ func xrayReleaseServer(t *testing.T, version string, asset []byte) {
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 
-	releases, download, fallback := xrayReleasesURL, xrayDownloadURL, xrayFallbackDownloadURL
-	xrayReleasesURL, xrayDownloadURL, xrayFallbackDownloadURL = srv.URL+"/releases", srv.URL+"/download", srv.URL+"/download"
-	t.Cleanup(func() { xrayReleasesURL, xrayDownloadURL, xrayFallbackDownloadURL = releases, download, fallback })
+	mockXraySources(t, srv.URL+"/releases", srv.URL+"/releases")
+	download, fallback := xrayDownloadURL, xrayFallbackDownloadURL
+	xrayDownloadURL, xrayFallbackDownloadURL = srv.URL+"/download", srv.URL+"/download"
+	t.Cleanup(func() { xrayDownloadURL, xrayFallbackDownloadURL = download, fallback })
 }
 
 func TestXrayVersionsSortNewestFirstAndRetainForkVersions(t *testing.T) {
-	const releasesJSON = `[
-		{"tag_name":"v26.10.31"},
-		{"tag_name":"v26.11.9"},
-		{"tag_name":"v2.3.4"},
-		{"tag_name":"v26.9.30"},
-		{"tag_name":"v26.11.8"},
-		{"tag_name":"dev-latest"}
-	]`
+	releasesJSON := "[" + strings.Join([]string{releaseJSON("v26.10.31"), releaseJSON("v26.11.9"), releaseJSON("v2.3.4"), releaseJSON("v26.9.30"), releaseJSON("v26.11.8"), releaseJSON("dev-latest")}, ",") + "]"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/releases" {
 			http.NotFound(w, r)
@@ -101,9 +108,7 @@ func TestXrayVersionsSortNewestFirstAndRetainForkVersions(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	previous := xrayReleasesURL
-	xrayReleasesURL = srv.URL + "/releases"
-	t.Cleanup(func() { xrayReleasesURL = previous })
+	mockXraySources(t, srv.URL+"/releases", srv.URL+"/releases")
 
 	got, err := (&ServerService{}).GetXrayVersions()
 	if err != nil {
@@ -152,7 +157,7 @@ func TestDownloadXrayFallsBackToUpstreamAssetAndDigest(t *testing.T) {
 	xrayDownloadURL, xrayFallbackDownloadURL = primary.URL, fallback.URL
 	t.Cleanup(func() { xrayDownloadURL, xrayFallbackDownloadURL = downloader, upstream })
 
-	path, err := (&ServerService{}).downloadXRay("v26.11.9")
+	path, err := (&ServerService{}).downloadXRay(t.Context(), xrayDownloadURLs("v26.11.9", xrayArchiveName()))
 	if err != nil {
 		t.Fatalf("downloadXRay() fallback: %v", err)
 	}
@@ -311,5 +316,59 @@ func TestUpdateXray(t *testing.T) {
 				t.Fatalf("temp files left in the bin folder: %v (glob err %v)", leftovers, err)
 			}
 		})
+	}
+}
+
+func TestXrayReleaseChannels(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/huzf", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprintf(w, "[%s,%s]", releaseJSON("v26.11.9"), releaseJSON("v2.4.2"))
+	})
+	mux.HandleFunc("/official", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprintf(w, `[%s,%s,{"tag_name":"v27.1.1","assets":[{"name":%q}]},{"tag_name":"v28.1.2","assets":[]}]`, releaseJSON("v26.12.22"), releaseJSON("v26.11.9"), xrayArchiveName())
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	mockXraySources(t, srv.URL+"/huzf", srv.URL+"/official")
+	service := &ServerService{}
+	versions, choices, err := service.xrayReleases(t.Context())
+	if err != nil || !slices.Equal(versions, []string{"v26.12.22", "v26.11.9", "v2.4.2"}) {
+		t.Fatalf("unexpected releases: %v, %v", versions, err)
+	}
+	if !slices.Equal(choices["v26.11.9"], xrayDownloadURLs("v26.11.9", xrayArchiveName())) {
+		t.Fatal("primary release lost precedence")
+	}
+	if urls := choices["v26.12.22"]; len(urls) != 1 || !strings.HasPrefix(urls[0], xrayFallbackDownloadURL+"/") {
+		t.Fatal("unpublished primary asset should not be requested")
+	}
+	xrayReleasesURL = srv.URL + "/unavailable"
+	if v, err := service.GetXrayVersions(); err != nil || !slices.Equal(v, []string{"v26.12.22", "v26.11.9"}) {
+		t.Fatalf("one unavailable channel: %v, %v", v, err)
+	}
+	xrayFallbackReleasesURL = xrayReleasesURL
+	if _, err := service.GetXrayVersions(); err == nil {
+		t.Fatal("both channels unavailable")
+	}
+}
+
+func TestXrayUpdateCancelAndBusy(t *testing.T) {
+	s := &ServerService{}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := s.UpdateXrayContext(ctx, "v26.11.9"); err == nil {
+		t.Fatal("cancelled update")
+	}
+	xrayUpdateMu.Lock()
+	defer xrayUpdateMu.Unlock()
+	if err := s.UpdateGeofile("geoip.dat"); err == nil || !strings.Contains(err.Error(), "in progress") {
+		t.Fatalf("concurrent update not rejected: %v", err)
+	}
+}
+
+func TestXrayArchiveNames(t *testing.T) {
+	for arch, want := range map[string]string{"amd64": "64", "386": "32", "arm64": "arm64-v8a", "armv7": "arm32-v7a", "armv6": "arm32-v6", "armv5": "arm32-v5", "s390x": "s390x"} {
+		if actual := xrayArchiveNameFor("linux", arch); actual != "Xray-linux-"+want+".zip" {
+			t.Errorf("%s: %s", arch, actual)
+		}
 	}
 }

@@ -43,6 +43,26 @@ const AmneziaWGLogModal = lazy(() => import('./AmneziaWGLogModal'));
 const VersionModal = lazy(() => import('./VersionModal'));
 import './IndexPage.css';
 
+// Elapsed time gives feedback without guessing how much of the file has arrived.
+function UpdateTimer() {
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    const start = Date.now();
+    const timer = window.setInterval(
+      () => setElapsed(Math.floor((Date.now() - start) / 1000)),
+      1000,
+    );
+    return () => window.clearInterval(timer);
+  }, []);
+  if (elapsed < 3) return null;
+  return (
+    <bdi>
+      {' '}
+      {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}
+    </bdi>
+  );
+}
+
 function metricFoot(label: string, value: string) {
   return (
     <>
@@ -93,7 +113,7 @@ export default function IndexPage() {
   const [configTextOpen, setConfigTextOpen] = useState(false);
   const [configText, setConfigText] = useState('');
   const [loading, setLoading] = useState(false);
-  const [loadingTip, setLoadingTip] = useState(t('loading'));
+  const [loadingTip, setLoadingTip] = useState<string>();
 
   const historyRangeKey = '3x-ui:overview-range:' + (basePath || '/');
   const [historyRange, setHistoryRange] = useState(() => readHistoryRange(historyRangeKey));
@@ -128,7 +148,7 @@ export default function IndexPage() {
 
   const setBusy = useCallback(({ busy, tip }: { busy: boolean; tip?: string }) => {
     setLoading(busy);
-    if (tip) setLoadingTip(tip);
+    setLoadingTip(busy ? tip : undefined);
   }, []);
 
   const stopXray = useCallback(async () => {
@@ -206,7 +226,16 @@ export default function IndexPage() {
               aria-live="off"
               spinning={loading || !fetched}
               delay={200}
-              description={loading ? loadingTip : t('loading')}
+              description={
+                loading && loadingTip ? (
+                  <>
+                    {loadingTip}
+                    <UpdateTimer />
+                  </>
+                ) : (
+                  t('loading')
+                )
+              }
               size="large"
             >
               {!fetched ? (

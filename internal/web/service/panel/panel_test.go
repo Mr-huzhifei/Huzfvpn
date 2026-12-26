@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -351,5 +352,14 @@ func TestGetUpdateStatus(t *testing.T) {
 	writeStatusFile(t, path, 1, "some-unrecognized-state")
 	if got := svc.GetUpdateStatus(); got.State != updateStatePending {
 		t.Fatalf("unrecognized state normalizes to pending: State = %q, want %q", got.State, updateStatePending)
+	}
+}
+
+func TestDockerImageRejectsInPlaceUpdate(t *testing.T) {
+	t.Setenv("HUZF_IN_DOCKER", "true")
+	for _, dev := range []bool{true, false} {
+		if id, err := (&PanelService{}).StartUpdateChannel(dev); err == nil || id != 0 || !strings.Contains(err.Error(), "Docker") {
+			t.Fatalf("Docker update dev=%v: id=%d err=%v", dev, id, err)
+		}
 	}
 }

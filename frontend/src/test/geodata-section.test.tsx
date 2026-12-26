@@ -106,3 +106,73 @@ describe('GeodataSection', () => {
     expect(post).toHaveBeenCalledTimes(1);
   });
 });
+
+it('keeps presets available with unrelated routing extensions and supports adding just one', async () => {
+  vi.spyOn(HttpUtil, 'post').mockResolvedValue(
+    new Msg(
+      true,
+      '',
+      JSON.stringify({
+        xraySetting: { routing: { rules: [{ type: 'field', port: 443 }], balancers: null } },
+        geodataSources: STANDARD_SOURCES,
+      }),
+    ),
+  );
+  const user = userEvent.setup();
+  render(<GeodataSection active onBusy={vi.fn()} onClose={vi.fn()} />);
+  const input = await screen.findByRole('combobox', { name: 'Add file' });
+  await user.click(input);
+  await user.click(
+    await screen.findByText('geosite_IR.dat', { selector: '.ant-select-item-option-content' }),
+  );
+  expect(await screen.findByDisplayValue(STANDARD_SOURCES[3]!.url)).toBeTruthy();
+  expect(screen.queryByDisplayValue(STANDARD_SOURCES[0]!.url)).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Use standard sources' }));
+  expect(screen.getAllByDisplayValue(STANDARD_SOURCES[3]!.url)).toHaveLength(1);
+});
+
+it('shows a recoverable error instead of an empty editable template on read failure', async () => {
+  vi.spyOn(HttpUtil, 'post')
+    .mockResolvedValueOnce(new Msg(true, '', '{'))
+    .mockResolvedValueOnce(
+      new Msg(true, '', { xraySetting: {}, geodataSources: STANDARD_SOURCES }),
+    );
+  const user = userEvent.setup();
+  render(<GeodataSection active onBusy={vi.fn()} onClose={vi.fn()} />);
+  await user.click(await screen.findByRole('button', { name: 'Refresh' }));
+  await user.click(await screen.findByRole('button', { name: 'Use standard sources' }));
+  expect(await screen.findByDisplayValue(STANDARD_SOURCES[0]!.url)).toBeTruthy();
+});
+
+it('saves the schedule without dropping an unfamiliar routing rule or stored options', async () => {
+  const routing = { rules: [{ type: 'field', port: 443 }], balancers: null };
+  const post = vi
+    .spyOn(HttpUtil, 'post')
+    .mockResolvedValueOnce(
+      new Msg(
+        true,
+        '',
+        JSON.stringify({
+          xraySetting: {
+            routing,
+            geodata: { assets: [CUSTOM_SOURCE], cron: '0 6 * * *', extra: true },
+          },
+          geodataSources: STANDARD_SOURCES,
+        }),
+      ),
+    )
+    .mockResolvedValue(new Msg(true, '', null));
+  const user = userEvent.setup();
+  render(<GeodataSection active onBusy={vi.fn()} onClose={vi.fn()} />);
+  await screen.findByDisplayValue(CUSTOM_SOURCE.url);
+  await user.click(screen.getByRole('button', { name: 'Save & Restart Xray' }));
+  await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(post).toHaveBeenCalledWith('/panel/api/server/restartXrayService'));
+  const submitted = post.mock.calls.find(([url]) => url === '/panel/api/xray/update')?.[1] as {
+    xraySetting: string;
+  };
+  expect(JSON.parse(submitted.xraySetting)).toEqual({
+    routing,
+    geodata: { assets: [CUSTOM_SOURCE], cron: '0 6 * * *', extra: true },
+  });
+});

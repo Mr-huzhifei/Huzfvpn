@@ -129,6 +129,7 @@ export default function LoginPage() {
   const themeLabel = `${t('menu.theme')}: ${t(themeModeKey(mode, isUltra))}`;
   const brandName = t('pages.login.brandName');
   const brandConsole = t('pages.login.brandConsole');
+  const separator = brandConsole === '控制台' ? '' : ' ';
 
   return (
     <ConfigProvider theme={antdThemeConfig}>
@@ -195,12 +196,14 @@ export default function LoginPage() {
                     src={loginLogo}
                     width={52}
                     height={52}
-                    alt={`${brandName} ${brandConsole}`}
+                    alt={`${brandName}${separator}${brandConsole}`}
                   />
                 </div>
                 <div className="fx-brand-titles">
                   <h1>
-                    {brandName} <span className="fx-accent">{brandConsole}</span>
+                    {brandName}
+                    {separator}
+                    <span className="fx-accent">{brandConsole}</span>
                   </h1>
                   <p>{t('pages.login.brandSubtitle')}</p>
                 </div>

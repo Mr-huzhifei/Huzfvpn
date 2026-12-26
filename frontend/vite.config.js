@@ -240,6 +240,8 @@ export default defineConfig({
     // XUI_SOURCEMAP=true — no tracked-file edit to accidentally commit.
     sourcemap: process.env.XUI_SOURCEMAP === 'true',
     target: 'es2020',
+    // Keep flex directions intact on browsers without logical direction keywords.
+    cssTarget: ['chrome89', 'edge89', 'firefox78', 'safari15', 'ios15'],
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
       input: {

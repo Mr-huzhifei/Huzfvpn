@@ -424,7 +424,12 @@ rc-update() { printf 'rc-update %s\n' "$*" >> "$TEST_ROOT/events"; }
 fake_curl() {
     local arg output= url=
     case "$*" in
-        *.sha256) printf 404; return ;;
+        *.sha256)
+            if [[ $TEST_BROKEN_RELEASE == nochecksum ]]; then printf 404; return; fi
+            sha256sum huzf-linux-amd64.tar.gz > huzf-linux-amd64.tar.gz.sha256
+            printf 200
+            return
+            ;;
     esac
     if [[ "$1" == -fLRo ]]; then
         output="$2"
@@ -439,7 +444,15 @@ fake_curl() {
     fi
     case "$url" in
         */huzf.rc) printf 'new unit\n' > "$output" ;;
-        */huzf-linux-amd64.tar.gz) tar -czf "$output" -C "$TEST_ROOT/release" huzf ;;
+        */huzf-linux-amd64.tar.gz)
+            if [[ $TEST_BROKEN_RELEASE == corrupt ]]; then
+                printf 'bad archive' > "$output"
+            elif [[ $TEST_BROKEN_RELEASE == incomplete ]]; then
+                tar -czf "$output" -C "$TEST_ROOT/release" huzf/huzf
+            else
+                tar -czf "$output" -C "$TEST_ROOT/release" huzf
+            fi
+            ;;
         *) return 1 ;;
     esac
 }
@@ -462,6 +475,19 @@ fake_curl() {
 				out, err := cmd.CombinedOutput()
 				return string(out), err
 			}
+			for _, bad := range []string{"corrupt", "incomplete", "nochecksum"} {
+				t.Setenv("TEST_BROKEN_RELEASE", bad)
+				if out, err := run("0", "0"); err == nil {
+					t.Fatalf("accepted %s release: %s", bad, out)
+				}
+				if _, err := os.Stat(filepath.Join(dir, "events")); !os.IsNotExist(err) {
+					t.Fatalf("stopped service for %s package: %v", bad, err)
+				}
+				if got := readScriptState(t, dir, "x-ui/x-ui"); got != binary {
+					t.Fatalf("replaced old panel on %s", bad)
+				}
+			}
+			t.Setenv("TEST_BROKEN_RELEASE", "")
 			if out, err := run("1", "0"); err == nil || !strings.Contains(out, "Database migration failed") {
 				t.Fatalf("first update should fail in migration: %v\n%s", err, out)
 			}

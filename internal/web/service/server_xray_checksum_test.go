@@ -51,7 +51,7 @@ func TestFetchXrayDigestSHA256(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	got, err := (&ServerService{}).fetchXrayDigestSHA256(srv.Client(), srv.URL+"/Xray-linux-64.zip.dgst")
+	got, err := (&ServerService{}).fetchXrayDigestSHA256(t.Context(), srv.Client(), srv.URL+"/Xray-linux-64.zip.dgst")
 	if err != nil {
 		t.Fatalf("fetch: %v", err)
 	}
@@ -66,7 +66,7 @@ func TestFetchXrayDigestSHA256_HTTPError(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	if _, err := (&ServerService{}).fetchXrayDigestSHA256(srv.Client(), srv.URL+"/missing.dgst"); err == nil {
+	if _, err := (&ServerService{}).fetchXrayDigestSHA256(t.Context(), srv.Client(), srv.URL+"/missing.dgst"); err == nil {
 		t.Fatal("expected an error on HTTP 404")
 	}
 }

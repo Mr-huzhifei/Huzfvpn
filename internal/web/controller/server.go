@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/model"
@@ -244,10 +245,36 @@ func (a *ServerController) getPanelUpdateInfo(c *gin.Context) {
 	jsonObj(c, info, nil)
 }
 
+const updateWriterKey = "xrayUpdateResponseController"
+
+// CaptureUpdateWriter runs before gzip wraps the transport. Only the
+// authenticated handlers below extend the normal 30-second write deadline.
+func CaptureUpdateWriter(basePath string) gin.HandlerFunc {
+	prefix := strings.TrimRight(basePath, "/") + "/panel/api/server/"
+	return func(c *gin.Context) {
+		switch c.FullPath() {
+		case prefix + "installXray/:version", prefix + "updateGeofile", prefix + "updateGeofile/:fileName":
+			c.Set(updateWriterKey, http.NewResponseController(c.Writer))
+		}
+	}
+}
+
+func updateDeadline(c *gin.Context) func() {
+	raw, _ := c.Get(updateWriterKey)
+	controller, _ := raw.(*http.ResponseController)
+	if controller == nil {
+		controller = http.NewResponseController(c.Writer)
+	}
+	_ = controller.SetWriteDeadline(time.Now().Add(6 * time.Minute))
+	return func() { _ = controller.SetWriteDeadline(time.Now().Add(30 * time.Second)) }
+}
+
 // installXray installs or updates Xray to the specified version.
 func (a *ServerController) installXray(c *gin.Context) {
 	version := c.Param("version")
-	err := a.serverService.UpdateXray(version)
+	restore := updateDeadline(c)
+	err := a.serverService.UpdateXrayContext(c.Request.Context(), version)
+	restore()
 	jsonMsg(c, I18nWeb(c, "pages.index.xraySwitchVersionPopover"), err)
 }
 
@@ -304,7 +331,9 @@ func (a *ServerController) updateGeofile(c *gin.Context) {
 		return
 	}
 
-	err := a.serverService.UpdateGeofile(fileName)
+	restore := updateDeadline(c)
+	err := a.serverService.UpdateGeofileContext(c.Request.Context(), fileName)
+	restore()
 	jsonMsg(c, I18nWeb(c, "pages.index.geofileUpdatePopover"), err)
 }
 

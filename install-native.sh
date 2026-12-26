@@ -289,8 +289,9 @@ prepare_acme() {
         plugin=${HUZF_DNS_PLUGIN:-cloudflare}
         case "$plugin" in ''|*[!a-z0-9-]*) fail 'Invalid Certbot DNS plugin name.' ;; esac
         ini=${HUZF_DNS_CREDENTIALS:-}
-        safe_path "$ini" && [ -f "$ini" ] && [ -s "$ini" ] && [ ! -L "$ini" ] ||
+        if ! { safe_path "$ini" && [ -f "$ini" ] && [ -s "$ini" ] && [ ! -L "$ini" ]; }; then
             fail 'Set HUZF_DNS_CREDENTIALS to an absolute, persistent Certbot INI file.'
+        fi
         case "$(stat -c '%u:%a' "$ini")" in 0:400|0:600) ;; *) fail 'Certbot INI must be root-owned and mode 0600 or 0400.' ;; esac
         wait_dns=${HUZF_DNS_WAIT:-60}
         case "$wait_dns" in ''|*[!0-9]*|?????*) fail 'Invalid HUZF_DNS_WAIT.' ;; esac
@@ -307,8 +308,9 @@ prepare_acme() {
             set -- "$@" -d "$host"
         fi
     fi
-    [ -n "${HUZF_ACME_EMAIL:-}" ] && [ "${HUZF_ACME_AGREE_TOS:-}" = 1 ] ||
+    if ! { [ -n "${HUZF_ACME_EMAIL:-}" ] && [ "${HUZF_ACME_AGREE_TOS:-}" = 1 ]; }; then
         fail 'Provide HUZF_ACME_EMAIL and accept the CA terms with HUZF_ACME_AGREE_TOS=1.'
+    fi
     [ "$check_only" = 0 ] || return 0
     certbot "$@" --agree-tos --email "$HUZF_ACME_EMAIL" || fail 'ACME issuance failed. No downgrade to self-signed TLS.'
 }
@@ -344,7 +346,9 @@ prepare_release() {
     tar -xzf "$tmp/release.tgz" -C "$tmp/release" --no-same-owner || fail 'Could not extract the release.'
     pkg=$tmp/release/huzf
     for file in huzf huzf.sh "bin/xray-linux-$arch"; do
-        [ -s "$pkg/$file" ] && [ ! -L "$pkg/$file" ] || fail "Release is missing $file."
+        if ! { [ -s "$pkg/$file" ] && [ ! -L "$pkg/$file" ]; }; then
+            fail "Release is missing $file."
+        fi
         chmod 755 "$pkg/$file"
     done
     if [ -f "$pkg/bin/mtg-linux-$arch" ]; then chmod 755 "$pkg/bin/mtg-linux-$arch"; fi
@@ -412,7 +416,7 @@ snapshot() {
         printf '%s\n' "$target" >>"$backup/paths"
     done
 }
-restore_listener() (
+restore_listener() {
     service_cmd start 9>&- || return 1
     [ -s "$state" ] || return 0
     local_port=$(saved local)
@@ -428,7 +432,7 @@ restore_listener() (
         sleep 1
     done
     printf 'Previous TLS listener verified on TCP %s.\n' "$local_port" >&2
-)
+}
 cleanup() {
     rc=$?
     trap - EXIT HUP INT TERM
@@ -572,16 +576,19 @@ main() {
     if [ -x "$panel" ]; then
         fresh=0
         [ -z "$version" ] || fail 'Existing panel: use the updater separately, then rerun without a version for TLS repair.'
-        [ -f "$service_file" ] && [ -f /etc/huzf/huzf.db ] || fail 'Expected an existing native service and /etc/huzf/huzf.db.'
+        if ! { [ -f "$service_file" ] && [ -f /etc/huzf/huzf.db ]; }; then
+            fail 'Expected an existing native service and /etc/huzf/huzf.db.'
+        fi
     else
         for path in "$folder" /usr/local/x-ui /etc/x-ui/x-ui.db /etc/huzf/huzf.db "$service_file" /usr/bin/huzf "$result" "$state"; do
-            [ ! -e "$path" ] && [ ! -L "$path" ] || fail "Existing or partial installation found at $path. No files were replaced."
+            if ! { [ ! -e "$path" ] && [ ! -L "$path" ]; }; then
+                fail "Existing or partial installation found at $path. No files were replaced."
+            fi
         done
     fi
-    [ "${HUZF_DB_TYPE:-${XUI_DB_TYPE:-sqlite}}" = sqlite ] &&
-        [ "${HUZF_DB_FOLDER:-${XUI_DB_FOLDER:-/etc/huzf}}" = /etc/huzf ] &&
-        [ "${HUZF_MAIN_FOLDER:-${XUI_MAIN_FOLDER:-$folder}}" = "$folder" ] ||
+    if ! { [ "${HUZF_DB_TYPE:-${XUI_DB_TYPE:-sqlite}}" = sqlite ] && [ "${HUZF_DB_FOLDER:-${XUI_DB_FOLDER:-/etc/huzf}}" = /etc/huzf ] && [ "${HUZF_MAIN_FOLDER:-${XUI_MAIN_FOLDER:-$folder}}" = "$folder" ]; }; then
         fail 'Only a standard native SQLite installation is supported.'
+    fi
     for path in "$env_file" "${env_file%/*}/x-ui" "$folder/.env"; do
         if [ -f "$path" ] && grep -Eq '^[[:space:]]*(export[[:space:]]+)?(HUZF|XUI)_(DB_TYPE|DB_FOLDER|MAIN_FOLDER|DB_DSN)=' "$path"; then
             if grep -E '^[[:space:]]*(export[[:space:]]+)?(HUZF|XUI)_(DB_TYPE|DB_FOLDER|MAIN_FOLDER|DB_DSN)=' "$path" |
@@ -622,7 +629,9 @@ main() {
     fi
     case "$mode" in
         files) if ! safe_path "$cert_file" || ! safe_path "$key_file"; then fail 'Provide absolute HUZF_CERT_FILE and HUZF_KEY_FILE paths.'; fi
-            if [ -n "$ca_file" ]; then safe_path "$ca_file" && [ -s "$ca_file" ] || fail 'Invalid HUZF_CA_FILE.'; fi ;;
+            if [ -n "$ca_file" ] && { ! safe_path "$ca_file" || [ ! -s "$ca_file" ]; }; then
+                fail 'Invalid HUZF_CA_FILE.'
+            fi ;;
         dns|http|self-signed) [ -z "$ca_file" ] || fail 'HUZF_CA_FILE is only for files mode.'
             if [ "$saved_acme" = 0 ] && [ -n "$cert_file$key_file" ]; then fail 'Certificate paths require files mode.'; fi ;;
         *) fail 'Unknown HUZF_TLS_MODE. See --help.' ;;
@@ -636,7 +645,9 @@ main() {
     if [ "$check_only" = 0 ]; then
         case "$native_os" in
             debian)
-                command -v systemctl >/dev/null && [ -d /run/systemd/system ] || fail 'systemd is required.'
+                if ! { command -v systemctl >/dev/null && [ -d /run/systemd/system ]; }; then
+                    fail 'systemd is required.'
+                fi
                 apt-get update
                 DEBIAN_FRONTEND=noninteractive TZ=Asia/Shanghai apt-get install -y bash curl openssl ca-certificates tzdata iproute2 util-linux tar
                 ;;
@@ -717,7 +728,9 @@ main() {
     fi
     if [ -n "$stage" ]; then
         previous=$cert_dir/.previous-$$
-        [ ! -e "$previous" ] && [ ! -L "$previous" ] || fail 'Certificate backup path exists.'
+        if ! { [ ! -e "$previous" ] && [ ! -L "$previous" ]; }; then
+            fail 'Certificate backup path exists.'
+        fi
         if [ -d "$cert_dir/current" ]; then mv "$cert_dir/current" "$previous"; fi
         rotating=1
         mv "$stage" "$cert_dir/current"

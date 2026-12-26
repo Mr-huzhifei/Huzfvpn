@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Button, Collapse, Modal, Radio, Spin, Tag, Tooltip } from 'antd';
+import { Alert, Button, Collapse, Modal, Radio, Spin, Tag } from 'antd';
 import { ReloadOutlined } from '@ant-design/icons';
 
 import { HttpUtil } from '@/utils';
-import { activateOnKey } from '@/utils/a11y';
 import type { Status } from '@/models/status';
 import GeodataSection from './GeodataSection';
 import './VersionModal.css';
@@ -37,10 +36,16 @@ export default function VersionModal({ open, status, onClose, onBusy }: VersionM
   const [versions, setVersions] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
 
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
   const [wasOpen, setWasOpen] = useState(false);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) setLoading(true);
+    if (open) {
+      setLoading(true);
+      setFailed(false);
+      setVersions([]);
+    }
   }
 
   useEffect(() => {
@@ -48,8 +53,21 @@ export default function VersionModal({ open, status, onClose, onBusy }: VersionM
     let closed = false;
     void (async () => {
       try {
-        const msg = await HttpUtil.get<string[]>('/panel/api/server/getXrayVersion');
-        if (!closed && msg?.success) setVersions(msg.obj || []);
+        const msg = await HttpUtil.get<string[]>('/panel/api/server/getXrayVersion', undefined, {
+          silent: true,
+          timeout: 15000,
+        });
+        if (closed) return;
+        const list =
+          msg?.success && Array.isArray(msg.obj)
+            ? msg.obj.filter(
+                (version) => typeof version === 'string' && /^v?\d+\.\d+\.\d+$/.test(version),
+              )
+            : [];
+        setVersions(list);
+        setFailed(!list.length);
+      } catch {
+        if (!closed) setFailed(true);
       } finally {
         if (!closed) setLoading(false);
       }
@@ -57,7 +75,7 @@ export default function VersionModal({ open, status, onClose, onBusy }: VersionM
     return () => {
       closed = true;
     };
-  }, [open]);
+  }, [open, attempt]);
 
   function switchXrayVersion(version: string) {
     modal.confirm({
@@ -106,77 +124,99 @@ export default function VersionModal({ open, status, onClose, onBusy }: VersionM
   return (
     <Modal open={open} title={t('pages.index.xrayUpdates')} footer={null} onCancel={onClose}>
       {modalContextHolder}
-      <Spin aria-live="off" spinning={loading}>
-        <Collapse
-          accordion
-          activeKey={activeKey}
-          onChange={setActiveKey}
-          items={[
-            {
-              key: '1',
-              label: 'Xray',
-              children: (
-                <>
+      <Collapse
+        accordion
+        activeKey={activeKey}
+        onChange={setActiveKey}
+        items={[
+          {
+            key: '1',
+            label: 'Xray',
+            children: (
+              <Spin aria-live="off" spinning={loading}>
+                {failed ? (
                   <Alert
-                    type="warning"
-                    className="mb-12"
-                    title={t('pages.index.xraySwitchClickDesk')}
+                    type="error"
                     showIcon
+                    title={t('pages.index.xrayVersionsFailed')}
+                    action={
+                      <Button
+                        size="small"
+                        onClick={() => {
+                          setFailed(false);
+                          setLoading(true);
+                          setAttempt((n) => n + 1);
+                        }}
+                      >
+                        {t('refresh')}
+                      </Button>
+                    }
                   />
-                  <div className="version-list">
-                    {versions.map((version, index) => (
-                      <div key={version} className="version-list-item">
-                        <Tag color={index % 2 === 0 ? 'purple' : 'green'}>{version}</Tag>
-                        <Radio
-                          checked={version === `v${status?.xray?.version}`}
-                          onClick={() => switchXrayVersion(version)}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </>
-              ),
-            },
-            {
-              key: '2',
-              label: 'Geofiles',
-              children: (
-                <>
-                  <div className="version-list">
-                    {GEOFILES.map((file, index) => (
-                      <div key={file} className="version-list-item">
-                        <Tag color={index % 2 === 0 ? 'purple' : 'green'}>{file}</Tag>
-                        <Tooltip title={t('update')}>
-                          <ReloadOutlined
-                            className="reload-icon"
-                            role="button"
-                            tabIndex={0}
-                            aria-label={t('update')}
-                            onClick={() => updateGeofile(file)}
-                            onKeyDown={activateOnKey(() => updateGeofile(file))}
+                ) : (
+                  <>
+                    <Alert
+                      type="warning"
+                      className="mb-12"
+                      title={t('pages.index.xraySwitchClickDesk')}
+                      showIcon
+                    />
+                    <div className="version-list">
+                      {versions.map((version, index) => (
+                        <div key={version} className="version-list-item">
+                          <Tag color={index % 2 === 0 ? 'purple' : 'green'}>{version}</Tag>
+                          <Radio
+                            aria-label={version}
+                            checked={version === `v${status?.xray?.version}`}
+                            onClick={() => switchXrayVersion(version)}
                           />
-                        </Tooltip>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="actions-row">
-                    <Button onClick={() => updateGeofile('')}>
-                      {t('pages.index.geofilesUpdateAll')}
-                    </Button>
-                  </div>
-                </>
-              ),
-            },
-            {
-              key: '3',
-              label: t('pages.index.geodataTitle'),
-              children: (
-                <GeodataSection active={activeKeyStr === '3'} onBusy={onBusy} onClose={onClose} />
-              ),
-            },
-          ]}
-        />
-      </Spin>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </Spin>
+            ),
+          },
+          {
+            key: '2',
+            label: 'GeoFiles',
+            children: (
+              <>
+                <div className="version-list">
+                  {GEOFILES.map((file, index) => (
+                    <div key={file} className="version-list-item">
+                      <Tag color={index % 2 === 0 ? 'purple' : 'green'}>{file}</Tag>
+                      <Button
+                        icon={<ReloadOutlined aria-hidden />}
+                        aria-label={`${t('update')} ${file}`}
+                        onClick={() => updateGeofile(file)}
+                      >
+                        {t('update')}
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+                <div className="actions-row">
+                  <Button onClick={() => updateGeofile('')}>
+                    {t('pages.index.geofilesUpdateAll')}
+                  </Button>
+                </div>
+              </>
+            ),
+          },
+          {
+            key: '3',
+            label: t('pages.index.geodataTitle'),
+            children: (
+              <GeodataSection
+                active={open && activeKeyStr === '3'}
+                onBusy={onBusy}
+                onClose={onClose}
+              />
+            ),
+          },
+        ]}
+      />
     </Modal>
   );
 }

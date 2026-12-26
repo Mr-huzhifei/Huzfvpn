@@ -49,7 +49,8 @@ export default function PanelUpdateModal({
 
   async function pollUpdateStatus(expectedRunId: string): Promise<UpdateOutcome> {
     await PromiseUtil.sleep(5000);
-    const deadline = Date.now() + 90_000;
+    // A slow release archive may take several minutes before the restart.
+    const deadline = Date.now() + 10 * 60_000;
     while (Date.now() < deadline) {
       try {
         const msg = await HttpUtil.get<PanelUpdateStatus>(
@@ -85,13 +86,16 @@ export default function PanelUpdateModal({
     const tip = info.latestVersion ? `${baseTip} (${info.latestVersion})` : baseTip;
     onClose();
     onBusy({ busy: true, tip });
-    const result = await HttpUtil.post<{ runId: string }>('/panel/api/server/updatePanel');
-    if (!result?.success) {
+    let outcome: UpdateOutcome;
+    try {
+      const result = await HttpUtil.post<{ runId: string }>('/panel/api/server/updatePanel');
+      if (!result?.success) return;
+      outcome = result.obj?.runId ? await pollUpdateStatus(result.obj.runId) : 'timeout';
+    } catch {
+      outcome = 'timeout';
+    } finally {
       onBusy({ busy: false });
-      return;
     }
-    const outcome = await pollUpdateStatus(result.obj?.runId ?? '');
-    onBusy({ busy: false });
     if (outcome === 'success') {
       await PromiseUtil.sleep(800);
       window.location.reload();
