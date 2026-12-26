@@ -1,0 +1,56 @@
+---
+title: 参与贡献
+description: 如何为 Huzf 贡献代码并翻译本文档。
+icon: GitPullRequestArrow
+---
+
+欢迎为 Huzf 面板和文档贡献代码、问题报告或翻译。
+
+## 支持项目
+
+如果 Huzf 对你有帮助，可以在 [GitHub 仓库](https://github.com/Mr-huzhifei/Huzfvpn) 点 Star，或通过仓库的 Issues 和 Pull requests 参与维护。
+
+## 提交问题或改进
+
+- 提交前先搜索现有 [Issues](https://github.com/Mr-huzhifei/Huzfvpn/issues)，避免重复报告。
+- 报告问题时写明 Huzf 版本、操作系统、相关日志和可复现步骤。
+- 提交日志或截图前，删除密码、令牌、私钥、IP 和完整订阅链接等敏感信息。
+- 提交 Pull Request 时，聚焦一个主题，并说明修改原因与验证方式。
+- 文档修改请保持命令、环境变量、协议字段和实际行为与当前版本一致。
+
+## 翻译文档
+
+本站点专为翻译而设计。内容位于 `content/docs/<locale>/` 目录下
+（`en`、`fa`、`ru`、`zh`），未翻译的页面会**回退到英文**，因此你
+可以逐步翻译。
+
+<Steps>
+
+<Step>
+### 复制页面
+
+将 `content/docs/en/...` 中的某个页面复制到你所用语言下的相同路径，例如
+`content/docs/fa/guide/installation.mdx`。
+</Step>
+
+<Step>
+### 只翻译正文文字
+
+翻译正文以及 frontmatter 中的 `title`/`description`。**不要**翻译
+代码、命令、环境变量名、协议名或分享链接。
+</Step>
+
+<Step>
+### 注意文字方向
+
+波斯语（`fa`）从右到左渲染。请保持代码块和链接从左到右
+（布局已自动处理这一点），并在两种方向下检查页面。
+</Step>
+
+</Steps>
+
+<Callout type="info">
+  你所用语言缺少某个页面没有关系——它会回退到英文，而不会出现
+  404。请优先翻译访问量最高的页面（安装、首次登录、
+  REALITY）。
+</Callout>

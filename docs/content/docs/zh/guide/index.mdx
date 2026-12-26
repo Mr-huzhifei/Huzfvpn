@@ -1,0 +1,51 @@
+---
+title: 认识 Huzf
+description: 了解 Huzf 管理面板、协议服务、客户端和数据库之间的关系，以及适合的部署方式。
+icon: Info
+---
+
+**Huzf** 是用于部署和管理代理服务的 Web 面板。你可以在浏览器中配置服务、客户端、流量限制和订阅，并集中管理多台服务器，无需手动维护每项服务的配置。
+
+## 各组件如何协同工作
+
+<Mermaid
+  chart={`
+flowchart LR
+  Admin["管理员浏览器"] -->|HTTPS| Panel["Huzf 面板"]
+  Panel --> DB[("SQLite 或 PostgreSQL")]
+  Panel -->|管理与生成配置| Engines["协议服务"]
+  Engines --> Xray["Xray-core"]
+  Engines --> Native["内置服务与协议运行时"]
+  Engines --> MTProto["MTProto sidecar"]
+  Clients["客户端应用"] -->|对应协议与订阅配置| Xray
+  Clients -->|AmneziaWG / TUIC 等| Native
+  Clients -->|MTProto| MTProto
+  Xray --> Internet["目标网络"]
+  Native --> Internet
+  MTProto --> Internet
+`}
+/>
+
+- **Huzf 面板**负责保存设置、管理客户端与节点、提供管理界面和 REST API，并协调协议服务。
+- **Xray-core**承载 VLESS、VMess、Trojan、Shadowsocks 等相应入站与出站。
+- **部分协议使用专用运行时**：例如 AmneziaWG 和 TUIC 使用内置服务实现，MTProto 由独立 sidecar 提供。具体协议与要求见各自配置指南。
+- **客户端应用**（例如 v2rayNG、Clash/Mihomo、Hiddify 等）使用面板生成的分享链接或订阅连接相应服务。
+
+## 主要能力
+
+- **多协议配置**：管理 VLESS、VMess、Trojan、Shadowsocks、WireGuard、AmneziaWG、TUIC、Hysteria2、MTProto、HTTP、SOCKS 等服务。
+- **客户端生命周期管理**：设置流量额度、到期时间、IP 与设备限制，查看在线状态，并生成分享链接、二维码和订阅。
+- **节点与路由运维**：集中管理多台服务器、出站、路由和流量统计。
+- **运维集成**：使用 REST API、Telegram / Discord 机器人、备份和安全控制。
+- **灵活部署**：默认使用 SQLite，也支持 PostgreSQL 与 Docker。
+
+## 适用场景
+
+Huzf 适合希望通过统一面板管理自托管代理服务的个人与运维者。可从单台服务器开始，再根据需要启用额外协议、通知、数据库或多节点功能。
+
+## 建议的下一步
+
+- 准备部署：阅读[安装](/docs/guide/installation)。
+- 已完成安装：先按[首次登录](/docs/guide/first-login)检查访问地址并加固面板。
+- 配置服务：从[入站](/docs/config/inbounds)或[REALITY](/docs/config/reality)开始。
+- 需要远程管理多台服务器：参阅[多节点](/docs/operations/multi-node)。

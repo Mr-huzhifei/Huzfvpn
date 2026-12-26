@@ -1,0 +1,159 @@
+---
+title: Installation
+description: Install Huzf with the official script, Docker, or a manual setup; choose a release and configure SQLite or PostgreSQL.
+icon: Download
+---
+
+Huzf runs on many Linux distributions — including Ubuntu, Debian, Fedora, CentOS,
+RHEL, Arch, Alpine, and others — as well as Windows. Supported architectures
+include `amd64`, `386`, `arm64`, `armv7`, `armv6`, `armv5`, and `s390x`.
+
+<Callout type="warn">
+  Run the Linux script installer as **root** (or with `sudo`). It installs the
+  service, configures the `huzf` management command, and enables the panel at boot.
+</Callout>
+
+<Tabs items={['Script', 'Docker', 'Manual']}>
+
+<Tab value="Script">
+
+The official script is the recommended installation method. It generates
+**random** login credentials, a panel port, and a web base path, configures the
+service, and installs the `huzf` management command. Save the values printed at
+the end of installation.
+
+```bash title="latest stable"
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
+```
+
+Install a **specific release** by appending its tag:
+
+```bash title="pinned release"
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) v2.0.0
+```
+
+To install the rolling **dev** build (a per-commit pre-release from `main`, not a
+stable release), pass `dev-latest`:
+
+```bash title="rolling dev build"
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) dev-latest
+```
+
+After installation, run `huzf` to open the
+[management menu](/docs/guide/update-uninstall#management-menu), then continue
+to [First login](/docs/guide/first-login).
+
+</Tab>
+
+<Tab value="Docker">
+
+The repository's default `docker-compose.yml` builds from the working tree, uses
+SQLite, and publishes panel port `2053` on every host interface. Use it only if
+you intentionally want the panel port directly reachable:
+
+```bash
+docker compose up -d
+```
+
+Docker creates its first panel user with the fixed login `huzf` / `huzf` when
+the database is empty; change the password in Panel Settings after the first
+login. Existing databases keep their current credentials.
+
+For a Baota-hosted reverse proxy, use the separate `docker-compose.baota.yml`. It
+runs with host networking, so every TCP/UDP inbound port created in the panel is
+exposed directly on the host, while `HUZF_WEB_LISTEN` / `HUZF_SUB_LISTEN` keep the
+panel and subscription ports bound to host loopback for Baota Nginx. Download the
+Compose file to a dedicated deployment directory and start it:
+
+```bash
+mkdir -p huzf-baota && cd huzf-baota
+curl -fLo docker-compose.baota.yml https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.baota.yml
+mkdir -p db cert acme
+docker compose -f docker-compose.baota.yml pull
+docker compose -f docker-compose.baota.yml up -d
+```
+
+Configure Baota Nginx and Huzf's trusted proxy CIDR as described in the
+[Baota Docker reverse proxy guide](/docs/operations/reverse-proxy). Back up
+`db/`, certificates, and ACME state before upgrading; then run `pull` and
+`up -d`. Panel port `2053` and subscription port `2096` listen on loopback only.
+Proxy inbounds bind the host directly: avoid ports already used by Baota Nginx
+(such as `80`/`443`) and allow the chosen ports in Baota Firewall and your cloud
+security group.
+
+The default Compose setup uses SQLite. To use the bundled **PostgreSQL** service,
+uncomment the two `HUZF_DB_*` lines in `docker-compose.yml` and start the profile:
+
+```bash
+docker compose --profile postgres up -d
+```
+
+Fail2ban is bundled to enforce [client IP limits](/docs/operations/security).
+Its iptables bans require `NET_ADMIN` (and `NET_RAW` for IPv6); the Compose
+examples grant these capabilities. With bare `docker run`, add them yourself or
+bans are logged but not applied.
+
+</Tab>
+
+<Tab value="Manual">
+
+For advanced setups, download the archive for your operating system and
+architecture from the [Huzf releases page](https://github.com/Mr-huzhifei/Huzfvpn/releases),
+extract it, and run the binary as a service. The install script automates the
+usual setup steps, so use it unless you need a manual deployment.
+
+</Tab>
+
+</Tabs>
+
+## Build your install command
+
+The builder creates commands in your browser. For Docker, leave **Version** blank
+to use the latest image, or enter a published release tag such as `2.0.0` or
+`v2.0.0` to pin an image. The `dev-latest` option is for script installs.
+
+<InstallCommandBuilder />
+
+## Choose a database
+
+Choose the storage backend during installation:
+
+- **SQLite** (default) — a single file at `/etc/huzf/huzf.db`; no database server is needed.
+- **PostgreSQL** — available for larger setups. The installer can set it up
+  locally or connect to a DSN you provide.
+
+See [Database](/docs/reference/database) for details and SQLite-to-PostgreSQL
+migration instructions.
+
+## Unattended / cloud-init
+
+The installer runs non-interactively for automation when it has no TTY. Set
+`XUI_NONINTERACTIVE=1` to select this mode explicitly; generated credentials are
+written to the root-only file `/etc/huzf/install-result.env`.
+
+```bash
+XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
+```
+
+The repository's [`deploy/`](https://github.com/Mr-huzhifei/Huzfvpn/tree/main/deploy)
+directory contains cloud-init examples for unattended deployment.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="First login"
+    href="/docs/guide/first-login"
+    description="Verify the panel URL and secure your access."
+  />
+  <Card
+    title="Update & uninstall"
+    href="/docs/guide/update-uninstall"
+    description="Manage the Huzf service, updates, and removal."
+  />
+  <Card
+    title="REALITY"
+    href="/docs/config/reality"
+    description="Configure your first REALITY inbound."
+  />
+</Cards>

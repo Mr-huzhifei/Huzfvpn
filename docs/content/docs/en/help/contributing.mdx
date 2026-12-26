@@ -1,0 +1,52 @@
+---
+title: Contributing
+description: Report issues, contribute code, and translate the Huzf documentation.
+icon: GitPullRequestArrow
+---
+
+Contributions to the Huzf panel and its documentation are welcome. The source
+code, release history, issues, and pull requests are in the
+[Huzf GitHub repository](https://github.com/Mr-huzhifei/Huzfvpn).
+
+## Report a bug or suggest an improvement
+
+- Search existing [issues](https://github.com/Mr-huzhifei/Huzfvpn/issues) before opening a new report.
+- Include the Huzf version, operating system, relevant logs, and steps to reproduce the issue.
+- Remove passwords, tokens, private keys, server addresses, and full subscription URLs from logs and screenshots.
+- Keep pull requests focused, and describe both the reason for the change and how it was tested.
+
+## Translate the documentation
+
+Documentation pages live under `content/docs/<locale>/` (`en`, `fa`, `ru`, and
+`zh`). Untranslated pages fall back to English, so translations can be added
+incrementally.
+
+<Steps>
+
+<Step>
+### Copy a page
+
+Copy a page from `content/docs/en/...` to the same path under your locale, such
+as `content/docs/fa/guide/installation.mdx`.
+</Step>
+
+<Step>
+### Translate prose only
+
+Translate the page text and frontmatter `title` / `description`. Do not translate
+code, commands, environment variable names, protocol names, or share links.
+</Step>
+
+<Step>
+### Check text direction
+
+Persian (`fa`) renders right-to-left. Check the page layout and make sure code
+blocks and links remain readable.
+</Step>
+
+</Steps>
+
+<Callout type="info">
+  Missing translations fall back to English instead of returning 404. Start with
+  frequently used pages such as installation, first login, and protocol guides.
+</Callout>

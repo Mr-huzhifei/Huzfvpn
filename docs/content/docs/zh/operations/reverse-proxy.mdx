@@ -1,0 +1,85 @@
+---
+title: 反向代理
+description: 通过 Nginx 或 Caddy 为 Huzf 面板和订阅提供 Let's Encrypt TLS 保护。
+icon: Waypoints
+---
+
+反向代理让你能够在一个简洁的域名上提供面板和订阅服务，并自动启用 HTTPS，同时将真实端口隐藏在 80/443 端口之后。更希望让面板直接终结 TLS？可以改用
+[`huzf` SSL 菜单](/docs/config/ssl-certificates)来获取证书。
+
+## 宝塔 + Docker
+
+Docker 部署请使用[安装指南](/docs/guide/installation)中的 `docker-compose.baota.yml`：容器以 host 网络模式运行，面板里创建的入站端口直接监听宿主机；面板 `2053` 和订阅 `2096` 通过 `HUZF_WEB_LISTEN` / `HUZF_SUB_LISTEN` 只绑定宿主机 loopback，供宝塔 Nginx 回源，不会直接暴露到公网。
+
+在宝塔为面板域名创建站点并配置证书，然后把下面的 `location` 加到该站点现有的 Nginx `server` 块中。保留宝塔已有的 TLS、日志和站点配置，不要覆盖整个文件：
+
+```nginx title="宝塔 Nginx location"
+location / {
+    proxy_pass http://127.0.0.1:2053;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+}
+```
+
+在 host 网络模式下，宝塔 Nginx 从 `127.0.0.1` 连接面板。打开 Huzf **设置 → 常规 → 可信代理 CIDR**，保留 `127.0.0.1/32,::1/128`，不要追加 Docker 网段、`0.0.0.0/0` 或 `::/0`。保存后验证面板记录到的客户端 IP。
+
+订阅服务独立监听 `2096`。推荐在宝塔创建单独的订阅域名站点，并在该站点 `server` 块中加入下面的配置；请求路径会保持不变：
+
+```nginx title="订阅站点"
+location / {
+    proxy_pass http://127.0.0.1:2096;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+在 Huzf 订阅设置中将 `subURI` 设为公开 HTTPS 基础 URL，例如 `https://sub.example.com/<subPath>/`。如需 JSON 或 Clash/Mihomo 地址，也设置相应的 `subJsonURI`、`subClashURI`，并使用面板里配置的对应路径。若设置了 `subDomain`，其值必须与订阅站点域名一致。另一种方式是用明确的专用路径代理订阅，但需确保它与面板 Web 基础路径及订阅的 `subPath`、`subJsonPath`、`subClashPath` 完全一致。只在防火墙中放行客户端实际需要的入站 TCP/UDP 端口，并避开宝塔 Nginx 已占用的端口。
+
+在宝塔保存前先测试 Nginx 配置，再重载。验证登录、静态资源、WebSocket、订阅和外网客户端连接。host 网络模式下入站直接绑定宿主机，Fail2ban 的 IP 限制规则直接作用于宿主机防火墙；确认 Huzf 实际记录的客户端源 IP 和封禁效果。
+
+## 生成配置
+
+<ReverseProxyGenerator />
+
+<Callout type="info">
+  面板使用 WebSocket 来实时更新，因此代理必须传递
+  `Upgrade`/`Connection` 头（上面的 Nginx 输出已经做到了这一点）。Caddy
+  会自动处理 WebSocket 升级。
+</Callout>
+
+## Nginx + 证书
+
+使用 Nginx 时，请通过 `certbot`（或 `acme.sh`）获取证书，并在 server 块中引用它：
+
+```bash title="certbot"
+certbot certonly --nginx -d panel.example.com
+```
+
+安装证书后请重新加载 Nginx，并设置自动续期（`certbot renew` 默认通过定时器运行）。
+
+## Caddy
+
+Caddy 会为你获取并续期证书——只需让 Caddyfile 指向面板，它便能正常工作：
+
+```text title="Caddyfile"
+panel.example.com {
+    reverse_proxy 127.0.0.1:2053 {
+        header_up X-Real-IP {remote_host}
+    }
+}
+```
+
+## 小贴士
+
+- 即使在代理之后，也请保留面板的 **Web 基础路径**；这是纵深防御。
+- 如果你在代理处终结 TLS，可能需要在面板上设置 `HUZF_SKIP_HSTS=true`——参见[环境变量参考](/docs/reference/env-vars)。
+- 也请代理[订阅](/docs/config/subscription)服务器，使其内容通过 HTTPS 提供。

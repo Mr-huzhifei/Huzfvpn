@@ -1,0 +1,78 @@
+---
+title: Update & Uninstall
+description: Update Huzf, inspect service status, change panel settings, and remove the service safely.
+icon: RefreshCw
+---
+
+After installation, use the `huzf` command to manage the service. Run it without
+arguments to open the interactive menu, or use a supported subcommand for a
+one-shot action.
+
+```bash
+huzf
+```
+
+## Management menu
+
+Menu items and wording can vary slightly by release. Common actions include:
+
+| Action | What it does |
+| --- | --- |
+| Install / Update | Install or update the selected stable or development release. |
+| Reset Username & Password | Set new panel credentials. |
+| Reset Web Base Path | Generate a new panel URL path. |
+| Change Port | Change the panel port. |
+| View Current Settings | Show the panel URL and current settings. |
+| Start / Stop / Restart | Control the panel service. |
+| Restart Xray | Restart the Xray service. |
+| SSL Certificate Management | Issue, renew, or manage panel certificates. |
+| IP Limit Management | Manage Fail2ban-based client IP limits. |
+| PostgreSQL Management | Configure or migrate the database. |
+| Uninstall | Remove Huzf (see below). |
+
+See [SSL certificates](/docs/config/ssl-certificates), [Security](/docs/operations/security),
+[Panel settings](/docs/config/panel), and [Database](/docs/reference/database) for details.
+
+## Common commands
+
+Use the management menu for commands supported by your installed release. Common
+commands include:
+
+| Command | Action |
+| --- | --- |
+| `huzf start` / `stop` / `restart` | Control the panel service. |
+| `huzf status` | Show service status. |
+| `huzf settings` | Show current settings. |
+| `huzf log` | View the panel log. |
+| `huzf update` | Update to the latest stable release. |
+| `huzf update-dev` | Update to the development channel. |
+| `huzf migrate-db --dsn …` | Migrate SQLite to PostgreSQL. |
+| `huzf uninstall` | Remove the service. |
+
+The documented commands depend on the exact subcommands exposed by your installed
+version. Check `huzf` or `huzf.sh` usage if an action is unavailable.
+
+## Updating
+
+Use the management menu or rerun the Huzf installation script to update a
+script-based installation. Review the [release notes](https://github.com/Mr-huzhifei/Huzfvpn/releases)
+and create a [backup](/docs/operations/backup-restore) before a major upgrade.
+
+Docker users should pull the new image and recreate the container instead of
+using panel update commands:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+## Uninstalling
+
+Use the management menu's **Uninstall** action or run `huzf uninstall`. The
+uninstaller stops and removes the service and its installation files. It may
+also offer to remove a locally managed PostgreSQL service.
+
+<Callout type="warn">
+  Uninstalling can remove the database (`/etc/huzf/huzf.db`) and configuration.
+  Back up the database and certificates first if you may need them later.
+</Callout>

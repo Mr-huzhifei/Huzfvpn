@@ -1,0 +1,53 @@
+---
+title: Huzf Documentation
+description: Installation, configuration, and operations for the Huzf self-hosted panel, including protocols, clients, subscriptions, multi-node management, and API.
+icon: House
+---
+
+**Huzf** is a self-hosted web panel for configuring and operating proxy services, clients, and multiple servers. It brings common management tasks into one browser-based interface and reduces the need to maintain service configuration by hand.
+
+This site includes setup and operations guides, an API reference, and interactive configuration tools. Config generators run locally in your browser; their inputs are not sent to Huzf servers.
+
+## Get started
+
+<Cards>
+  <Card
+    title="Meet Huzf"
+    href="/docs/guide"
+    description="See how the panel, service processes, and client apps fit together."
+  />
+  <Card
+    title="Installation"
+    href="/docs/guide/installation"
+    description="Deploy with the install script, Docker, or a manual setup."
+  />
+  <Card
+    title="First login & security"
+    href="/docs/guide/first-login"
+    description="Find your credentials and secure access before exposing services."
+  />
+  <Card
+    title="Configure REALITY"
+    href="/docs/config/reality"
+    description="Start with a VLESS + REALITY inbound."
+  />
+</Cards>
+
+## What you can do
+
+- **Configure proxy services** — manage protocols including VLESS, VMess, Trojan, Shadowsocks, WireGuard, AmneziaWG, TUIC, Hysteria2, and MTProto.
+- **Manage clients** — set traffic quotas, expiry, IP and device limits, and generate share links, QR codes, and subscriptions.
+- **Operate multiple servers** — manage nodes, outbounds, routing, and traffic statistics centrally.
+- **Automate operations** — use the REST API, Telegram / Discord bots, and backups.
+- **Choose your deployment** — use SQLite or PostgreSQL, and deploy with Docker if preferred.
+
+## Suggested reading order
+
+1. Read [Meet Huzf](/docs/guide) to understand how the panel and services work together.
+2. Follow the [installation guide](/docs/guide/installation).
+3. Use [First login](/docs/guide/first-login) to verify your credentials and secure the panel.
+4. Create an inbound and client, then configure [subscriptions](/docs/config/subscription) or [multi-node management](/docs/operations/multi-node) as needed.
+
+<Callout type="info">
+  Configuration tools generate output in your browser. Share links and subscription URLs often contain credentials; do not post them in issues, screenshots, or third-party sites.
+</Callout>

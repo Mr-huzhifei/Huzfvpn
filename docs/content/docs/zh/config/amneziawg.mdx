@@ -1,0 +1,233 @@
+---
+title: AmneziaWG
+description: 在 Huzf 中配置内嵌式或可选的 Linux 内核 AmneziaWG 入站。
+icon: Lock
+---
+
+**AmneziaWG** 是一个 WireGuard 的分支，它加入了流量混淆（垃圾数据包、随机化填充，
+以及重写的协议魔数值），使隧道在深度包检测面前不再像 WireGuard。在纯 WireGuard
+被封锁、但一个具有不同指纹的 WireGuard 形态隧道可以穿透的地方，它很受欢迎。
+
+<Callout type="info">
+  AmneziaWG **内嵌在面板进程中**运行——`amneziawg-go` 运行于用户态
+  （gVisor）网络栈之上，而非内核模块。没有 DKMS 构建、没有 Secure Boot 冲突，
+  也不需要访问宿主机网络/内核，因此它在容器内与裸机上的表现完全一致。每个
+  peer 解封装后的流量中继到各自的回环 Xray SOCKS5 入站，因此 peer 的路由、流量
+  嗅探和按客户端统计都来自 Xray 自身的机制——与任何其他协议的入站相同，而不是
+  一条单独的代码路径。
+</Callout>
+
+## 关键设置
+
+### 服务器 / 接口
+
+| 字段                    | 说明                                                              |
+| ------------------------ | ------------------------------------------------------------------------ |
+| **子网（Subnet）**                | 隧道的 IPv4 子网（例如 `10.8.1.0/24`）；每个客户端从中获得一个地址。 |
+| **MTU**                   | 接口 MTU。除非有明确理由，否则保持默认值。 |
+| **DNS（首选/备选）** | 写入可下载的客户端配置中；服务器自身的接口不需要。 |
+| **客户端 AllowedIPs**     | 以逗号分隔的 IP/CIDR 列表，写入下载配置、二维码和 `vpn://` 链接中的 `[Peer] AllowedIPs`，用于分流。留空则保持 `0.0.0.0/0, ::/0`。服务器端的 peer 不受影响。另一个 Huzf 面板将此类链接导入为出站时，只会传递这些网段；其路由发往其他目的地的流量会被丢弃。 |
+| **外部接口（External interface）**    | 启用 IPv6（见下文）时，peer 的 IPv6 地址会别名到的主机网卡。留空则自动检测。 |
+
+### 混淆（AmneziaWG 3.1）
+
+隧道两端必须使用相同的值，因此服务器只存储一次，每个客户端配置都会继承。
+面板会为你生成一组随机值（带**重新生成（Regenerate）**按钮）——静态复用同一个
+值会适得其反，因为深度包检测会随时间推移识别出它的指纹。
+
+| 字段        | 说明                                                                 |
+| ------------ | ---------------------------------------------------------------------------- |
+| **Jc**       | 握手前发送的垃圾数据包数量。                            |
+| **Jmin/Jmax** | 这些垃圾数据包的大小范围（字节）。`Jmin` 不得超过 `Jmax`。     |
+| **S1/S2**    | 附加到握手初始化/响应数据包的填充，范围 `0`-`1552` / `0`-`1608`：数据包大小分别为 `148 + S1` 和 `92 + S2` 字节，且必须适配 iOS 上 amneziawg-go 所使用的 1700 字节接收缓冲区。面板还会拒绝 `S1 + 56 = S2`，因为那会使两个数据包在链路上大小相同（amneziawg-go 本身接受该值）。AmneziaWG 出站会原样采用远程服务器的值，上限为 `65535`。 |
+| **S3**       | Cookie 应答填充，范围 `0`-`1636`：应答为 `64 + S3` 字节，必须适配 iOS 上 amneziawg-go 所使用的 1700 字节接收缓冲区。与 S1/S2 一样，出站采用远程服务器的值，上限为 `65535`。 |
+| **S4**       | 传输（数据）数据包填充，范围 `0`-`32`。                                    |
+| **H1-H4**    | 取代 WireGuard 消息类型字段的头部值。每个都是一个整数或 `low-high` 区间，且四者不得重叠——否则 amneziawg-go 和内核模块会拒绝整个设备。`1`-`4` 是 WireGuard 自身的类型，也是字段留空时的引擎默认值：合法，但如果没有 HeaderProtectionKey，类型字段读起来就像纯 WireGuard。 |
+| **I1-I5**    | 可选的签名数据包——在握手前前置的随机字节，例如 `<r 148>`。生成的配置集只填充 `I1`，与 Amnezia 自带的生成器一致。 |
+| **HeaderProtectionKey** | 用于 3.0 头部保护机制的 base64 32 字节密钥。每个客户端配置必须一致；留空则禁用。 |
+| **ContentPaddingAddition** | 一个整数或 `low-high` 字节区间，表示内容数据包上的额外填充。生成器会保持 `<= 64`，使 1420 MTU 的隧道不会分片。 |
+| **RekeyAfterTime / RekeyTimeout / RejectAfterTime / KeepaliveTimeout / MaxHandshakeAttempts** | 握手时机随机化：每个都是一个 `low-high` 区间（单位秒；最后一项为次数），peer 从中采样，使会话时序不再成为 WireGuard 的指纹。每个 `RekeyAfterTime` 值都必须小于每个 `RejectAfterTime` 值。留空则保持 WireGuard 默认值。 |
+| **RandomTrailers** | 在每个数据包末尾追加随机数量的字节。                 |
+| **DisableCookies** | 永不发送 cookie 应答——移除了一种可被深度包检测观察到的 WireGuard 消息类型，代价是失去 WireGuard 的握手洪泛缓解。 |
+
+<Callout type="info">
+  如果你手工输入混淆值而不是使用生成的默认值，请保持 `H1`-`H4`
+  **互不重叠**且大于 `4`，并反复核对 `S1 + 56 != S2`——这里的错误值会让内嵌
+  接口完全无法启动。
+</Callout>
+
+<Callout type="warn">
+  3.1 参数需要**支持 3.1 的客户端**。客户端必须运行支持 3.1 的 Amnezia
+  应用；清空 3.1 字段会生成旧客户端仍能理解的配置。对宿主机端没有版本要求——
+  面板自带固定版本的 `amneziawg-go`，而不是使用系统上恰好安装的版本。
+</Callout>
+
+## 在面板中配置
+
+<Steps>
+
+<Step>
+### 添加入站
+
+新增一个入站，选择协议 **AmneziaWG**，并设置端口和隧道子网。
+</Step>
+
+<Step>
+### 保持混淆为默认值（或重新生成）
+
+面板会自动填入一组随机且内核可接受的混淆值。如需全新的一组，使用
+**Regenerate**；除非有特定理由，否则无需手工编辑这些值。
+</Step>
+
+<Step>
+### 添加客户端
+
+每个客户端都有自己的密钥对和隧道地址。从客户端列表中下载客户端的
+`.conf` 或复制其分享链接（`vpn://…`，可由官方 AmneziaWG/AmneziaVPN
+应用导入）。
+</Step>
+
+<Step>
+### 可选：启用 IPv6
+
+开启 IPv6 后，会在每个客户端的 IPv4 地址之外，从配置的 IPv6 子网中分配一个
+IPv6 地址。面板将该地址别名到外部接口所在的主机网卡上，使出站连接携带
+peer 自己独特的公网 IPv6 身份——无需 NAT66。
+</Step>
+
+<Step>
+### 可选：将端口转发给客户端
+
+设置客户端的转发端口（例如 `80, 443, 8000-8100`），即可在宿主机上开启一个真实
+的监听器，把流量直接中继到客户端的隧道地址——适用于需要通过服务器对外暴露
+服务的客户端。
+</Step>
+
+</Steps>
+
+在**内嵌（embedded）**后端中，每个 peer 都中继到各自的回环 SOCKS5 入站，并打上
+该 AmneziaWG 入站的标签。因此其流量会经过 Xray 路由，并像其他 Xray 入站一样
+出现在[路由](/docs/operations/outbounds-routing)页面上。
+
+## 可选的 Linux 内核后端
+
+内嵌后端仍是默认选项。在受支持的 Linux 主机上，管理员可以通过
+**Kernel mode** 让单个入站选用内核后端。面板随后会在 AmneziaWG 内核模块上创建
+`xui-awg<id>` 接口，用 `awg setconf` 配置它，并通过面板自己的 nftables 表
+（`xui_awg<id>`）将 peer 流量从主机网卡伪装出去。Peer 流量绕过 Xray。没有任何
+步骤经由 shell 执行：每一步都是直接的 `ip`、`awg` 或 `nft` 命令，接口配置存放于
+面板私有目录（标准安装下为 `/etc/huzf/amneziawg`），绝不会与你的
+`awg-quick` 配置混在一起。
+
+内核模式要求 Linux 主机以 root 运行面板，已安装 `amneziawg` 模块，且
+`awg`、`ip` 和 `nft` 可用。就绪面板会报告缺失的主机依赖并提供安装命令。在标准
+安装上，运行 `sudo /usr/local/huzf/huzf install-awg-kernel`。该内置命令会在
+Debian 和 Ubuntu 上构建一个固定版本、经提交校验的模块与工具发布版；必须可获取
+内核头文件，启用 Secure Boot 时还必须支持模块签名。运行前请先审阅脚本及对主机
+的改动。
+
+面板会启用 IPv4 转发，并在安装了 `iptables` 时为每个接口添加两条 `FORWARD`
+accept 规则（注释为 `3x-ui:xui-awg<id>`），因此即使主机的 `FORWARD` 策略是
+`DROP`——Docker 和 ufw 会这样设置——隧道仍能转发。而像 firewalld 这样在自己的
+nftables 表中丢弃转发流量的防火墙，仍需要你自行添加规则。
+
+Docker 中不支持内核模式。容器中仍可继续使用内嵌模式。内核后端不支持 Xray 路由
+或流量嗅探、按客户端 IPv6、客户端端口转发或固定监听地址；面板会拒绝请求这些
+功能的保存操作。在多节点部署中，主控在推送此类入站前会检查目标节点是否支持
+内核模式，节点在应用时也会检查自身的主机。
+
+停止面板时会记录各接口的最终流量，然后将其拆除，与内嵌后端的停止方式完全
+一致：面板停止后不再执行任何配额或到期策略，因此不会有任何流量继续被转发。
+仅重启面板（`SIGHUP`）则会让接口保持运行。如果面板进程崩溃，下次启动时会接管
+存活的接口；崩溃之后到首次读取计数之间的流量不计费。面板无法证明属于自己的
+接口和配置——同名但密钥不同的链路，或未标记、非常规或符号链接的配置文件——
+绝不会被修改或删除。
+
+### 重启与内核模块更新
+
+安装程序会将 amneziawg 注册到 `/etc/modules-load.d/amneziawg.conf`，使主机在启动
+时加载它。如果你用较旧的面板版本安装了它，且重启后内核模式失效，请使用包含
+开机注册逻辑的构建重新运行上述 `install-awg-kernel` 命令。
+
+在主机上运行以下检查来确认已安装和已加载的模块。
+
+```sh
+modinfo amneziawg
+lsmod | grep '^amneziawg '
+awg --version
+```
+
+`modinfo` 查询为当前运行内核构建的模块。`lsmod` 只有在内核加载该模块后才会列出
+它。面板的 systemd 服务无法自行加载内核模块，因此内核模式要求主机在面板启动前
+先加载 amneziawg。
+
+使用同一个 `install-awg-kernel` 命令即可将模块与工具更新到你的面板构建所固定的
+版本。安装程序会打印源代码标签。`modinfo` 报告的是编译后的模块所声明的版本，
+可能与源代码标签不同。正在使用的模块在安装期间保持加载。请安排一次维护性
+重启来加载更新后的模块，并为隧道中断留出时间。
+
+## Keepalive 区间
+
+AmneziaWG 客户端接受 `keepAlive` 为一个数字或一个 0 到 65535 的有序区间，例如
+`15-25`。省略该值会保留现有设置；显式设为 `0` 会禁用 keepalive。原生 `.conf`
+文件保留区间，而 Clash/Mihomo 仅输出标量，使用区间下界（因此 `0-25` 会禁用
+keepalive）。纯 WireGuard 客户端只支持标量值。在向子节点下发区间值之前，请先
+升级子节点，因为旧版节点会把 keepalive 解析为整数。
+
+解析器支持已存在于原生工具和面板内嵌引擎中：[原生 `awg-tools` v3.1.20260812 配置解析器](https://github.com/amnezia-vpn/amneziawg-tools/blob/v3.1.20260812/src/config.c#L596-L599)将 `PersistentKeepalive` 交给它的[有序区间解析器](https://github.com/amnezia-vpn/amneziawg-tools/blob/v3.1.20260812/src/type.c#L40-L59)，而本面板在 `go.mod` 中固定使用 [amneziawg-go v3.1.20260828](https://github.com/amnezia-vpn/amneziawg-go/tree/v3.1.20260828)；其 [UAPI 解析器](https://github.com/amnezia-vpn/amneziawg-go/blob/v3.1.20260828/device/uapi.go#L663-L674)将间隔读取为 `UintRange`。这确认了这些代码路径的解析器支持，并不代表与所有第三方客户端互通。面板对新值强制执行文档所述的 0-65535 限制；原生解析器的语法支持不能替代该校验。
+
+![带有序 keepalive 区间的 AmneziaWG 客户端编辑器](/images/amneziawg-keepalive-range.png)
+
+## 配置长什么样
+
+客户端可下载的 `.conf`（也是 `vpn://` 分享链接经 base64url 编码的内容）如下：
+
+```ini title="client .conf"
+[Interface]
+PrivateKey = <client private key>
+Address = 10.8.1.2/32
+DNS = 8.8.8.8, 8.8.4.4
+Jc = 4
+Jmin = 65
+Jmax = 220
+S1 = 87
+S2 = 44
+S3 = 21
+S4 = 9
+H1 = 463065432
+H2 = 912345678
+H3 = 1345678901
+H4 = 1987654321
+I1 = <r 148>
+HeaderProtectionKey = 8Iu83eHDA3fMKKSGaEsVW9Ycd2lYYzc0MYlk1jJTvE4=
+ContentPaddingAddition = 17-49
+RekeyAfterTime = 111-139
+RekeyTimeout = 4-7
+RejectAfterTime = 187-251
+KeepaliveTimeout = 9-14
+MaxHandshakeAttempts = 19-36
+RandomTrailers = on
+DisableCookies = on
+
+# my-client
+[Peer]
+PublicKey = <server public key>
+AllowedIPs = 0.0.0.0/0, ::/0
+Endpoint = your-server:443
+PersistentKeepalive = 25
+```
+
+## 多节点（子节点）
+
+AmneziaWG 入站可以在子节点上创建或克隆到子节点。接口由节点自身的面板运行，
+因此节点必须运行面板 **v3.7.0** 或更新版本；主控会拒绝较旧的节点或尚未上报
+版本的节点。客户端的 `forwardedPorts` 会与该节点上已使用的端口进行核对。
+
+## 尚未覆盖
+
+<Callout type="info">
+
+- **Telegram 机器人** —— AmneziaWG 入站尚未经过机器人的测试。在有人反馈之前，
+  请将其视为未经验证。
+
+</Callout>
