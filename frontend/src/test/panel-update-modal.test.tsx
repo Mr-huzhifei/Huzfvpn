@@ -3,6 +3,7 @@ import { Modal } from 'antd';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import PanelUpdateModal from '@/pages/index/PanelUpdateModal';
+import { formatUpdateVersion } from '@/lib/panel-version';
 import { HttpUtil } from '@/utils';
 import { renderWithProviders } from './test-utils';
 
@@ -13,6 +14,12 @@ describe('panel update modal', () => {
     restoreUseModal();
     restoreUseModal = () => {};
     vi.mocked(HttpUtil.post).mockReset();
+  });
+
+  it('does not invent a version for older rolling builds', () => {
+    expect(formatUpdateVersion('dev+0b788890')).toBe('dev');
+    expect(formatUpdateVersion('dev+0b788890', 'dev+0b788890')).toBe('dev');
+    expect(formatUpdateVersion('v2.0.0')).toBe('v2.0.0');
   });
 
   it('lets the confirmation close before the update request finishes', () => {
@@ -36,6 +43,8 @@ describe('panel update modal', () => {
           channel: 'dev',
           currentVersion: 'dev+old',
           latestVersion: 'dev+new',
+          currentBaseVersion: '2.0.0',
+          latestBaseVersion: '2.1.0',
           currentCommit: 'old',
           latestCommit: 'new',
           updateAvailable: true,
@@ -46,6 +55,10 @@ describe('panel update modal', () => {
       />,
     );
 
+    expect(screen.getByText('Current panel version')).toBeTruthy();
+    expect(screen.getByText('Latest panel version')).toBeTruthy();
+    expect(screen.getByText('v2.1.0-dev').getAttribute('title')).toBe('new');
+    expect(screen.queryByText('new')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Update Panel/ }));
     expect(confirm).toHaveBeenCalledOnce();
     const config = confirm.mock.calls[0]?.[0];
@@ -56,7 +69,7 @@ describe('panel update modal', () => {
     expect(HttpUtil.post).toHaveBeenCalledWith('/panel/api/server/updatePanel');
     expect(onBusy).toHaveBeenCalledWith({
       busy: true,
-      tip: 'Installation is in progress, please do not refresh this page (dev+new)',
+      tip: 'Installation is in progress, please do not refresh this page (v2.1.0-dev)',
     });
   });
 });

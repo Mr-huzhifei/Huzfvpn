@@ -14,6 +14,20 @@ import (
 	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/service"
 )
 
+func TestExtractReleaseVersion(t *testing.T) {
+	for body, want := range map[string]string{
+		"commit=0b788890\nversion=2.0.0\nbuilt=now": "2.0.0",
+		"version=v2.1.3\r\n":                        "2.1.3",
+		"commit=0b788890":                           "",
+		"version=2.0.0junk":                         "",
+		"other_version=2.0.0":                       "",
+	} {
+		if got := extractReleaseVersion(body); got != want {
+			t.Fatalf("%q: got %q, want %q", body, got, want)
+		}
+	}
+}
+
 func TestIsNewerVersion(t *testing.T) {
 	cases := []struct {
 		latest  string

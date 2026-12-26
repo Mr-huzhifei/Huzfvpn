@@ -4,7 +4,7 @@ import { Alert, Button, Modal, Switch, Tag } from 'antd';
 import { CloudDownloadOutlined } from '@ant-design/icons';
 
 import { HttpUtil, PromiseUtil } from '@/utils';
-import { formatPanelVersion } from '@/lib/panel-version';
+import { formatUpdateVersion } from '@/lib/panel-version';
 import type { PanelUpdateStatus } from '@/generated/types';
 import './PanelUpdateModal.css';
 
@@ -14,6 +14,8 @@ export interface PanelUpdateInfo {
   channel?: string;
   currentVersion: string;
   latestVersion: string;
+  currentBaseVersion?: string;
+  latestBaseVersion?: string;
   currentCommit?: string;
   latestCommit?: string;
   updateAvailable: boolean;
@@ -45,7 +47,11 @@ export default function PanelUpdateModal({
   const [modal, contextHolder] = Modal.useModal();
   const [channelBusy, setChannelBusy] = useState(false);
 
-  const isDev = info.channel === 'dev';
+  const current = formatUpdateVersion(
+    window.X_UI_CUR_VER || info.currentVersion,
+    info.currentBaseVersion || info.currentVersion,
+  );
+  const latest = formatUpdateVersion(info.latestVersion, info.latestBaseVersion);
 
   async function pollUpdateStatus(expectedRunId: string): Promise<UpdateOutcome> {
     await PromiseUtil.sleep(5000);
@@ -83,7 +89,7 @@ export default function PanelUpdateModal({
 
   async function runPanelUpdate() {
     const baseTip = t('pages.index.dontRefresh');
-    const tip = info.latestVersion ? `${baseTip} (${info.latestVersion})` : baseTip;
+    const tip = latest ? `${baseTip} (${latest})` : baseTip;
     onClose();
     onBusy({ busy: true, tip });
     let outcome: UpdateOutcome;
@@ -120,10 +126,7 @@ export default function PanelUpdateModal({
   function updatePanel() {
     modal.confirm({
       title: t('pages.index.panelUpdateDialog'),
-      content: t('pages.index.panelUpdateDialogDesc').replace(
-        '#version#',
-        info.latestVersion || '',
-      ),
+      content: t('pages.index.panelUpdateDialogDesc').replace('#version#', latest),
       okText: t('confirm'),
       cancelText: t('cancel'),
       onOk: () => {
@@ -168,30 +171,17 @@ export default function PanelUpdateModal({
 
         <div className="version-list">
           <div className="version-list-item">
-            <span>
-              {isDev ? t('pages.index.currentCommit') : t('pages.index.currentPanelVersion')}
-            </span>
-            {isDev ? (
-              <Tag color="green">{info.currentCommit || '?'}</Tag>
-            ) : (
-              <Tag color="green">
-                {formatPanelVersion(window.X_UI_CUR_VER || info.currentVersion) || '?'}
-              </Tag>
-            )}
+            <span>{t('pages.index.currentPanelVersion')}</span>
+            <Tag color="green" title={info.currentCommit}>
+              {current || '—'}
+            </Tag>
           </div>
-          {info.updateAvailable ? (
-            <div className="version-list-item">
-              <span>
-                {isDev ? t('pages.index.latestCommit') : t('pages.index.latestPanelVersion')}
-              </span>
-              <Tag color="purple">{(isDev ? info.latestCommit : info.latestVersion) || '-'}</Tag>
-            </div>
-          ) : (
-            <div className="version-list-item">
-              <span>{t('pages.index.panelUpToDate')}</span>
-              <Tag color="green">{t('pages.index.panelUpToDate')}</Tag>
-            </div>
-          )}
+          <div className="version-list-item">
+            <span>{t('pages.index.latestPanelVersion')}</span>
+            <Tag color={info.updateAvailable ? 'purple' : 'green'} title={info.latestCommit}>
+              {latest || '—'}
+            </Tag>
+          </div>
         </div>
 
         <div className="actions-row">
@@ -201,7 +191,11 @@ export default function PanelUpdateModal({
             onClick={updatePanel}
             icon={<CloudDownloadOutlined aria-hidden />}
           >
-            {t('pages.index.updatePanel')}
+            {t(
+              info.updateAvailable || !latest
+                ? 'pages.index.updatePanel'
+                : 'pages.index.panelUpToDate',
+            )}
           </Button>
         </div>
       </Modal>

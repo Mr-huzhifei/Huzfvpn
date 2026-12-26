@@ -734,12 +734,10 @@ func (s *ServerService) GetStatus(lastStatus *Status) *Status {
 	}
 
 	if scoped == nil {
-		swapInfo, err := mem.SwapMemory()
+		status.Swap.Current, status.Swap.Total, err = sys.ReadSwap()
 		if err != nil {
 			logger.Warning("get swap memory failed:", err)
-		} else {
-			status.Swap.Current = swapInfo.Used
-			status.Swap.Total = swapInfo.Total
+			status.UnavailableMetrics = append(status.UnavailableMetrics, "swap")
 		}
 	}
 

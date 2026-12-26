@@ -26,6 +26,11 @@ export function formatPanelVersion(version: string | undefined | null): string {
   return /^\d/.test(normalized) ? `v${normalized}` : v;
 }
 
+export function formatUpdateVersion(version: string, base?: string): string {
+  if (!version.startsWith('dev+')) return formatPanelVersion(version);
+  return base && parseVersionParts(base) ? `${formatPanelVersion(base)}-dev` : 'dev';
+}
+
 export function isPanelUpdateAvailable(latest: string, current: string): boolean {
   if (!latest || !current) return false;
   // A dev+<sha> label and a release tag sit on different channels and carry no

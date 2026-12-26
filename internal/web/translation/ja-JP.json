@@ -151,6 +151,8 @@
     "index": {
       "cpu": "CPU",
       "swap": "スワップ",
+      "swapDisabled": "スワップ無効",
+      "swapUnavailable": "スワップ情報を取得できません",
       "storage": "ストレージ",
       "memory": "メモリ",
       "xrayStatus": "Xray",

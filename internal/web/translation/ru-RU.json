@@ -151,6 +151,8 @@
     "index": {
       "cpu": "ЦП",
       "swap": "Подкачка",
+      "swapDisabled": "Подкачка отключена",
+      "swapUnavailable": "Данные подкачки недоступны",
       "storage": "Диск",
       "memory": "Память",
       "xrayStatus": "Xray",

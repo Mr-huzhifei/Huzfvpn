@@ -38,10 +38,12 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 <Tab value="Docker">
 
-پیکربندی Compose مخزن به‌طور پیش‌فرض از SQLite استفاده می‌کند:
+Compose ایمیج آمادهٔ `ghcr.io/mr-huzhifei/huzfvpn:latest` را دریافت می‌کند و از SQLite استفاده می‌کند. پیش از اجرا دسترسی به پورت `2053` را در همهٔ رابط‌ها محدود کنید:
 
 ```bash
-docker compose up -d
+mkdir huzf && cd huzf &&
+curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.yml -o docker-compose.yml &&
+docker compose pull huzf && docker compose up -d --no-build huzf
 ```
 
 Docker هنگام خالی بودن پایگاه‌داده، نخستین کاربر پنل را با ورود ثابت `huzf` / `huzf`

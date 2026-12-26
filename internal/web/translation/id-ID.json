@@ -151,6 +151,8 @@
     "index": {
       "cpu": "CPU",
       "swap": "Swap",
+      "swapDisabled": "Swap dinonaktifkan",
+      "swapUnavailable": "Data swap tidak tersedia",
       "storage": "Penyimpanan",
       "memory": "Memori",
       "xrayStatus": "Xray",

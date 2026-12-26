@@ -7,6 +7,7 @@ import { mean, peak } from './useOverviewHistory';
 
 interface VitalTileProps {
   available?: boolean;
+  emptyDetail?: string;
   icon: ReactNode;
   label: string;
   percent: number;
@@ -20,6 +21,7 @@ interface VitalTileProps {
 
 export default function VitalTile({
   available = true,
+  emptyDetail = '—',
   icon,
   label,
   percent,
@@ -55,11 +57,13 @@ export default function VitalTile({
       </div>
 
       <div className="ov-tile-value">
-        <span className="ov-tile-number">{available ? percent.toFixed(1) : '—'}</span>
+        <span className="ov-tile-number">
+          {available ? (percent > 0 && percent < 0.1 ? '<0.1' : percent.toFixed(1)) : '—'}
+        </span>
         {available && <span className="ov-tile-unit">%</span>}
       </div>
 
-      <div className="ov-tile-detail">{available ? detail : '—'}</div>
+      <div className="ov-tile-detail">{available ? detail : emptyDetail}</div>
 
       <div className="ov-tile-foot">
         <span dir="auto">{available ? footLeft : '—'}</span>

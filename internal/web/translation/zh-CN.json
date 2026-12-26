@@ -151,6 +151,8 @@
     "index": {
       "cpu": "CPU",
       "swap": "交换空间",
+      "swapDisabled": "未启用交换空间",
+      "swapUnavailable": "无法读取交换空间",
       "storage": "存储",
       "memory": "内存",
       "xrayStatus": "Xray",

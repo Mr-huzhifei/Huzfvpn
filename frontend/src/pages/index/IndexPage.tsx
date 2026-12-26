@@ -20,6 +20,7 @@ import {
 import { useTheme } from '@/hooks/useTheme';
 import { useStatusQuery } from '@/api/queries/useStatusQuery';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { formatUpdateVersion } from '@/lib/panel-version';
 import AppSidebar from '@/layouts/AppSidebar';
 import { LazyMount } from '@/components/utility';
 import { setMessageInstance } from '@/utils/messageBus';
@@ -141,10 +142,11 @@ export default function IndexPage() {
     });
   }, []);
 
-  const displayVersion = useMemo(
-    () => window.X_UI_CUR_VER || panelUpdateInfo.currentVersion || '?',
-    [panelUpdateInfo.currentVersion],
+  const displayVersion = formatUpdateVersion(
+    window.X_UI_CUR_VER || panelUpdateInfo.currentVersion || '?',
+    panelUpdateInfo.currentBaseVersion || panelUpdateInfo.currentVersion,
   );
+  const swapAvailable = status.metricAvailable('swap') && status.swap.total > 0;
 
   const setBusy = useCallback(({ busy, tip }: { busy: boolean; tip?: string }) => {
     setLoading(busy);
@@ -258,7 +260,10 @@ export default function IndexPage() {
                     isMobile={isMobile}
                     accessLogEnable={accessLogEnable}
                     panelVersion={displayVersion}
-                    latestVersion={panelUpdateInfo.latestVersion}
+                    latestVersion={formatUpdateVersion(
+                      panelUpdateInfo.latestVersion,
+                      panelUpdateInfo.latestBaseVersion,
+                    )}
                     updateAvailable={panelUpdateInfo.updateAvailable}
                     historyRange={historyRange}
                     onHistoryRangeChange={changeHistoryRange}
@@ -331,8 +336,13 @@ export default function IndexPage() {
                     <VitalTile
                       icon={<SwapOutlined aria-hidden />}
                       label={t('pages.index.swap')}
-                      available={status.metricAvailable('swap')}
-                      percent={status.swap.percent}
+                      available={swapAvailable}
+                      emptyDetail={
+                        status.metricAvailable('swap')
+                          ? t('pages.index.swapDisabled')
+                          : t('pages.index.swapUnavailable')
+                      }
+                      percent={swapAvailable ? (status.swap.current / status.swap.total) * 100 : 0}
                       statusColor={status.swap.color}
                       detail={`${SizeFormatter.sizeFormat(status.swap.current)} / ${SizeFormatter.sizeFormat(status.swap.total)}`}
                       footLeft={metricFoot(
@@ -343,7 +353,7 @@ export default function IndexPage() {
                         t('pages.index.peak'),
                         `${peak(history.series.swap).toFixed(0)}%`,
                       )}
-                      data={history.series.swap}
+                      data={swapAvailable ? history.series.swap : []}
                       isMobile={isMobile}
                     />
                     <VitalTile

@@ -2,7 +2,19 @@
 
 package sys
 
-import "time"
+import (
+	"time"
+
+	"github.com/shirou/gopsutil/v4/mem"
+)
+
+func ReadSwap() (uint64, uint64, error) {
+	info, err := mem.SwapMemory()
+	if err != nil {
+		return 0, 0, err
+	}
+	return info.Used, info.Total, nil
+}
 
 type LXCReader struct{}
 

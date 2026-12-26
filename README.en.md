@@ -162,12 +162,12 @@ The installer creates `huzf-baota/` and starts a host-network Compose stack. Pan
 #### Docker Compose
 
 ```bash
-git clone https://github.com/Mr-huzhifei/Huzfvpn.git
-cd Huzfvpn
-docker compose up -d
+mkdir huzf && cd huzf &&
+curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.yml -o docker-compose.yml &&
+docker compose pull huzf && docker compose up -d --no-build huzf
 ```
 
-The default Compose file builds a local image, uses SQLite, and publishes panel port `2053` on every host interface. A new database starts with `huzf` / `huzf`; an existing database keeps its current credentials. Restrict panel access in production and change the password immediately.
+Compose pulls the prebuilt `ghcr.io/mr-huzhifei/huzfvpn:latest` image. No checkout or local build is needed. It uses SQLite and publishes port `2053` on every host interface. Restrict access before starting the panel. Change the initial `huzf` / `huzf` login immediately. Existing databases keep their credentials.
 
 To enable the bundled PostgreSQL service, uncomment `HUZF_DB_TYPE` and `HUZF_DB_DSN` in `docker-compose.yml`, then run:
 

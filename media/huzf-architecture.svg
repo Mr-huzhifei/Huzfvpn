@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1056 548" role="img" aria-labelledby="title description">
+  <title id="title">Huzf 系统架构</title>
+  <desc id="description">浏览器、自动化工具和消息机器人连接 Huzf 面板。面板管理本机代理服务、持久化数据和通过双向 TLS 连接的远程节点。</desc>
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="0.6">
+      <stop stop-color="#143563"/>
+      <stop offset="1" stop-color="#155779"/>
+    </linearGradient>
+    <marker id="arrow" orient="auto" markerWidth="8" markerHeight="8" refX="6" refY="3.5" viewBox="0 0 7 7">
+      <path fill="#7795b4" d="M0 0 7 3.5 0 7Z"/>
+    </marker>
+    <style>
+      text{font-family:Inter,'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;text-anchor:middle}
+      .bg{fill:#f2f6fb}.tile{fill:white;stroke:#d5e0ed;stroke-width:1.6}
+      .name{font-size:22px;font-weight:650;fill:#142f4d}.sub{font-size:17px;fill:#4c6481}
+      .line{fill:none;stroke:#7795b4;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+      .icon{fill:none;stroke-width:2.8;stroke-linejoin:round;stroke-linecap:round}
+      @media (prefers-color-scheme:dark){.bg{fill:#101925}.tile{fill:#19283b;stroke:#364b62}.name{fill:#eaf2fc}.sub{fill:#b1c5de}}
+    </style>
+  </defs>
+  <rect class="bg" width="1056" height="548" rx="26"/>
+  <g class="line">
+    <path d="M188 115v16q0 10 10 10h660q10 0 10-10v-16M528 115v26"/>
+    <path d="M528 141v31" marker-end="url(#arrow)"/>
+    <path d="M528 294v32M188 326h680"/>
+    <path d="M188 326v38" marker-end="url(#arrow)"/>
+    <path d="M528 326v38" marker-end="url(#arrow)"/>
+    <path d="M868 326v38" marker-end="url(#arrow)"/>
+  </g>
+  <g class="tile">
+    <rect x="34" y="30" width="308" height="85" rx="16"/>
+    <rect x="374" y="30" width="308" height="85" rx="16"/>
+    <rect x="714" y="30" width="308" height="85" rx="16"/>
+    <rect x="34" y="370" width="308" height="148" rx="18"/>
+    <rect x="374" y="370" width="308" height="148" rx="18"/>
+    <rect x="714" y="370" width="308" height="148" rx="18"/>
+  </g>
+  <g class="name">
+    <text x="188" y="67">浏览器</text>
+    <text x="528" y="67">自动化工具</text>
+    <text x="868" y="67">消息机器人</text>
+    <text x="188" y="453">本机代理服务</text>
+    <text x="528" y="453">数据存储</text>
+    <text x="868" y="453">远程节点</text>
+  </g>
+  <g class="sub">
+    <text x="188" y="95">Web 控制台</text>
+    <text x="528" y="95">REST API · WebSocket</text>
+    <text x="868" y="95">Telegram · Discord</text>
+    <text x="188" y="487">Xray-core · MTProto</text>
+    <text x="528" y="487">SQLite 或 PostgreSQL</text>
+    <text x="868" y="487">mTLS 加密同步</text>
+  </g>
+  <rect x="158" y="178" width="740" height="116" rx="21" fill="url(#panel)"/>
+  <text x="528" y="227" fill="white" font-size="32" font-weight="700">Huzf 管理面板</text>
+  <text x="528" y="265" fill="#d4eaf8" font-size="20">管理入站　 /　 分配额度　 /　 生成订阅　 /　 汇总状态</text>
+  <g class="icon" stroke="#4089ed" transform="translate(188 406)">
+    <rect x="-18" y="-15" width="36" height="12" rx="3"/>
+    <rect x="-18" y="3" width="36" height="12" rx="3"/>
+    <path d="M-11-9h3m-3 18h3M3-9h7M3 9h7"/>
+  </g>
+  <g class="icon" stroke="#10a58d" transform="translate(528 406)">
+    <ellipse cy="-11" rx="16" ry="6"/>
+    <path d="M-16-11v22a16 6 0 0 0 32 0v-22M-16 0a16 6 0 0 0 32 0"/>
+  </g>
+  <g class="icon" stroke="#8870db" transform="translate(868 406)">
+    <circle cy="-12" r="6"/><circle cx="-15" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>
+    <path d="M0-6v6M-15 6V0h30v6"/>
+  </g>
+</svg>

@@ -151,6 +151,8 @@
     "index": {
       "cpu": "CPU",
       "swap": "Swap",
+      "swapDisabled": "Swap je vypnutý",
+      "swapUnavailable": "Údaje o swape nie sú dostupné",
       "storage": "Úložisko",
       "memory": "RAM",
       "xrayStatus": "Xray",

@@ -385,9 +385,11 @@ jobs:
             return 1
           }
           short="${COMMIT::8}"
+          version=$(tr -d '[:space:]' < internal/config/version)
           notes="Rolling development build — installs via the panel's Dev update channel.
 
           commit=${COMMIT}
+          version=${version}
           built=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
           Automated per-commit build from main. Not a stable release."

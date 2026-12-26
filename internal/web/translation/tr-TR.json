@@ -151,6 +151,8 @@
     "index": {
       "cpu": "CPU",
       "swap": "Takas",
+      "swapDisabled": "Takas devre dışı",
+      "swapUnavailable": "Takas verisi alınamadı",
       "storage": "Depolama",
       "memory": "RAM",
       "xrayStatus": "Xray",

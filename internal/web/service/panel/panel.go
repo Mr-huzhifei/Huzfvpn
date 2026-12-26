@@ -32,12 +32,14 @@ type PanelService struct{}
 // On the dev channel the version fields carry a "dev+<sha>" label and the commit
 // fields hold the short SHAs that drive the update-available decision.
 type PanelUpdateInfo struct {
-	Channel         string `json:"channel"`
-	CurrentVersion  string `json:"currentVersion"`
-	LatestVersion   string `json:"latestVersion"`
-	CurrentCommit   string `json:"currentCommit,omitempty"`
-	LatestCommit    string `json:"latestCommit,omitempty"`
-	UpdateAvailable bool   `json:"updateAvailable"`
+	Channel            string `json:"channel"`
+	CurrentVersion     string `json:"currentVersion"`
+	LatestVersion      string `json:"latestVersion"`
+	CurrentCommit      string `json:"currentCommit,omitempty"`
+	LatestCommit       string `json:"latestCommit,omitempty"`
+	CurrentBaseVersion string `json:"currentBaseVersion,omitempty"`
+	LatestBaseVersion  string `json:"latestBaseVersion,omitempty"`
+	UpdateAvailable    bool   `json:"updateAvailable"`
 }
 
 const (
@@ -71,6 +73,7 @@ type PanelUpdateStatus struct {
 }
 
 var releaseCommitRegex = regexp.MustCompile(`(?i)commit=([0-9a-f]{7,40})`)
+var releaseVersionRegex = regexp.MustCompile(`(?m)^version=v?([0-9]+\.[0-9]+\.[0-9]+)\r?$`)
 
 // updateMu guards updateRunning/updateStarted/updateRunID/updatePID, which
 // stop a second self-update from launching while one is still in flight (two
@@ -171,13 +174,19 @@ func getDevUpdateInfo() (*PanelUpdateInfo, error) {
 		return nil, fmt.Errorf("dev release commit is unknown")
 	}
 	currentCommit := config.GetBuildCommit()
+	latestBase := extractReleaseVersion(release.Body)
+	if latestBase == "" && commitsEqual(currentCommit, latestCommit) {
+		latestBase = config.GetBaseVersion()
+	}
 	return &PanelUpdateInfo{
-		Channel:         "dev",
-		CurrentVersion:  config.GetPanelVersion(),
-		CurrentCommit:   shortCommit(currentCommit),
-		LatestCommit:    shortCommit(latestCommit),
-		LatestVersion:   "dev+" + shortCommit(latestCommit),
-		UpdateAvailable: !commitsEqual(currentCommit, latestCommit),
+		Channel:            "dev",
+		CurrentBaseVersion: config.GetBaseVersion(),
+		LatestBaseVersion:  latestBase,
+		CurrentVersion:     config.GetPanelVersion(),
+		CurrentCommit:      shortCommit(currentCommit),
+		LatestCommit:       shortCommit(latestCommit),
+		LatestVersion:      "dev+" + shortCommit(latestCommit),
+		UpdateAvailable:    !commitsEqual(currentCommit, latestCommit),
 	}, nil
 }
 
@@ -476,6 +485,13 @@ func extractReleaseCommit(release *service.Release) string {
 	}
 	if isCommitSHA(release.TargetCommitish) {
 		return strings.ToLower(release.TargetCommitish)
+	}
+	return ""
+}
+
+func extractReleaseVersion(body string) string {
+	if match := releaseVersionRegex.FindStringSubmatch(body); match != nil {
+		return match[1]
 	}
 	return ""
 }

@@ -151,6 +151,8 @@
     "index": {
       "cpu": "المعالج",
       "swap": "التبديل",
+      "swapDisabled": "التبديل معطّل",
+      "swapUnavailable": "بيانات التبديل غير متاحة",
       "storage": "تخزين",
       "memory": "الذاكرة",
       "xrayStatus": "Xray",

@@ -46,11 +46,13 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 <Tab value="Docker">
 
-仓库默认的 `docker-compose.yml` 使用 SQLite、从工作树构建镜像，并将面板端口 `2053`
-发布到所有宿主机网卡。仅在你明确希望直接开放面板端口时使用：
+默认 Compose 直接拉取预构建镜像 `ghcr.io/mr-huzhifei/huzfvpn:latest`，无需下载源码或本机编译。
+它使用 SQLite，并在所有宿主机网卡发布 `2053` 端口。请先限制访问来源。使用宝塔反代时请跳到下面的宝塔配置，不要同时安装两套。
 
 ```bash
-docker compose up -d
+mkdir huzf && cd huzf &&
+curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.yml -o docker-compose.yml &&
+docker compose pull huzf && docker compose up -d --no-build huzf
 ```
 
 Docker 在数据库为空时会以固定登录 `huzf` / `huzf` 创建首个面板用户；首次登录后请在面板设置中修改密码。已有数据库会保留当前凭据。

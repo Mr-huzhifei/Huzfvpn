@@ -151,6 +151,8 @@
     "index": {
       "cpu": "CPU",
       "swap": "Swap",
+      "swapDisabled": "Intercambio desactivado",
+      "swapUnavailable": "Datos de intercambio no disponibles",
       "storage": "Almacenamiento",
       "memory": "Memoria",
       "xrayStatus": "Xray",

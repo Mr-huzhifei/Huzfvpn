@@ -13,6 +13,31 @@ import (
 	"time"
 )
 
+func TestReadSwapFromProc(t *testing.T) {
+	proc := t.TempDir()
+	t.Setenv("HOST_PROC", proc)
+	if _, _, err := ReadSwap(); err == nil {
+		t.Fatal("missing meminfo must not look like zero usage")
+	}
+	for _, sample := range []struct {
+		text        string
+		used, total uint64
+		invalid     bool
+	}{
+		{"SwapTotal: 524288 kB\nSwapFree: 505384 kB\n", 19357696, 512 << 20, false},
+		{"SwapTotal: 1024 kB\nSwapFree: 1024 kB\n", 0, 1 << 20, false},
+		{"SwapTotal: 0 kB\nSwapFree: 0 kB\n", 0, 0, false},
+		{"SwapFree: 0 kB\n", 0, 0, true},
+		{"SwapTotal: 1 kB\nSwapFree: 2 kB\n", 0, 0, true},
+	} {
+		fixtureWrite(t, filepath.Join(proc, "meminfo"), sample.text)
+		used, total, err := ReadSwap()
+		if used != sample.used || total != sample.total || (err != nil) != sample.invalid {
+			t.Fatalf("%q: used=%d total=%d err=%v", sample.text, used, total, err)
+		}
+	}
+}
+
 const lxcMountFixture = "1 0 0:92 /proc/meminfo /proc/meminfo rw - fuse.lxcfs lxcfs rw\n2 0 0:92 /proc/cpuinfo /proc/cpuinfo rw - fuse.lxcfs lxcfs rw\n3 0 0:92 /proc/uptime /proc/uptime rw - fuse.lxcfs lxcfs rw\n"
 
 func lxcFixture(t *testing.T) *LXCReader {

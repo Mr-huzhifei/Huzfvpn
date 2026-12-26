@@ -101,13 +101,8 @@ func (r *LXCReader) Read(now time.Time) (*LXCStats, error) {
 	}
 	proc, cg := r.roots()
 	if mounts.sources["/proc/meminfo"] {
-		mem, err := readLXCBytes(filepath.Join(proc, "meminfo"))
-		total, tok := mem["SwapTotal"]
-		free, fok := mem["SwapFree"]
-		if err == nil && tok && fok && free <= total {
-			out.SwapTotal = total
-			out.SwapUsed = total - free
-		} else {
+		out.SwapUsed, out.SwapTotal, err = readSwap(filepath.Join(proc, "meminfo"))
+		if err != nil {
 			out.Unavailable = append(out.Unavailable, "swap")
 		}
 	} else {
@@ -171,10 +166,14 @@ func containerInitAtRoot(proc string) bool {
 	}
 }
 
-func readLXCBytes(path string) (map[string]uint64, error) {
+func ReadSwap() (uint64, uint64, error) {
+	return readSwap(HostProc("meminfo"))
+}
+
+func readSwap(path string) (uint64, uint64, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, err
+		return 0, 0, err
 	}
 	wanted := map[string]bool{"SwapTotal": true, "SwapFree": true}
 	values := map[string]uint64{}
@@ -188,18 +187,23 @@ func readLXCBytes(path string) (map[string]uint64, error) {
 			continue
 		}
 		if len(fields) != 3 || fields[2] != "kB" {
-			return nil, errors.New("invalid meminfo unit")
+			return 0, 0, errors.New("invalid meminfo unit")
 		}
 		if _, exists := values[key]; exists {
-			return nil, errors.New("duplicate meminfo field")
+			return 0, 0, errors.New("duplicate meminfo field")
 		}
 		value, e := strconv.ParseUint(fields[1], 10, 64)
 		if e != nil || value > math.MaxUint64/1024 {
-			return nil, errors.New("invalid meminfo value")
+			return 0, 0, errors.New("invalid meminfo value")
 		}
 		values[key] = value * 1024
 	}
-	return values, nil
+	total, hasTotal := values["SwapTotal"]
+	free, hasFree := values["SwapFree"]
+	if !hasTotal || !hasFree || free > total {
+		return 0, 0, errors.New("missing or inconsistent swap counters")
+	}
+	return total - free, total, nil
 }
 
 func (r *LXCReader) cpuCapacity(proc, cg string) (float64, int, error) {

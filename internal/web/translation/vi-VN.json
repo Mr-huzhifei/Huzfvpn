@@ -151,6 +151,8 @@
     "index": {
       "cpu": "CPU",
       "swap": "Swap",
+      "swapDisabled": "Chưa bật swap",
+      "swapUnavailable": "Không đọc được dữ liệu swap",
       "storage": "Lưu trữ",
       "memory": "Bộ nhớ",
       "xrayStatus": "Xray",

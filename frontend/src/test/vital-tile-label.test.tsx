@@ -8,6 +8,32 @@ import VitalTile from '@/pages/index/VitalTile';
 // A screen reader walking the dashboard heard a bare "47.2 %" with no hint it was CPU;
 // the tile is now a group named by its label, so the number is read in context.
 describe('VitalTile', () => {
+  it.each([
+    [false, 0, 'Swap is disabled', 'Swap is disabled'],
+    [false, 0, 'Swap data unavailable', 'Swap data unavailable'],
+    [true, 0, '', '0.0%'],
+    [true, 0.003, '', '<0.1%'],
+  ] as const)('distinguishes swap state: %s %s %s', (available, percent, emptyDetail, expected) => {
+    render(
+      <VitalTile
+        icon={null}
+        label="Swap"
+        available={available}
+        emptyDetail={emptyDetail}
+        percent={percent}
+        statusColor="#000"
+        detail="0 / 2 GB"
+        footLeft={null}
+        footRight={null}
+        data={[]}
+        isMobile={false}
+      />,
+    );
+    const tile = screen.getByRole('group', { name: 'Swap' });
+    expect(tile.textContent).toContain(expected);
+    if (!available) expect(tile.textContent).not.toContain('%');
+  });
+
   it('names the tile group after its metric so the value is read with it', () => {
     render(
       <VitalTile

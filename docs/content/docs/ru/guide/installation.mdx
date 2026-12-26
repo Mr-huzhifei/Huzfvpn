@@ -42,10 +42,12 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/insta
 
 <Tab value="Docker">
 
-Compose-конфигурация репозитория по умолчанию использует SQLite:
+Compose загружает готовый образ `ghcr.io/mr-huzhifei/huzfvpn:latest` и использует SQLite. Перед запуском ограничьте доступ к порту `2053` на всех интерфейсах:
 
 ```bash
-docker compose up -d
+mkdir huzf && cd huzf &&
+curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.yml -o docker-compose.yml &&
+docker compose pull huzf && docker compose up -d --no-build huzf
 ```
 
 Docker при пустой базе создаёт первого пользователя панели с фиксированным логином

@@ -47,12 +47,14 @@ to [First login](/docs/guide/first-login).
 
 <Tab value="Docker">
 
-The repository's default `docker-compose.yml` builds from the working tree, uses
-SQLite, and publishes panel port `2053` on every host interface. Use it only if
-you intentionally want the panel port directly reachable:
+The default Compose file pulls the prebuilt `ghcr.io/mr-huzhifei/huzfvpn:latest` image, uses
+SQLite, and publishes port `2053` on all host interfaces. Restrict access first.
+For Baota, use the separate instructions below instead.
 
 ```bash
-docker compose up -d
+mkdir huzf && cd huzf &&
+curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.yml -o docker-compose.yml &&
+docker compose pull huzf && docker compose up -d --no-build huzf
 ```
 
 Docker creates its first panel user with the fixed login `huzf` / `huzf` when
