@@ -230,6 +230,13 @@ config_after_update() {
         echo -e "${red}Unable to read webBasePath; leaving existing settings unchanged.${plain}" >&2
         return 1
     fi
+    # A web update must keep its own status URL reachable. The native HTTPS
+    # installer also explicitly records "/" as a valid login URL for CLI users.
+    local keep_root=0
+    if [[ "$existing_webBasePath" == / ]] &&
+        [[ "${xui_update_run_id:-0}" != 0 || ( "$xui_folder" == /usr/local/huzf && -f /etc/huzf/native-tls.conf ) ]]; then
+        keep_root=1
+    fi
     existing_webBasePath=${existing_webBasePath#/}
     local existing_port=$(printf '%s\n' "$settings" | awk '/^port: / {print $2}')
 
@@ -263,8 +270,8 @@ config_after_update() {
         fi
     fi
 
-    # Only an unset or default root path needs initialization.
-    if [[ -z "$existing_webBasePath" ]]; then
+    # Keep legacy CLI initialization for an unconfigured installation.
+    if [[ -z "$existing_webBasePath" && "$keep_root" == 0 ]]; then
         echo -e "${yellow}WebBasePath is missing or set to root. Generating a new one...${plain}"
         local config_webBasePath=$(gen_random_string 18)
         ${xui_folder}/huzf setting -webBasePath "${config_webBasePath}"

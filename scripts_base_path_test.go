@@ -194,6 +194,20 @@ func readScriptState(t *testing.T, dir, name string) string {
 	return string(value)
 }
 
+func TestWebUpdateKeepsRootStatusURL(t *testing.T) {
+	t.Setenv("xui_update_run_id", "1199001188227711302")
+	dir, out, err := runScriptConfig(t, "update.sh", "/", false, "", 2, false)
+	if err != nil {
+		t.Fatalf("web update: %v\n%s", err, out)
+	}
+	if got := readScriptState(t, dir, "path"); got != "/" {
+		t.Fatalf("web update changed the login and polling path to %q", got)
+	}
+	if readScriptState(t, dir, "path-writes") != "" || readScriptState(t, dir, "restarts") != "" {
+		t.Fatal("web update rewrote the root path or restarted twice")
+	}
+}
+
 func TestScriptConfigPreservesCustomBasePaths(t *testing.T) {
 	for _, script := range []string{"install.sh", "update.sh"} {
 		for _, path := range []string{"/", "", "/a/", "/ab/", "/abc/", "/mypanel/", "/failed/", "/my panel/"} {
