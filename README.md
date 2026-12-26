@@ -3,7 +3,7 @@
 <p align="center">自托管的代理管理面板，在一个界面管理入站、客户端、订阅和多台服务器。</p>
 
 <p align="center">
-  <a href="#快速安装"><strong>快速安装</strong></a>　·　<a href="https://mr-huzhifei.github.io/Huzfvpn-new/">中文文档</a>　·　<a href="docs/content/docs/zh">文档源码</a>　·　<a href="https://github.com/Mr-huzhifei/Huzfvpn-new/releases/latest">下载稳定版</a>　·　<a href="#更新与备份">更新与备份</a>
+  <a href="#快速安装"><strong>快速安装</strong></a>　·　<a href="https://mr-huzhifei.github.io/Huzfvpn-new/">中文文档</a>　·　<a href="https://github.com/Mr-huzhifei/Huzfvpn-new/wiki/ZH-Home">中文 Wiki</a>　·　<a href="https://github.com/Mr-huzhifei/Huzfvpn-new/releases/latest">下载稳定版</a>　·　<a href="#更新与备份">更新与备份</a>
 </p>
 
 <img src="./media/huzf-dashboard-overview.png" alt="Huzf 面板：服务器状态、流量趋势与运行服务" width="100%">
