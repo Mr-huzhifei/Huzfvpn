@@ -244,7 +244,7 @@
       "geofilesUpdateAll": "Actualizar todo",
       "geofileUpdatePopover": "Geofichero actualizado correctamente",
       "geodataTitle": "Actualización automática de Geodata",
-      "geodataHint": "Xray descarga estos archivos según la programación y los recarga en caliente sin reiniciar. Las URL deben ser HTTPS. Cada archivo debe existir previamente en la carpeta bin para que Xray pueda actualizarlo.",
+      "geodataHint": "Xray descarga los archivos por HTTPS y los recarga según la programación. Deja el horario en blanco para desactivar las actualizaciones automáticas. El panel descarga los archivos integrados que falten cuando sean necesarios. Coloca primero los archivos personalizados en el directorio de datos de Xray.",
       "geodataCron": "Programación (cron)",
       "geodataOutbound": "Descargar a través de outbound (opcional)",
       "geodataFile": "Nombre de archivo",

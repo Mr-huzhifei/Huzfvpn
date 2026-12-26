@@ -70,6 +70,10 @@ func GetIPLimitBannedPrevLogPath() string {
 
 func getLogPath(key string) (string, error) {
 	config, err := os.ReadFile(GetConfigPath())
+	// The panel has no generated config until the core first starts.
+	if errors.Is(err, os.ErrNotExist) {
+		return "", nil
+	}
 	if err != nil {
 		logger.Warningf("Failed to read configuration file: %s", err)
 		return "", err
@@ -806,21 +810,29 @@ func (p *process) refreshAPIPort() {
 // no listeners, so it can run while the live core holds the ports.
 const xrayCheckTimeout = 30 * time.Second
 
-// CheckConfig runs the core at binaryPath in test mode against cfg. Updates call it first,
-// so a core that rejects cfg never replaces the running one.
+// ErrConfigRejected means the test ran to completion but rejected the candidate.
+var ErrConfigRejected = errors.New("Xray rejected the configuration")
+
+// CheckConfig tests a candidate without starting a listener.
 func CheckConfig(binaryPath string, cfg *Config) error {
-	// The test run builds every outbound. A kernel-TUN WireGuard one would add a second wg
-	// device and IPv6 policy rules to the host, and the run exits without removing the rules.
+	return CheckConfigContext(context.Background(), binaryPath, cfg)
+}
+
+// CheckConfigContext never returns core output. It can contain the full value of
+// a rejected setting, including credentials and private keys.
+func CheckConfigContext(parent context.Context, binaryPath string, cfg *Config) error {
+	if err := parent.Err(); err != nil {
+		return err
+	}
 	checked := *cfg
 	checked.OutboundConfigs, _ = ForceUserspaceWireGuardTun(cfg.OutboundConfigs)
 	data, err := json.Marshal(&checked)
 	if err != nil {
-		return err
+		return errors.New("cannot encode the Xray test configuration")
 	}
-	// CreateTemp creates the file as 0600; the config holds client credentials.
 	file, err := os.CreateTemp(filepath.Dir(binaryPath), ".config-check-*.json")
 	if err != nil {
-		return err
+		return errors.New("cannot create the Xray test configuration")
 	}
 	defer os.Remove(file.Name())
 	_, err = file.Write(data)
@@ -828,18 +840,30 @@ func CheckConfig(binaryPath string, cfg *Config) error {
 		err = closeErr
 	}
 	if err != nil {
-		return err
+		return errors.New("cannot write the Xray test configuration")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), xrayCheckTimeout)
+	ctx, cancel := context.WithTimeout(parent, xrayCheckTimeout)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, binaryPath, "run", "-test", "-c", file.Name()).CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("%w: %s", err, bytes.TrimSpace(out))
+	err = exec.CommandContext(ctx, binaryPath, "run", "-test", "-c", file.Name()).Run()
+	if ctx.Err() != nil {
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return fmt.Errorf("Xray config test timed out: %w", ctx.Err())
+		}
+		return ctx.Err()
 	}
-	return nil
+	if err == nil {
+		return nil
+	}
+	var exit *exec.ExitError
+	if !errors.As(err, &exit) {
+		return errors.New("cannot start the Xray config test")
+	}
+	if exit.ExitCode() < 0 {
+		return errors.New("the system terminated the Xray config test")
+	}
+	return fmt.Errorf("%w (exit code %d)", ErrConfigRejected, exit.ExitCode())
 }
 
-// refreshVersion updates the version string by running the Xray binary with -version.
 func (p *process) refreshVersion() {
 	version := "Unknown"
 	ctx, cancel := context.WithTimeout(context.Background(), xrayVersionTimeout)

@@ -313,7 +313,9 @@ func TestCheckXrayConfig_RefusesGeodataTheCoreRefuses(t *testing.T) {
 		{"cron the core cannot parse", geodata("every day", "custom.dat"), "invalid geodata cron"},
 		{"interval under a minute", geodata("@every 30s", "custom.dat"), "at least 1 minute"},
 		{"upper-case extension on a daily cron", geodata("0 4 * * *", "Custom.DAT"), ""},
-		{"no cron leaves the assets unscheduled", geodata("", "custom.mmdb"), ""},
+		{"empty cron is invalid", geodata("", "custom.dat"), "invalid geodata cron"},
+		{"omitted cron leaves assets unscheduled", strings.Replace(geodata("", "custom.dat"), `"cron":"",`, "", 1), ""},
+		{"null cron leaves assets unscheduled", strings.Replace(geodata("", "custom.dat"), `"cron":""`, `"cron":null`, 1), ""},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

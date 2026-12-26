@@ -28,6 +28,7 @@ var (
 	lock                sync.Mutex
 	isNeedXrayReconcile atomic.Bool
 	pendingXrayRestart  atomic.Pointer[XrayOrigin] // First trigger in the pending restart batch
+	xrayStopSequence    atomic.Uint64              // A stop requested during an update takes precedence over the swap.
 	isManuallyStopped   atomic.Bool                // Indicates that Xray was stopped manually from the panel
 	xrayState           xrayLifecycle
 )
@@ -1559,12 +1560,22 @@ func (s *XrayService) restartXrayFrom(isForce bool, origin, trigger XrayOrigin, 
 	if !isForce && isManuallyStopped.Load() {
 		return nil
 	}
+	s.maintainTrafficBeforeRestart()
+	lock.Lock()
+	defer lock.Unlock()
+	return s.restartXrayLocked(isForce, origin, trigger, dropSessions)
+}
+
+func (s *XrayService) maintainTrafficBeforeRestart() {
 	// Committed traffic maintenance can take the Xray lock to update the live snapshot.
 	if _, _, err := s.inboundService.AddTraffic(nil, nil); err != nil {
 		logger.Warning("traffic maintenance before Xray restart failed:", err)
 	}
-	lock.Lock()
-	defer lock.Unlock()
+}
+
+// restartXrayLocked is also used by the updater to serialize the swap and
+// restart with manual stops. Never perform downloads under the lifecycle lock.
+func (s *XrayService) restartXrayLocked(isForce bool, origin, trigger XrayOrigin, dropSessions bool) error {
 	logger.Debug("restart Xray, force:", isForce)
 	if !isForce && isManuallyStopped.Load() {
 		return nil
@@ -1598,15 +1609,29 @@ func (s *XrayService) restartXrayFrom(isForce bool, origin, trigger XrayOrigin, 
 
 	process := previous
 	wasRunning := process != nil && process.IsRunning()
+	configUnchanged := wasRunning && process.GetConfig().Equals(xrayConfig)
 	if wasRunning {
 		event.NewPID = oldPID
-		configUnchanged := process.GetConfig().Equals(xrayConfig)
 		// A pending restart stays armed for the next tick: the config built here
 		// can predate the write behind it, so restarting an unchanged core gains nothing.
 		if !isForce && !dropSessions && configUnchanged {
+			xrayState.holdBack("")
 			logger.Debug("It does not need to restart Xray")
 			return repairUnavailableTuicRelays(xrayConfig, process.GetAPIPort())
 		}
+	}
+	// Preserve an urgent session cutoff and avoid downloads on unchanged ticks.
+	// A staged binary update already prepared and tested its own requirements.
+	if !dropSessions && origin != XrayOriginBinaryUpdate && origin != XrayOriginInboundMoveCompleted {
+		if err := s.awaitMissingAssets(xrayConfig); err != nil {
+			event.Event, event.Reason = "config_rejected", "geodata_pending"
+			if wasRunning {
+				xrayState.holdBack(err.Error())
+			}
+			return err
+		}
+	}
+	if wasRunning {
 		// A config the core cannot bind never replaces one that works: its failed
 		// start exits the core, and the watchdog would then loop on it forever.
 		conflicts := bindConflicts(xrayConfig, process.GetConfig())
@@ -1637,6 +1662,7 @@ func (s *XrayService) restartXrayFrom(isForce bool, origin, trigger XrayOrigin, 
 				return err
 			}
 			if outcome == hotApplied {
+				xrayState.holdBack("")
 				event.Event = "hot_applied"
 				return nil
 			}
@@ -1930,6 +1956,11 @@ func (s *XrayService) StopXray() error {
 func (s *XrayService) StopXrayFrom(origin XrayOrigin) error {
 	lock.Lock()
 	defer lock.Unlock()
+	xrayStopSequence.Add(1)
+	return s.stopXrayLocked(origin)
+}
+
+func (s *XrayService) stopXrayLocked(origin XrayOrigin) error {
 	isManuallyStopped.Store(true)
 	logger.Debug("Attempting to stop Xray...")
 	process := currentXrayProcess()

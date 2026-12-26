@@ -176,3 +176,30 @@ it('saves the schedule without dropping an unfamiliar routing rule or stored opt
     geodata: { assets: [CUSTOM_SOURCE], cron: '0 6 * * *', extra: true },
   });
 });
+
+it.each([undefined, null, ''])(
+  'keeps an existing list unscheduled when cron is %s',
+  async (cron) => {
+    const source = { ...CUSTOM_SOURCE, extra: 'preserved' };
+    const post = vi
+      .spyOn(HttpUtil, 'post')
+      .mockResolvedValueOnce(
+        new Msg(true, '', {
+          xraySetting: { geodata: { assets: [source], cron } },
+          geodataSources: STANDARD_SOURCES,
+        }),
+      )
+      .mockResolvedValue(new Msg(true, '', null));
+    const user = userEvent.setup();
+    render(<GeodataSection active onBusy={vi.fn()} onClose={vi.fn()} />);
+    await screen.findByDisplayValue(source.url);
+    expect((screen.getByPlaceholderText('0 4 * * *') as HTMLInputElement).value).toBe('');
+    await user.click(screen.getByRole('button', { name: 'Save & Restart Xray' }));
+    await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/panel/api/server/restartXrayService'));
+    const submitted = post.mock.calls.find(([url]) => url === '/panel/api/xray/update')?.[1] as {
+      xraySetting: string;
+    };
+    expect(JSON.parse(submitted.xraySetting).geodata).toEqual({ assets: [source] });
+  },
+);

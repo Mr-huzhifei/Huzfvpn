@@ -44,7 +44,11 @@ func TestUpdateWriterBeforeGzip(t *testing.T) {
 			req.Header.Set("Accept-Encoding", "gzip")
 			w := &updateDeadlineRecorder{ResponseRecorder: httptest.NewRecorder()}
 			router.ServeHTTP(w, req)
-			if route != "status" && (len(w.deadlines) != 2 || w.deadlines[0].Sub(w.deadlines[1]) < 5*time.Minute) {
+			want := 6*time.Minute - 30*time.Second
+			if route == "installXray/:version" {
+				want = 10*time.Minute - 30*time.Second
+			}
+			if route != "status" && (len(w.deadlines) != 2 || w.deadlines[0].Sub(w.deadlines[1]) < want-5*time.Second || w.deadlines[0].Sub(w.deadlines[1]) > want+5*time.Second) {
 				t.Fatalf("download and reply deadlines were not set: %v", w.deadlines)
 			}
 		})

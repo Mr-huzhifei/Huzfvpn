@@ -244,7 +244,7 @@
       "geofilesUpdateAll": "Perbarui semua",
       "geofileUpdatePopover": "Geofile berhasil diperbarui",
       "geodataTitle": "Pembaruan Otomatis Geodata",
-      "geodataHint": "Xray mengunduh berkas ini sesuai jadwal dan memuat ulang tanpa restart. URL harus HTTPS. Setiap berkas harus sudah ada di folder bin agar Xray dapat memperbaruinya.",
+      "geodataHint": "Xray mengunduh berkas melalui HTTPS dan memuatnya ulang sesuai jadwal. Kosongkan jadwal untuk menonaktifkan pembaruan otomatis. Panel mengambil berkas bawaan yang hilang saat diperlukan. Letakkan berkas khusus di direktori aset Xray terlebih dahulu.",
       "geodataCron": "Jadwal (cron)",
       "geodataOutbound": "Unduh melalui outbound (opsional)",
       "geodataFile": "Nama berkas",

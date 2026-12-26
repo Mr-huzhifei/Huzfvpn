@@ -244,7 +244,7 @@
       "geofilesUpdateAll": "Update all",
       "geofileUpdatePopover": "Geofile updated successfully",
       "geodataTitle": "Geodata Auto-Update",
-      "geodataHint": "Xray downloads these files on schedule and hot-reloads them without a restart. URLs must be HTTPS. Each file must already exist in the bin folder once before Xray can update it.",
+      "geodataHint": "Xray downloads files over HTTPS and reloads them on schedule. Leave the schedule blank to disable automatic updates. The panel fetches missing built-in files as needed. Put custom files in the Xray asset directory first.",
       "geodataCron": "Schedule (cron)",
       "geodataOutbound": "Download through outbound (optional)",
       "geodataFile": "File name",

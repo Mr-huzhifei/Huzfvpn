@@ -168,17 +168,22 @@ func checkTemplateLuaScripts(cfg *xray.Config) error {
 	return nil
 }
 
-// checkTemplateGeodata applies the checks xray-core 26.10.29 (#7267) runs on a scheduled geodata
-// section only when the core starts, where a refusal stops every inbound.
+// A missing or null cron disables scheduling. An empty string is an invalid
+// cron expression even on cores which accept unscheduled assets.
+type xrayGeodataSchedule struct {
+	Cron   *string `json:"cron"`
+	Assets []struct {
+		File string `json:"file"`
+	} `json:"assets"`
+}
+
 func checkTemplateGeodata(raw []byte) error {
-	var geodata struct {
-		Cron   string `json:"cron"`
-		Assets []struct {
-			File string `json:"file"`
-		} `json:"assets"`
-	}
-	if len(raw) == 0 || json.Unmarshal(raw, &geodata) != nil || geodata.Cron == "" {
+	var geodata xrayGeodataSchedule
+	if len(raw) == 0 || json.Unmarshal(raw, &geodata) != nil || geodata.Cron == nil {
 		return nil
+	}
+	if strings.TrimSpace(*geodata.Cron) == "" {
+		return common.NewError("xray template geodata: invalid geodata cron: remove cron to disable scheduling.")
 	}
 	if len(geodata.Assets) > 100 {
 		return common.NewError("xray template geodata: xray-core supports at most 100 assets.")
@@ -188,7 +193,7 @@ func checkTemplateGeodata(raw []byte) error {
 			return common.NewError(`xray template geodata: file extension must be .dat, not "` + asset.File + `".`)
 		}
 	}
-	schedule, err := cron.ParseStandard(geodata.Cron)
+	schedule, err := cron.ParseStandard(*geodata.Cron)
 	if err != nil {
 		return common.NewError("xray template geodata: invalid geodata cron:", err)
 	}

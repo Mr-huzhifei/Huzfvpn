@@ -245,7 +245,7 @@ func TestUpdateXray(t *testing.T) {
 		{
 			name:        "core that refuses the config is not installed",
 			candidate:   fakeXrayCore(next, false),
-			wantErr:     "fake core refuses this config",
+			wantErr:     "Xray rejected the configuration (exit code 23)",
 			wantBinary:  installed,
 			wantVersion: current,
 		},

@@ -265,7 +265,12 @@ func updateDeadline(c *gin.Context) func() {
 	if controller == nil {
 		controller = http.NewResponseController(c.Writer)
 	}
-	_ = controller.SetWriteDeadline(time.Now().Add(6 * time.Minute))
+	window := 6 * time.Minute
+	if strings.HasSuffix(c.FullPath(), "/installXray/:version") {
+		// Archive and missing geodata each have their own download budget.
+		window = 10 * time.Minute
+	}
+	_ = controller.SetWriteDeadline(time.Now().Add(window))
 	return func() { _ = controller.SetWriteDeadline(time.Now().Add(30 * time.Second)) }
 }
 

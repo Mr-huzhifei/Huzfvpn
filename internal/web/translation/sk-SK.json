@@ -244,7 +244,7 @@
       "geofilesUpdateAll": "Aktualizovať všetko",
       "geofileUpdatePopover": "Geodáta boli úspešne aktualizované",
       "geodataTitle": "Automatická aktualizácia geodát",
-      "geodataHint": "Xray tieto súbory sťahuje podľa plánu a načíta ich bez reštartu. Odkazy musia používať HTTPS. Každý súbor musí byť aspoň raz uložený v priečinku bin, aby ho Xray mohol aktualizovať.",
+      "geodataHint": "Xray sťahuje súbory cez HTTPS a znova ich načíta podľa plánu. Ak chcete vypnúť automatické aktualizácie, nechajte plán prázdny. Panel podľa potreby stiahne chýbajúce predvolené súbory. Vlastné súbory najskôr vložte do adresára údajov Xray.",
       "geodataCron": "Plán (cron)",
       "geodataOutbound": "Sťahovať cez výstup (voliteľné)",
       "geodataFile": "Názov súboru",

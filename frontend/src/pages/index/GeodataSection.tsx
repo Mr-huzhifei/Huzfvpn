@@ -103,14 +103,11 @@ export default function GeodataSection({ active, onBusy, onClose }: GeodataSecti
         outboundTestUrlRef.current =
           typeof payload.outboundTestUrl === 'string' ? payload.outboundTestUrl : '';
 
-        const geodata = (next.geodata || {}) as Record<string, unknown>;
-        const assets = Array.isArray(geodata.assets) ? geodata.assets : [];
-        setRows(
-          assets
-            .filter((a): a is Record<string, unknown> => !!a && typeof a === 'object')
-            .map((a) => ({ url: String(a.url ?? ''), file: String(a.file ?? '') })),
-        );
-        setCron(typeof geodata.cron === 'string' && geodata.cron ? geodata.cron : DEFAULT_CRON);
+        const geodata = payload.xraySetting.geodata ?? {};
+        const assets = geodata.assets ?? [];
+        setRows(assets);
+        // Editing a file must not opt an existing list into daily downloads.
+        setCron(geodata.cron ?? (assets.length ? '' : DEFAULT_CRON));
         setOutbound(
           typeof geodata.outbound === 'string' && geodata.outbound ? geodata.outbound : undefined,
         );
@@ -170,7 +167,7 @@ export default function GeodataSection({ active, onBusy, onClose }: GeodataSecti
   function save() {
     if (!template) return;
     const assets = rows
-      .map((r) => ({ url: r.url.trim(), file: r.file.trim() }))
+      .map((r) => ({ ...r, url: r.url.trim(), file: r.file.trim() }))
       .filter((r) => r.url || r.file);
     for (const a of assets) {
       // Xray's geodata downloader accepts HTTPS URLs only.

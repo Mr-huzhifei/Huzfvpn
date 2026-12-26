@@ -1319,11 +1319,15 @@ func (s *ServerService) UpdateXrayContext(ctx context.Context, version string) e
 	if !xrayUpdateMu.TryLock() {
 		return errors.New("another Xray or GeoFiles update is in progress")
 	}
+	stopSequence := xrayStopSequence.Load()
 	defer xrayUpdateMu.Unlock()
-	ctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
+	// A slow archive must not consume the time reserved for missing geodata.
+	ctx, cancel := context.WithTimeout(ctx, 9*time.Minute)
 	defer cancel()
+	downloadCtx, cancelDownload := context.WithTimeout(ctx, 4*time.Minute)
+	defer cancelDownload()
 	// Revalidate before installation. The display cache may be stale.
-	versions, available, err := s.xrayReleases(ctx)
+	versions, available, err := s.xrayReleases(downloadCtx)
 	if err != nil {
 		return err
 	}
@@ -1333,7 +1337,8 @@ func (s *ServerService) UpdateXrayContext(ctx context.Context, version string) e
 
 	// Keep the running core up until the swap. The download may need its panel egress
 	// bridge, and if the candidate fails the config check, clients stay on the old core.
-	zipFileName, err := s.downloadXRay(ctx, available[version])
+	zipFileName, err := s.downloadXRay(downloadCtx, available[version])
+	cancelDownload()
 	if err != nil {
 		return err
 	}
@@ -1404,30 +1409,45 @@ func (s *ServerService) UpdateXrayContext(ctx context.Context, version string) e
 	}
 	defer os.Remove(staged)
 
-	xrayConfig, err := s.xrayService.GetXrayConfig()
+	identity, err := os.Stat(staged)
 	if err != nil {
 		return err
 	}
-	if err := xray.CheckConfig(staged, xrayConfig); err != nil {
+	installed, statErr := os.Stat(target)
+	if statErr != nil && !errors.Is(statErr, os.ErrNotExist) {
+		return statErr
+	}
+	if err := s.checkStagedXray(ctx, staged, identity); err != nil {
 		return fmt.Errorf("xray %s failed the config check and was not installed: %w", version, err)
 	}
-
-	// After this point the swap and restart must finish even on disconnect.
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	s.xrayService.maintainTrafficBeforeRestart()
+	lock.Lock()
+	defer lock.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if stopSequence != xrayStopSequence.Load() {
+		return errors.New("Xray was stopped during the update, the new version was not installed")
+	}
+	if !sameCoreFile(target, installed) {
+		return errors.New("installed Xray executable changed during the update")
+	}
+	if !sameCoreFile(staged, identity) {
+		return errors.New("staged Xray executable changed during the update")
+	}
 	if runtime.GOOS == "windows" {
-		// Windows cannot replace a running executable.
-		if err := s.stopXrayService(XrayOriginBinaryUpdate); err != nil {
-			logger.Warning("failed to stop xray before update:", err)
+		// Windows cannot swap a running executable. Keep the old file until Rename succeeds.
+		if err := s.xrayService.stopXrayLocked(XrayOriginBinaryUpdate); err != nil && !errors.Is(err, ErrXrayNotRunning) {
+			return err
 		}
-		_ = os.Remove(target)
 	}
 	if err := os.Rename(staged, target); err != nil {
 		return err
 	}
-
-	if err := s.xrayService.RestartXrayFrom(true, XrayOriginBinaryUpdate); err != nil {
+	if err := s.xrayService.restartXrayLocked(true, XrayOriginBinaryUpdate, "", false); err != nil {
 		logger.Error("start xray failed:", err)
 		return fmt.Errorf("xray %s is installed, but the restart failed: %w", version, err)
 	}
@@ -2776,9 +2796,15 @@ func stageSQLiteUpload(file multipart.File, kind int, tempPath string) error {
 	return nil
 }
 
+var validGeofilePattern = regexp.MustCompile(`^[a-zA-Z0-9._-]+\.dat$`)
+
 // IsValidGeofileName validates that the filename is safe for geofile operations.
 // It checks for path traversal attempts and ensures the filename contains only safe characters.
 func (s *ServerService) IsValidGeofileName(filename string) bool {
+	return validGeofileName(filename)
+}
+
+func validGeofileName(filename string) bool {
 	if filename == "" {
 		return false
 	}
@@ -2800,9 +2826,7 @@ func (s *ServerService) IsValidGeofileName(filename string) bool {
 
 	// Additional security: only allow alphanumeric, dots, underscores, and hyphens
 	// This is stricter than the general filename regex
-	validGeofilePattern := `^[a-zA-Z0-9._-]+\.dat$`
-	matched, _ := regexp.MatchString(validGeofilePattern, filename)
-	return matched
+	return validGeofilePattern.MatchString(filename)
 }
 
 // Repo is the release base and Asset is its published filename. Tag pins all
