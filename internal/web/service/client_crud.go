@@ -48,6 +48,24 @@ func validateClientEmail(email string) error {
 	return nil
 }
 
+func (s *ClientService) validateWriteNames(email, subID string) error {
+	if strings.TrimSpace(email) == "" {
+		return common.NewError("client email is required")
+	}
+	if s.FromNodeSync {
+		for _, value := range []string{email, subID} {
+			if strings.TrimSpace(value) != value || strings.ContainsAny(value, `/\`) || strings.IndexFunc(value, unicode.IsControl) >= 0 {
+				return common.NewError("invalid node client identifier")
+			}
+		}
+		return nil
+	}
+	if err := validateClientEmail(email); err != nil {
+		return err
+	}
+	return validateClientSubID(subID)
+}
+
 func validateClientsNames(clients []model.Client) error {
 	for _, client := range clients {
 		if err := validateClientEmail(client.Email); err != nil {
@@ -218,13 +236,7 @@ func (s *ClientService) CreateWithContext(ctx context.Context, inboundSvc *Inbou
 	// A repeated id adds nothing but another copy of the client held through the fan-out.
 	payload.InboundIds = uniqueInts(payload.InboundIds)
 	client := payload.Client
-	if strings.TrimSpace(client.Email) == "" {
-		return false, common.NewError("client email is required")
-	}
-	if err := validateClientEmail(client.Email); err != nil {
-		return false, err
-	}
-	if err := validateClientSubID(client.SubID); err != nil {
+	if err := s.validateWriteNames(client.Email, client.SubID); err != nil {
 		return false, err
 	}
 	if err := validateClientRenewal(client); err != nil {
@@ -1122,10 +1134,7 @@ func (s *ClientService) update(inboundSvc *InboundService, id int, updated model
 		inboundIds = filtered
 	}
 
-	if strings.TrimSpace(updated.Email) == "" {
-		return false, common.NewError("client email is required")
-	}
-	if err := validateClientEmail(updated.Email); err != nil {
+	if err := s.validateWriteNames(updated.Email, updated.SubID); err != nil {
 		return false, err
 	}
 	if emailErr := tuic.ValidateRelayEmail(updated.Email); emailErr != nil {
@@ -1138,9 +1147,6 @@ func (s *ClientService) update(inboundSvc *InboundService, id int, updated model
 		if attached > 0 {
 			return false, emailErr
 		}
-	}
-	if err := validateClientSubID(updated.SubID); err != nil {
-		return false, err
 	}
 	if err := validateClientRenewal(updated); err != nil {
 		return false, err

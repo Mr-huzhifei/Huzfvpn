@@ -47,7 +47,7 @@ func migrateSnapshotRevisions(db *gorm.DB) error {
 			table  string
 			ignore map[string]bool
 		}{
-			{&model.Inbound{}, "inbounds", map[string]bool{"up": true, "down": true}},
+			{&model.Inbound{}, "inbounds", map[string]bool{"up": true, "down": true, "node_delivered_fp": true}},
 			{&model.ClientRecord{}, "clients", map[string]bool{"updated_at": true}},
 		} {
 			stmt := &gorm.Statement{DB: tx}

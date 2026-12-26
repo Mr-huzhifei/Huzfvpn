@@ -17,8 +17,34 @@ import (
 	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/dbtest"
 	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/model"
 	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/util/crypto"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/util/wirecodec"
 	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/session"
 )
+
+func TestMasterPushRequiresNodeScopeOrMarkedAdmin(t *testing.T) {
+	for _, test := range []struct {
+		scope, marker string
+		want          bool
+	}{
+		{"", "1", false},
+		{model.ApiScopeMonitor, "1", false},
+		{model.ApiScopeAdmin, "", false},
+		{model.ApiScopeAdmin, "0", false},
+		{model.ApiScopeAdmin, "1", true},
+		{model.ApiScopeNodeSync, "", true},
+		{model.ApiScopeNodeAdmin, "", true},
+	} {
+		ctx, _ := gin.CreateTestContext(httptest.NewRecorder())
+		ctx.Request = httptest.NewRequest(http.MethodPost, "/", nil)
+		if test.scope != "" {
+			ctx.Set("api_token_scope", test.scope)
+		}
+		ctx.Request.Header.Set(wirecodec.MasterPushHeader, test.marker)
+		if got := isMasterPush(ctx); got != test.want {
+			t.Errorf("scope %q marker %q: got %t, want %t", test.scope, test.marker, got, test.want)
+		}
+	}
+}
 
 // newAPIAuthTestEngine builds a gin engine that mirrors the production auth
 // wiring: the sessions middleware, then checkAPIAuth guarding a sentinel

@@ -138,6 +138,14 @@ func migrateInboundPreserveClientTrafficColumn(tx *gorm.DB) error {
 	return migrator.AddColumn(&model.Inbound{}, "PreserveClientTraffic")
 }
 
+func migrateInboundNodeDeliveredFpColumn(tx *gorm.DB) error {
+	migrator := tx.Migrator()
+	if !migrator.HasTable(&model.Inbound{}) || migrator.HasColumn(&model.Inbound{}, "node_delivered_fp") {
+		return nil
+	}
+	return migrator.AddColumn(&model.Inbound{}, "NodeDeliveredFp")
+}
+
 func migrateNodeClientTrafficDippedWhileFrozenColumn(tx *gorm.DB) error {
 	migrator := tx.Migrator()
 	if !migrator.HasTable(&model.NodeClientTraffic{}) || migrator.HasColumn(&model.NodeClientTraffic{}, "dipped_while_frozen") {
@@ -217,6 +225,9 @@ func initModels() error {
 		return err
 	}
 	if err := migrateInboundPreserveClientTrafficColumn(db); err != nil {
+		return err
+	}
+	if err := migrateInboundNodeDeliveredFpColumn(db); err != nil {
 		return err
 	}
 	if err := migrateNodeClientTrafficDippedWhileFrozenColumn(db); err != nil {

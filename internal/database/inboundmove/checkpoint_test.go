@@ -120,12 +120,16 @@ func TestOwnershipAndCleanupMustFinishBeforePostMoveRestart(t *testing.T) {
 	if err := db.Model(&destination).Update("guid", move.DestinationNodeGUID).Error; err != nil {
 		t.Fatal(err)
 	}
+	baseline := strings.Repeat("d", 64)
+	if err := db.Exec("UPDATE inbounds SET node_delivered_fp = ? WHERE id = ?", baseline, plan.InboundID).Error; err != nil {
+		t.Fatal(err)
+	}
 	failed := failMoveUpdate(t, db, "inbound_move_jobs")
 	if _, err := inboundmove.AcceptCheckpoint(ctx, db, ack); !errors.Is(err, failed) {
 		t.Fatalf("finalization did not report the injected commit failure: %v", err)
 	}
 	var inbound model.Inbound
-	if err := db.First(&inbound, plan.InboundID).Error; err != nil || inbound.NodeID != nil || inbound.OriginNodeGuid != "" {
+	if err := db.First(&inbound, plan.InboundID).Error; err != nil || inbound.NodeID != nil || inbound.OriginNodeGuid != "" || inbound.NodeDeliveredFp != baseline {
 		t.Fatalf("failed finalization changed ownership: %+v, %v", inbound, err)
 	}
 	if err := db.First(&destination, plan.DestinationNodeID).Error; err != nil || len(destination.InboundTags) != 0 {
@@ -135,7 +139,7 @@ func TestOwnershipAndCleanupMustFinishBeforePostMoveRestart(t *testing.T) {
 		t.Fatalf("ownership checkpoint = %+v, want cleanup pending with reservation intact", got)
 	}
 	if err := db.First(&inbound, plan.InboundID).Error; err != nil || inbound.NodeID == nil ||
-		*inbound.NodeID != plan.DestinationNodeID || inbound.Tag != "move-source" || inbound.OriginNodeGuid != move.DestinationNodeGUID {
+		*inbound.NodeID != plan.DestinationNodeID || inbound.Tag != "move-source" || inbound.OriginNodeGuid != move.DestinationNodeGUID || inbound.NodeDeliveredFp != "" {
 		t.Fatalf("finalized inbound = %+v, %v", inbound, err)
 	}
 	if err := db.First(&destination, plan.DestinationNodeID).Error; err != nil || len(destination.InboundTags) != 1 || destination.InboundTags[0] != inbound.Tag {

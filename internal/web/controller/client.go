@@ -254,6 +254,7 @@ func (a *ClientController) create(c *gin.Context) {
 		return
 	}
 	clientSvc := a.clientService.TrackNodeApplies()
+	clientSvc.FromNodeSync = isMasterPush(c)
 	needRestart, err := clientSvc.CreateWithContext(c.Request.Context(), &a.inboundService, &payload)
 	// Flagged before the error check: a partly-applied create leaves clients
 	// committed on the inbounds that succeeded, and those still need the restart.
@@ -284,6 +285,7 @@ func (a *ClientController) update(c *gin.Context) {
 	}
 	inboundFilter := parseInboundIdsQuery(c.Query("inboundIds"))
 	clientSvc := a.clientService.TrackNodeApplies()
+	clientSvc.FromNodeSync = isMasterPush(c)
 	needRestart, err := clientSvc.UpdateByEmailJSON(&a.inboundService, email, body, inboundFilter...)
 	// Flagged before the error check: a partly-applied edit leaves the change
 	// committed on the inbounds that succeeded, and those still need the restart.

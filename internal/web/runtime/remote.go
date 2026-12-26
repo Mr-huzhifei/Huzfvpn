@@ -23,6 +23,7 @@ import (
 
 	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/amneziawg"
 	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/crypto/nodetoken"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database"
 	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/model"
 	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/logger"
 	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/util/json_util"
@@ -128,7 +129,8 @@ func remoteIOError(err error) error {
 }
 
 type Remote struct {
-	node *model.Node
+	node         *model.Node
+	dbGeneration uint64
 
 	mu             sync.RWMutex
 	remoteIDByTag  map[string]int
@@ -176,13 +178,32 @@ type RemoteInboundOption struct {
 
 func NewRemote(n *model.Node, r NodeEgressResolver) *Remote {
 	return &Remote{
-		node:           n,
+		node:           cloneRemoteNode(n),
+		dbGeneration:   database.ConnectionGeneration(),
 		snapshotGate:   make(chan struct{}, 1),
 		remoteIDByTag:  make(map[string]int),
 		adoptedAliases: make(map[string]string),
 		pushedFP:       make(map[string]pushedInboundState),
 		egressResolver: r,
 	}
+}
+
+func (r *Remote) MatchesDeliveryEnrollment(node *model.Node) bool {
+	if node == nil || r.dbGeneration != database.ConnectionGeneration() || r.node.Guid != node.Guid {
+		return false
+	}
+	if r.node.ApiToken == node.ApiToken {
+		return SameNodeEnrollment(r.node, node)
+	}
+	selected, current := *r.node, *node
+	var err error
+	if selected.ApiToken, err = nodetoken.Decrypt(selected.Id, selected.ApiToken); err != nil {
+		return false
+	}
+	if current.ApiToken, err = nodetoken.Decrypt(current.Id, current.ApiToken); err != nil {
+		return false
+	}
+	return SameNodeEnrollment(&selected, &current)
 }
 
 func (r *Remote) Name() string { return "node:" + r.node.Name }
@@ -831,13 +852,26 @@ func (r *Remote) ForgetInbound(tag string) {
 // AdoptInboundAlias records a deployed alias without mutating either panel.
 // The runtime association is rediscovered after a master restart.
 func (r *Remote) AdoptInboundAlias(ib *model.Inbound, remote RemoteInboundOption) {
-	state := stampPushedInbound(ib, r.node.Id)
+	r.mu.RLock()
+	established := r.adoptedAliases[ib.Tag] == remote.Tag
+	r.mu.RUnlock()
+	var accept bool
+	var adopted pushedInboundState
+	if !established {
+		state := stampPushedInbound(ib, r.node.Id)
+		accept = ib.NodeDeliveredFp == "" || ib.NodeDeliveredFp == state.fingerprint
+		if accept {
+			adopted = state
+		}
+	}
 	r.mu.Lock()
 	r.remoteIDByTag[remote.Tag] = remote.Id
 	r.remoteIDByTag[ib.Tag] = remote.Id
 	r.adoptedAliases[ib.Tag] = remote.Tag
 	r.catalogVersion++
-	r.pushedFP[ib.Tag] = state
+	if accept {
+		r.pushedFP[ib.Tag] = adopted
+	}
 	r.mu.Unlock()
 }
 
@@ -851,26 +885,23 @@ func (r *Remote) AdoptedInboundAliases() []string {
 	return aliases
 }
 
-// AdvancePushedInbound moves the reconcile-skip fingerprint from an inbound's
-// pre-edit payload to its post-edit payload once every per-client push for the
-// edit succeeded. It advances only when the recorded fingerprint proves the
-// node held the exact pre-edit state; otherwise the stale fingerprint stays and
-// the next reconcile re-sends the full inbound.
-func (r *Remote) AdvancePushedInbound(prevIb, ib *model.Inbound) {
-	r.PreparePushedInboundAdvance(prevIb, ib)()
+func (r *Remote) AdvancePushedInbound(prevIb, ib *model.Inbound) bool {
+	return r.PreparePushedInboundAdvance(prevIb, ib)()
 }
 
 // PreparePushedInboundAdvance keeps large settings blobs out of pending client batches.
-func (r *Remote) PreparePushedInboundAdvance(prevIb, ib *model.Inbound) func() {
+func (r *Remote) PreparePushedInboundAdvance(prevIb, ib *model.Inbound) func() bool {
 	tag := ib.Tag
 	prevFP := wireFingerprint(wireInbound(prevIb, r.node.Id))
 	next := stampPushedInbound(ib, r.node.Id)
-	return func() {
+	return func() bool {
 		r.mu.Lock()
 		defer r.mu.Unlock()
-		if r.pushedFP[tag].fingerprint == prevFP {
-			r.pushedFP[tag] = next
+		if r.pushedFP[tag].fingerprint != prevFP {
+			return false
 		}
+		r.pushedFP[tag] = next
+		return true
 	}
 }
 
@@ -882,6 +913,10 @@ type pushedInboundState struct {
 	fingerprint  string
 	clients      []pushedInboundClient
 	clientsKnown bool
+}
+
+func InboundWireFingerprint(ib *model.Inbound, nodeID int) string {
+	return wireFingerprint(wireInbound(ib, nodeID))
 }
 
 func stampPushedInbound(ib *model.Inbound, nodeID int) pushedInboundState {
@@ -1159,6 +1194,9 @@ func (r *Remote) UpdateUser(ctx context.Context, ib *model.Inbound, oldEmail str
 	}
 	path := "panel/api/clients/update/" + url.PathEscape(oldEmail) +
 		"?inboundIds=" + strconv.Itoa(id)
+	if oldEmail == "." || oldEmail == ".." {
+		path = "panel/api/clients/update?email=" + url.QueryEscape(oldEmail) + "&inboundIds=" + strconv.Itoa(id)
+	}
 	env, err := r.do(ctx, http.MethodPost, path, payload)
 	return remoteClientApplyResult(env, err)
 }

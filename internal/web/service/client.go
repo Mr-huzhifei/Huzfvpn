@@ -42,7 +42,8 @@ func (c ClientWithAttachments) MarshalJSON() ([]byte, error) {
 }
 
 type ClientService struct {
-	nodeApplies *clientNodeApplyReport
+	nodeApplies  *clientNodeApplyReport
+	FromNodeSync bool
 }
 
 // ErrClientNotInInbound is returned (wrapped) when a client cannot be located

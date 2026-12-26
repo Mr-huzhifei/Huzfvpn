@@ -247,9 +247,11 @@ func TestGroupedCreateRepairsDeferredTargets(t *testing.T) {
 				t.Cleanup(func() { _ = db.Callback().Update().Remove(callback) })
 			case "transport panic":
 				wantAdds, reason, want = 0, "push_failed", []int{101, 102}
-				failing := *node
-				failing.OutboundTag = "test-egress"
-				remote = runtime.NewRemote(&failing, panickingCreateEgress{})
+				node.OutboundTag = "test-egress"
+				if err := db.Model(node).Update("outbound_tag", node.OutboundTag).Error; err != nil {
+					t.Fatal(err)
+				}
+				remote = runtime.NewRemote(node, panickingCreateEgress{})
 				runtime.GetManager().SetRuntimeOverride(node.Id, remote)
 				for _, inbound := range inbounds {
 					remote.RecordAdoptedInbound(inbound)

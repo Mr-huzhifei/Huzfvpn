@@ -115,7 +115,10 @@ func finalizeOwnership(tx *gorm.DB, job *model.InboundMoveJob, digest string) er
 			}
 		}
 	}
-	return tx.Model(&inbound).Updates(map[string]any{"node_id": nodeID, "origin_node_guid": destination.Guid}).Error
+	if err := tx.Model(&inbound).Updates(map[string]any{"node_id": nodeID, "origin_node_guid": destination.Guid}).Error; err != nil {
+		return err
+	}
+	return tx.Exec("UPDATE inbounds SET node_delivered_fp = '' WHERE id = ?", inbound.Id).Error
 }
 
 func inboundNodeID(id *int) int {

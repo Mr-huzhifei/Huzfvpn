@@ -688,8 +688,18 @@ func (j *NodeTrafficSyncJob) syncOne(pollCtx context.Context, mgr *runtime.Manag
 	prepareStarted = fetchedAt
 	diagnostic.Stage = "prepare_scope"
 	snap.ManagedAliases = rt.AdoptedInboundAliases()
+	if err := service.ScopeNodeSnapshot(pollCtx, n, snap); err != nil {
+		outcome, sqlState = snapshotDatabaseOutcome(pollCtx, err)
+		if errors.Is(err, service.ErrAmbiguousNodeRename) {
+			outcome = "ambiguous_rename"
+			if state.snapshotSampling.Failures() == 0 {
+				logger.Warningf("node traffic sync: node_id=%d skipped: %v", n.Id, err)
+			}
+		}
+		fail("merge")
+		return
+	}
 	syncCanAdopt := syncCanAdoptInbounds(n, snap.ManagedAliases)
-	service.FilterNodeSnapshot(n, snap)
 	enabled, status, dirty, _, err := j.nodeService.NodeSyncStateContext(pollCtx, n.Id)
 	if err != nil {
 		if errors.Is(err, service.ErrStaleNodeAccountingSnapshot) {

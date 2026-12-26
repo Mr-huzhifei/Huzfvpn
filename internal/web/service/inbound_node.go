@@ -129,6 +129,12 @@ func (s *InboundService) ReconcileNode(ctx context.Context, rt *runtime.Remote, 
 		return ctx.Err()
 	}
 	db := database.GetDB()
+	if !rt.MatchesDeliveryEnrollment(n) {
+		return errDeliveredFingerprintStale
+	}
+	if err := checkNodeDeliveryPeer(ctx, db, rt, nodeID, turn.generation); err != nil {
+		return err
+	}
 	fences, err := readNodeMoveFences(db.WithContext(ctx), nodeID)
 	if err != nil {
 		return err
@@ -215,8 +221,14 @@ func (s *InboundService) ReconcileNode(ctx context.Context, rt *runtime.Remote, 
 				continue
 			}
 		}
-		if _, err := rt.ReconcileInbound(ctx, runtimeIb, existsOnNode); err != nil {
+		if pushed, err := rt.ReconcileInbound(ctx, runtimeIb, existsOnNode); err != nil {
 			errs = append(errs, fmt.Errorf("reconcile inbound %q: %w", ib.Tag, err))
+		} else if pushed {
+			guard := deliveredFingerprintGuard{inboundID: ib.Id, nodeID: nodeID, generation: turn.generation, remote: rt}
+			if err := persistInboundDeliveredFingerprint(ctx, guard, runtime.InboundWireFingerprint(runtimeIb, nodeID)); err != nil {
+				rt.ForgetPushedInbound(runtimeIb.Tag)
+				return errors.Join(append(errs, fmt.Errorf("record delivery for inbound %d: %w", ib.Id, err))...)
+			}
 		}
 	}
 	// Before the next clean sync adopts the node's inbounds, "absent locally"
@@ -449,14 +461,7 @@ func (s *InboundService) SnapshotHasUnadoptedInbounds(nodeID int, snap *runtime.
 	prefix := nodeTagPrefix(&nodeID)
 	known := make(map[string]struct{}, len(tags)*2)
 	for _, tag := range tags {
-		known[tag] = struct{}{}
-		if prefix != "" {
-			if stripped, found := strings.CutPrefix(tag, prefix); found {
-				known[stripped] = struct{}{}
-			} else {
-				known[prefix+tag] = struct{}{}
-			}
-		}
+		addNodeTag(known, prefix, tag)
 	}
 	for _, ib := range snap.Inbounds {
 		if ib == nil {
@@ -653,6 +658,14 @@ func adoptedWireInbound(c, snapIb *model.Inbound, adoptedSettings string) *model
 		a.PreserveClientTraffic = snapIb.PreserveClientTraffic
 	}
 	return &a
+}
+
+func adoptedWireInboundForRow(c, snapIb *model.Inbound, adoptedSettings string, isNew bool) *model.Inbound {
+	a := adoptedWireInbound(c, snapIb, adoptedSettings)
+	if isNew && a.TrafficReset == "" {
+		a.TrafficReset = "never"
+	}
+	return a
 }
 
 // snapshotDropsEveryHubClient reports a node that lists no clients where the hub
@@ -1076,16 +1089,7 @@ func (s *InboundService) setRemoteTrafficObserved(ctx context.Context, nodeID in
 			if snapIb == nil {
 				continue
 			}
-			snapTags[snapIb.Tag] = struct{}{}
-			// Record the prefix-flipped form too so the orphan sweep below keeps a
-			// central inbound whether its tag carries the n<id>- prefix or not.
-			if prefix != "" {
-				if stripped, found := strings.CutPrefix(snapIb.Tag, prefix); found {
-					snapTags[stripped] = struct{}{}
-				} else {
-					snapTags[prefix+snapIb.Tag] = struct{}{}
-				}
-			}
+			addNodeTag(snapTags, prefix, snapIb.Tag)
 
 			c, ok := tagToCentral[snapIb.Tag]
 			if !ok {
@@ -1129,7 +1133,7 @@ func (s *InboundService) setRemoteTrafficObserved(ctx context.Context, nodeID in
 				continue
 			}
 			if !ok {
-				if dirty {
+				if dirty || unmanagedTag(snapIb.Tag) {
 					continue
 				}
 				// Try snap.Tag first; on collision fall back to the n<id>-
@@ -1715,13 +1719,32 @@ func (s *InboundService) setRemoteTrafficObserved(ctx context.Context, nodeID in
 				updates["settings"] = adoptedSettings
 			}
 			var linkResult nodeInboundSyncResult
+			wireChanged := liftChanged || c.Settings != p.wireSettings || adoptedWireConfigChanged(c, snapIb)
+			var seededFP string
+			var wireForMemory *model.Inbound
 			rejected, err := withClientSyncSavepoint(tx, func() error {
 				if len(updates) > 0 {
 					if err := tx.Model(model.Inbound{}).Where("id = ?", c.Id).Updates(updates).Error; err != nil {
 						return err
 					}
 				}
-				return s.clientService.syncInboundClients(tx, c.Id, filtered, nil, true, &linkResult)
+				if err := s.clientService.syncInboundClients(tx, c.Id, filtered, nil, true, &linkResult); err != nil {
+					return err
+				}
+				if adopt && !dirty && !justPushed && (isNew || c.NodeDeliveredFp == "" || wireChanged) {
+					wireIb := adoptedWireInboundForRow(c, snapIb, p.wireSettings, isNew)
+					if built, bErr := s.buildInboundForNodePush(tx, wireIb); bErr == nil {
+						wireForMemory = built
+						fp := runtime.InboundWireFingerprint(built, nodeID)
+						if fp != "" && fp != c.NodeDeliveredFp {
+							if err := setInboundDeliveredFingerprintTx(tx, c.Id, nodeID, fp); err != nil {
+								return err
+							}
+							seededFP = fp
+						}
+					}
+				}
+				return nil
 			})
 			if err != nil {
 				return false, err
@@ -1734,9 +1757,12 @@ func (s *InboundService) setRemoteTrafficObserved(ctx context.Context, nodeID in
 				syncFailedInbounds[c.Id] = struct{}{}
 				// The row holds what the node reported: pushing it back gets refused there and keeps the node dirty.
 				if isNew {
-					adoptedInbounds = append(adoptedInbounds, adoptedWireInbound(c, snapIb, p.wireSettings))
+					adoptedInbounds = append(adoptedInbounds, adoptedWireInboundForRow(c, snapIb, p.wireSettings, true))
 				}
 				continue
+			}
+			if seededFP != "" {
+				c.NodeDeliveredFp = seededFP
 			}
 			if len(updates) > 0 {
 				structuralChange = true
@@ -1747,8 +1773,11 @@ func (s *InboundService) setRemoteTrafficObserved(ctx context.Context, nodeID in
 			adoptedSettingsChanged = adoptedSettingsChanged || settingsChanged
 			lifecycleLifted = lifecycleLifted || liftChanged
 			// Stamp the un-lifted wire blob so reconciliation can push lifecycle lifts.
-			if adopt && !isNew && (liftChanged || c.Settings != p.wireSettings || adoptedWireConfigChanged(c, snapIb)) {
-				adoptedInbounds = append(adoptedInbounds, adoptedWireInbound(c, snapIb, p.wireSettings))
+			if adopt && (isNew || wireChanged) {
+				if wireForMemory == nil {
+					wireForMemory = adoptedWireInboundForRow(c, snapIb, p.wireSettings, isNew)
+				}
+				adoptedInbounds = append(adoptedInbounds, wireForMemory)
 			}
 		}
 

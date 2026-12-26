@@ -680,16 +680,18 @@ func nodeSelectedTagSet(n *model.Node) map[string]struct{} {
 	prefix := nodeTagPrefix(&n.Id)
 	allowed := make(map[string]struct{}, len(n.InboundTags)*2)
 	for _, tag := range n.InboundTags {
-		allowed[tag] = struct{}{}
-		if prefix != "" {
-			if stripped, found := strings.CutPrefix(tag, prefix); found {
-				allowed[stripped] = struct{}{}
-			} else {
-				allowed[prefix+tag] = struct{}{}
-			}
-		}
+		addNodeTag(allowed, prefix, tag)
 	}
 	return allowed
+}
+
+func addNodeTag(tags map[string]struct{}, prefix, tag string) {
+	tags[tag] = struct{}{}
+	if stripped, found := strings.CutPrefix(tag, prefix); found {
+		tags[stripped] = struct{}{}
+	} else {
+		tags[prefix+tag] = struct{}{}
+	}
 }
 
 // A deselected tag is still served by the node — FilterNodeSnapshot just stops
@@ -705,11 +707,84 @@ func unmanagedTagPredicate(n *model.Node) func(string) bool {
 	}
 }
 
+var ErrAmbiguousNodeRename = errors.New("multiple inbounds match a missing selected listener")
+
+func ScopeNodeSnapshot(ctx context.Context, node *model.Node, snap *runtime.TrafficSnapshot) error {
+	if node == nil || snap == nil || node.InboundSyncMode != "selected" {
+		return nil
+	}
+	selected := nodeSelectedTagSet(node)
+	prefix := nodeTagPrefix(&node.Id)
+	reported := make(map[string]struct{}, len(snap.Inbounds)*2)
+	var outside []*model.Inbound
+	for _, inbound := range snap.Inbounds {
+		if inbound == nil {
+			continue
+		}
+		addNodeTag(reported, prefix, inbound.Tag)
+		if _, ok := selected[inbound.Tag]; !ok {
+			outside = append(outside, inbound)
+		}
+	}
+	missing := slices.ContainsFunc(node.InboundTags, func(tag string) bool {
+		_, present := reported[tag]
+		return !present
+	})
+	if missing && len(outside) > 0 {
+		aliases, err := renamedNodeTags(ctx, node.Id, selected, reported, outside)
+		if err != nil {
+			return err
+		}
+		for _, tag := range snap.ManagedAliases {
+			delete(aliases, tag)
+		}
+		for tag := range aliases {
+			snap.ManagedAliases = append(snap.ManagedAliases, tag)
+		}
+	}
+	filterSelectedSnapshot(selected, snap)
+	return nil
+}
+
+func renamedNodeTags(ctx context.Context, nodeID int, selected, reported map[string]struct{}, outside []*model.Inbound) (map[string]struct{}, error) {
+	var rows []model.Inbound
+	if err := database.GetDB().WithContext(ctx).Select("tag", "port", "protocol", "listen").
+		Where("node_id = ? AND origin_node_guid <> ''", nodeID).Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	missing := make(map[nodeMoveListener]bool)
+	for index := range rows {
+		row := &rows[index]
+		_, managed := selected[row.Tag]
+		_, present := reported[row.Tag]
+		if managed && !present {
+			missing[nodeMoveListener{row.Port, row.Protocol, strings.TrimSpace(row.Listen)}] = false
+		}
+	}
+	aliases := make(map[string]struct{})
+	for _, inbound := range outside {
+		listener := nodeMoveListener{inbound.Port, inbound.Protocol, strings.TrimSpace(inbound.Listen)}
+		matched, candidate := missing[listener]
+		if !candidate {
+			continue
+		}
+		if matched {
+			return nil, ErrAmbiguousNodeRename
+		}
+		missing[listener] = true
+		aliases[inbound.Tag] = struct{}{}
+	}
+	return aliases, nil
+}
+
 func FilterNodeSnapshot(n *model.Node, snap *runtime.TrafficSnapshot) {
 	if n == nil || snap == nil || n.InboundSyncMode != "selected" {
 		return
 	}
-	allowed := nodeSelectedTagSet(n)
+	filterSelectedSnapshot(nodeSelectedTagSet(n), snap)
+}
+
+func filterSelectedSnapshot(allowed map[string]struct{}, snap *runtime.TrafficSnapshot) {
 	for _, tag := range snap.ManagedAliases {
 		allowed[tag] = struct{}{}
 	}
@@ -932,7 +1007,16 @@ func (s *NodeService) UpdateHeartbeat(id int, p HeartbeatPatch) error {
 		updates["guid"] = p.Guid
 		s.warnOnDuplicateGuid(id, p.Guid)
 	}
-	if err := db.Model(model.Node{}).Where("id = ?", id).Updates(updates).Error; err != nil {
+	if old.Guid != "" && p.Guid != "" && old.Guid != p.Guid {
+		if err := runSerializedTx(func(tx *gorm.DB) error {
+			if err := tx.Model(model.Node{}).Where("id = ?", id).Updates(updates).Error; err != nil {
+				return err
+			}
+			return clearNodeDeliveredFingerprintsTx(tx, id)
+		}); err != nil {
+			return err
+		}
+	} else if err := db.Model(model.Node{}).Where("id = ?", id).Updates(updates).Error; err != nil {
 		return err
 	}
 	peerChanged := p.Guid != "" && (old.Guid != p.Guid || (p.UptimeSecs > 0 && p.UptimeSecs < old.UptimeSecs))

@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database"
 	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/database/model"
 	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/logger"
 	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/runtime"
@@ -103,11 +104,23 @@ func (s *InboundService) applyTrafficRemotePlans(plans []trafficInboundUpdatePla
 				return false
 			}
 			plan := &plans[index]
+			if turn.generation != database.ConnectionGeneration() {
+				return false
+			}
 			rt, push, _, err := s.nodePushPlan(&plan.newInbound)
 			if err == nil && push {
-				err = rt.UpdateInbound(ctx, &plan.oldInbound, &plan.newInbound)
-				if remote, ok := rt.(*runtime.Remote); ok && err != nil {
-					remote.ForgetPushedInbound(plan.newInbound.Tag)
+				err = checkNodeDeliveryPeer(ctx, database.GetDB(), rt, turn.nodeID, turn.generation)
+				if err == nil {
+					err = rt.UpdateInbound(ctx, &plan.oldInbound, &plan.newInbound)
+				}
+				if remote, ok := rt.(*runtime.Remote); ok {
+					if err == nil {
+						guard := deliveredFingerprintGuard{inboundID: plan.newInbound.Id, nodeID: turn.nodeID, generation: turn.generation, remote: remote}
+						err = persistInboundDeliveredFingerprint(ctx, guard, runtime.InboundWireFingerprint(&plan.newInbound, turn.nodeID))
+					}
+					if err != nil {
+						remote.ForgetPushedInbound(plan.newInbound.Tag)
+					}
 				}
 			}
 			if err != nil {

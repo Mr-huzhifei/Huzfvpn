@@ -2,10 +2,12 @@ package service
 
 import (
 	"context"
+	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strconv"
 	"sync/atomic"
 	"testing"
@@ -187,6 +189,38 @@ func TestNodeService_NormalizeInboundSelection(t *testing.T) {
 	}
 	if len(n.InboundTags) != 2 || n.InboundTags[0] != "alpha" || n.InboundTags[1] != "beta" {
 		t.Fatalf("InboundTags = %#v, want [alpha beta]", n.InboundTags)
+	}
+}
+
+func TestScopeNodeSnapshotStoredSelection(t *testing.T) {
+	db := initTrafficTestDB(t)
+	node := &model.Node{Id: 5, InboundSyncMode: "selected", InboundTags: []string{"original"}}
+	original := &model.Inbound{UserId: 1, NodeID: &node.Id, Tag: "n5-original", Port: 8080, Protocol: model.VLESS, Listen: "127.0.0.1", OriginNodeGuid: "peer"}
+	if err := db.Create(original).Error; err != nil {
+		t.Fatal(err)
+	}
+	rename := &model.Inbound{Tag: "renamed", Port: 8080, Protocol: model.VLESS, Listen: " 127.0.0.1 "}
+	others := []*model.Inbound{
+		{Tag: "another-protocol", Port: 8080, Protocol: model.Trojan, Listen: original.Listen},
+		{Tag: "another-address", Port: 8080, Protocol: model.VLESS, Listen: "127.0.0.2"},
+	}
+	snap := &runtime.TrafficSnapshot{Inbounds: append(slices.Clone(others), rename)}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := ScopeNodeSnapshot(ctx, node, snap); !errors.Is(err, context.Canceled) || len(snap.Inbounds) != 3 || len(snap.ManagedAliases) != 0 {
+		t.Fatalf("canceled scope changed snapshot or lost error: %v", err)
+	}
+	for range 2 {
+		if err := ScopeNodeSnapshot(t.Context(), node, snap); err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(snap.Inbounds, []*model.Inbound{rename}) || !slices.Equal(snap.ManagedAliases, []string{rename.Tag}) {
+			t.Fatalf("scoped snapshot: rows=%v aliases=%v", snap.Inbounds, snap.ManagedAliases)
+		}
+	}
+	snap = &runtime.TrafficSnapshot{Inbounds: []*model.Inbound{original, rename}}
+	if err := ScopeNodeSnapshot(ctx, node, snap); err != nil || !slices.Equal(snap.Inbounds, []*model.Inbound{original}) {
+		t.Fatalf("an exact prefixed tag should need no alias lookup: %v", err)
 	}
 }
 

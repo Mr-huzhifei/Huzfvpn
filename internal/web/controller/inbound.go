@@ -76,12 +76,15 @@ func (a *InboundController) broadcastInboundsUpdate(userId int) {
 // node-sync push, so the node stores the row instead of re-judging it.
 func (a *InboundController) inboundServiceFor(c *gin.Context) *service.InboundService {
 	svc := a.inboundService
-	scopeValue, _ := c.Get("api_token_scope")
-	scope, _ := scopeValue.(string)
+	svc.FromNodeSync = isMasterPush(c)
+	return &svc
+}
+
+func isMasterPush(c *gin.Context) bool {
+	scope := c.GetString("api_token_scope")
 	// A master enrolled with an admin token (the -getApiToken default) has no
 	// node-sync scope, so it marks every request it sends instead.
-	svc.FromNodeSync = model.IsNodeSyncApiScope(scope) || c.GetHeader(wirecodec.MasterPushHeader) != ""
-	return &svc
+	return model.IsNodeSyncApiScope(scope) || (scope == model.ApiScopeAdmin && c.GetHeader(wirecodec.MasterPushHeader) == "1")
 }
 
 // initRouter initializes the routes for inbound-related operations.
