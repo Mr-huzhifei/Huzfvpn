@@ -353,7 +353,7 @@ export default function IndexPage() {
                         t('pages.index.peak'),
                         `${peak(history.series.swap).toFixed(0)}%`,
                       )}
-                      data={swapAvailable ? history.series.swap : []}
+                      data={history.series.swap}
                       isMobile={isMobile}
                     />
                     <VitalTile

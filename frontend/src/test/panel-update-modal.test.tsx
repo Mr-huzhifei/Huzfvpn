@@ -17,6 +17,8 @@ describe('panel update modal', () => {
   });
 
   it('does not invent a version for older rolling builds', () => {
+    expect(formatUpdateVersion(undefined)).toBe('');
+    expect(formatUpdateVersion(null)).toBe('');
     expect(formatUpdateVersion('dev+0b788890')).toBe('dev');
     expect(formatUpdateVersion('dev+0b788890', 'dev+0b788890')).toBe('dev');
     expect(formatUpdateVersion('v2.0.0')).toBe('v2.0.0');
@@ -57,7 +59,7 @@ describe('panel update modal', () => {
 
     expect(screen.getByText('Current panel version')).toBeTruthy();
     expect(screen.getByText('Latest panel version')).toBeTruthy();
-    expect(screen.getByText('v2.1.0-dev').getAttribute('title')).toBe('new');
+    expect(screen.getByText('v2.1.0-dev').getAttribute('title')).toBe('Latest commit: new');
     expect(screen.queryByText('new')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Update Panel/ }));
     expect(confirm).toHaveBeenCalledOnce();

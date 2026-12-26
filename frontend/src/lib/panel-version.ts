@@ -26,8 +26,8 @@ export function formatPanelVersion(version: string | undefined | null): string {
   return /^\d/.test(normalized) ? `v${normalized}` : v;
 }
 
-export function formatUpdateVersion(version: string, base?: string): string {
-  if (!version.startsWith('dev+')) return formatPanelVersion(version);
+export function formatUpdateVersion(version: string | null | undefined, base?: string): string {
+  if (!version?.startsWith('dev+')) return formatPanelVersion(version);
   return base && parseVersionParts(base) ? `${formatPanelVersion(base)}-dev` : 'dev';
 }
 

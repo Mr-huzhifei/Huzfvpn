@@ -72,8 +72,10 @@ type PanelUpdateStatus struct {
 	FinishedAt int64  `json:"finishedAt" example:"1735689612"`
 }
 
-var releaseCommitRegex = regexp.MustCompile(`(?i)commit=([0-9a-f]{7,40})`)
-var releaseVersionRegex = regexp.MustCompile(`(?m)^version=v?([0-9]+\.[0-9]+\.[0-9]+)\r?$`)
+var (
+	releaseCommitRegex  = regexp.MustCompile(`(?i)commit=([0-9a-f]{7,40})`)
+	releaseVersionRegex = regexp.MustCompile(`(?m)^version=v?([0-9]+\.[0-9]+\.[0-9]+)\r?$`)
+)
 
 // updateMu guards updateRunning/updateStarted/updateRunID/updatePID, which
 // stop a second self-update from launching while one is still in flight (two

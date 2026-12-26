@@ -172,13 +172,21 @@ export default function PanelUpdateModal({
         <div className="version-list">
           <div className="version-list-item">
             <span>{t('pages.index.currentPanelVersion')}</span>
-            <Tag color="green" title={info.currentCommit}>
+            <Tag
+              color="green"
+              title={
+                info.currentCommit && `${t('pages.index.currentCommit')}: ${info.currentCommit}`
+              }
+            >
               {current || '—'}
             </Tag>
           </div>
           <div className="version-list-item">
             <span>{t('pages.index.latestPanelVersion')}</span>
-            <Tag color={info.updateAvailable ? 'purple' : 'green'} title={info.latestCommit}>
+            <Tag
+              color={info.updateAvailable ? 'purple' : 'green'}
+              title={info.latestCommit && `${t('pages.index.latestCommit')}: ${info.latestCommit}`}
+            >
               {latest || '—'}
             </Tag>
           </div>
