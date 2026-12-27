@@ -8,9 +8,9 @@
 <p align="center"><strong>لوحة واحدة لإدارة الاتصالات الواردة والعملاء والاشتراكات والعُقد المتعددة.</strong><br>شغّلها على بنيتك الخاصة؛ يتولى Huzf إعداد Xray-core وإدارته كبيئة تشغيل مستقلة.</p>
 
 <p>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn-new/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn-new?style=for-the-badge&logo=github&logoColor=white" alt="أحدث إصدار مستقر"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn-new/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn-new/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="حالة CI"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn-new/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn-new/docker.yml?branch=main&style=for-the-badge&logo=docker&logoColor=white&label=Docker" alt="بناء Docker"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn?style=for-the-badge&logo=github&logoColor=white" alt="أحدث إصدار مستقر"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="حالة CI"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/docker.yml?branch=main&style=for-the-badge&logo=docker&logoColor=white&label=Docker" alt="بناء Docker"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2563EB?style=for-the-badge&logo=gnu&logoColor=white" alt="ترخيص GPL-3.0"></a>
 </p>
 
@@ -79,7 +79,7 @@
 ### برنامج تثبيت Linux العام
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
 لتثبيت إصدار محدد، أضف وسم الإصدار إلى الأمر، مثل `v2.0.0`. استخدم `dev-latest` لإصدار التطوير المتجدد. ينشئ المثبّت بيانات دخول أولية؛ احصل عليها من مخرجات التثبيت أو ملف النتائج المحمي، ثم غيّر كلمة المرور بعد أول تسجيل دخول.
@@ -87,7 +87,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/i
 ### HTTPS أصلي: Debian / Ubuntu / Alpine
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install-native.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
 يضبط المثبّت HTTPS على منفذ TCP المحلي `443` وينشئ شهادة ذاتية التوقيع تتضمن IP SAN. يستخدم هذا المثبّت الأصلي بيانات الدخول الثابتة `huzf` / `huzf`؛ غيّر كلمة المرور فور تسجيل الدخول الأول ولا تعرّض اللوحة للإنترنت بكلمة المرور الافتراضية. إذا كان مزوّد الخدمة يوجّه منفذًا عامًا مختلفًا إلى `443` المحلي، فاضبط `HUZF_SSL_PUBLIC_PORT` على ذلك المنفذ العام. لا تثق المتصفحات بالشهادات الذاتية افتراضيًا؛ أضف الثقة صراحةً على أجهزة العملاء.
@@ -95,7 +95,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/i
 ### Docker + Baota
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install-docker-baota.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-docker-baota.sh)
 ```
 
 شغّل المثبّت من المجلد الذي تريد إنشاء `huzf-baota/` فيه. يبدأ مكدس Compose ويطبع إعداد reverse proxy لـ Nginx في Baota. يرتبط كل من اللوحة (`2053/tcp`) وخدمة الاشتراكات (`2096/tcp`) افتراضيًا بواجهة loopback للمضيف؛ وتبقى البيانات في `db/` و`cert/` و`acme/`. انشر فقط منافذ الاتصالات الواردة التي يحتاج إليها العملاء.
@@ -127,10 +127,10 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/i
 
 | الموضوع | الموارد |
 | --- | --- |
-| التثبيت وتسجيل الدخول الأول | [دليل التثبيت](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/guide/installation/) · [تسجيل الدخول الأول](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/guide/first-login/) |
-| البروتوكولات والاشتراكات | [إعداد الاتصالات الواردة](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/config/inbounds/) · [الاشتراكات](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/config/subscription/) |
-| reverse proxy والعُقد | [Reverse proxy](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/operations/reverse-proxy/) · [تعدد العُقد](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/operations/multi-node/) |
-| المرجع واستكشاف الأخطاء | [متغيرات البيئة](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/reference/api/) · [الأسئلة الشائعة](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/help/faq/) |
+| التثبيت وتسجيل الدخول الأول | [دليل التثبيت](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/) · [تسجيل الدخول الأول](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/first-login/) |
+| البروتوكولات والاشتراكات | [إعداد الاتصالات الواردة](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/inbounds/) · [الاشتراكات](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/subscription/) |
+| reverse proxy والعُقد | [Reverse proxy](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/reverse-proxy/) · [تعدد العُقد](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/multi-node/) |
+| المرجع واستكشاف الأخطاء | [متغيرات البيئة](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/api/) · [الأسئلة الشائعة](https://mr-huzhifei.github.io/Huzfvpn/en/docs/help/faq/) |
 
 تعمل أدوات الإعداد داخل المتصفح محليًا. أمثلة النشر السحابي دون تدخل موجودة في [`deploy/cloud-init/`](deploy/cloud-init/)؛ ويعمل المثبّت العام دون تفاعل عند غياب TTY أو ضبط `XUI_NONINTERACTIVE=1`.
 
@@ -138,8 +138,8 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/i
 
 - [دليل المساهمة](CONTRIBUTING.md)
 - [سياسة الأمان](SECURITY.md)
-- [الإصدارات](https://github.com/Mr-huzhifei/Huzfvpn-new/releases)
-- [المشكلات والملاحظات](https://github.com/Mr-huzhifei/Huzfvpn-new/issues)
+- [الإصدارات](https://github.com/Mr-huzhifei/Huzfvpn/releases)
+- [المشكلات والملاحظات](https://github.com/Mr-huzhifei/Huzfvpn/issues)
 
 ## الترخيص
 

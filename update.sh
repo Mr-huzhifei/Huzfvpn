@@ -564,7 +564,7 @@ update_huzf() {
         tag_version="${XUI_UPDATE_TAG}"
         echo -e "${green}Using update tag: ${tag_version}${plain}"
     else
-        tag_version=$(${curl_bin} -Ls "https://api.github.com/repos/Mr-huzhifei/Huzfvpn-new/releases/latest" 2> /dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+        tag_version=$(${curl_bin} -Ls "https://api.github.com/repos/Mr-huzhifei/Huzfvpn/releases/latest" 2> /dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
         if [[ ! -n "$tag_version" ]]; then
             _fail "ERROR: Failed to fetch Huzf version, it may be due to GitHub API restrictions, please try it later"
         fi
@@ -580,7 +580,7 @@ update_huzf() {
     # they are checked at that point instead of here.
     # The OpenRC file is fetched and checked for a nonempty response before stopping the service below.
     # A separate HEAD request can fail on hosts where a normal GET succeeds.
-    ${curl_bin} -fLRo "huzf-linux-$(arch).tar.gz" "https://github.com/Mr-huzhifei/Huzfvpn-new/releases/download/${tag_version}/huzf-linux-$(arch).tar.gz" \
+    ${curl_bin} -fLRo "huzf-linux-$(arch).tar.gz" "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/${tag_version}/huzf-linux-$(arch).tar.gz" \
         --max-time 240 --retry-max-time 45 --speed-limit 1024 --speed-time 30
     if [[ $? -ne 0 ]]; then
         rm -f "huzf-linux-$(arch).tar.gz"
@@ -594,7 +594,7 @@ update_huzf() {
     # can mean the rolling release is still uploading. Keep the old service up.
     archive="huzf-linux-$(arch).tar.gz"
     rm -f "${archive}.sha256"
-    sidecar_code=$(${curl_bin} -sSL -o "${archive}.sha256" -w '%{http_code}' "https://github.com/Mr-huzhifei/Huzfvpn-new/releases/download/${tag_version}/huzf-linux-$(arch).tar.gz.sha256" 2> /dev/null)
+    sidecar_code=$(${curl_bin} -sSL -o "${archive}.sha256" -w '%{http_code}' "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/${tag_version}/huzf-linux-$(arch).tar.gz.sha256" 2> /dev/null)
     if [[ $? -eq 0 && "${sidecar_code}" == "200" ]]; then
         expected_sha256=$(awk 'NR == 1 {print $1}' "${archive}.sha256")
         actual_sha256=$(sha256sum "${archive}" | awk '{print $1}')
@@ -616,7 +616,7 @@ update_huzf() {
         xui_rc_temp="/etc/init.d/huzf.tmp.$$"
         huzf_rc_stage=$xui_rc_temp
         rm -f "${xui_rc_temp}"
-        ${curl_bin} -fLRo "${xui_rc_temp}" "https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/${script_ref}/huzf.rc" > /dev/null 2>&1
+        ${curl_bin} -fLRo "${xui_rc_temp}" "https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/${script_ref}/huzf.rc" > /dev/null 2>&1
         if [[ $? -ne 0 ]]; then
             rm -f "${xui_rc_temp}" "${archive}"
             _fail "ERROR: Failed to download startup unit huzf.rc, please be sure that your server can access GitHub"
@@ -825,13 +825,13 @@ update_huzf() {
                 echo -e "${yellow}Service files not found in tar.gz, downloading from GitHub...${plain}"
                 case "${release}" in
                     ubuntu | debian | armbian)
-                        service_unit_url="https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/${script_ref}/huzf.service.debian"
+                        service_unit_url="https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/${script_ref}/huzf.service.debian"
                         ;;
                     arch | manjaro | parch)
-                        service_unit_url="https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/${script_ref}/huzf.service.arch"
+                        service_unit_url="https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/${script_ref}/huzf.service.arch"
                         ;;
                     *)
-                        service_unit_url="https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/${script_ref}/huzf.service.rhel"
+                        service_unit_url="https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/${script_ref}/huzf.service.rhel"
                         ;;
                 esac
 

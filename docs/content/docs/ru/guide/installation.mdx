@@ -19,20 +19,20 @@ Huzf работает в популярных дистрибутивах Linux �
 для входа, порт панели и базовый веб-путь; сохраните их.
 
 ```bash title="Последний стабильный выпуск"
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
 Чтобы установить конкретный выпуск, добавьте его тег:
 
 ```bash title="Фиксированный выпуск"
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh) v2.0.0
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) v2.0.0
 ```
 
 Чтобы установить скользящую предварительную сборку из `main` (не стабильный выпуск),
 передайте `dev-latest`:
 
 ```bash title="Dev-сборка"
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh) dev-latest
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) dev-latest
 ```
 
 После установки выполните `huzf`, чтобы открыть [меню управления](/docs/guide/update-uninstall#меню-управления-huzf),
@@ -42,11 +42,11 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/i
 
 <Tab value="Docker">
 
-Compose загружает готовый образ `ghcr.io/mr-huzhifei/huzfvpn-new:latest` и использует SQLite. Перед запуском ограничьте доступ к порту `2053` на всех интерфейсах:
+Compose загружает готовый образ `ghcr.io/mr-huzhifei/huzfvpn:latest` и использует SQLite. Перед запуском ограничьте доступ к порту `2053` на всех интерфейсах:
 
 ```bash
 mkdir huzf && cd huzf &&
-curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/docker-compose.yml -o docker-compose.yml &&
+curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.yml -o docker-compose.yml &&
 docker compose pull huzf && docker compose up -d --no-build huzf
 ```
 
@@ -75,7 +75,7 @@ docker run -d \
   -v "$PWD/cert:/root/cert" \
   -v "$PWD/acme:/root/.acme.sh" \
   -p 2053:2053 \
-  ghcr.io/mr-huzhifei/huzfvpn-new:latest
+  ghcr.io/mr-huzhifei/huzfvpn:latest
 ```
 
 При включении сетевых входящих подключений опубликуйте также необходимые TCP- или
@@ -86,7 +86,7 @@ UDP-порты. Если меняете `HUZF_PORT`, опубликуйте то
 <Tab value="Manual">
 
 Скачайте архив для своей ОС и архитектуры со
-[страницы выпусков Huzf](https://github.com/Mr-huzhifei/Huzfvpn-new/releases),
+[страницы выпусков Huzf](https://github.com/Mr-huzhifei/Huzfvpn/releases),
 распакуйте и настройте бинарный файл как службу. Установочный скрипт автоматизирует
 обычные шаги.
 
@@ -117,10 +117,10 @@ UDP-порты. Если меняете `HUZF_PORT`, опубликуйте то
 `/etc/huzf/install-result.env`.
 
 ```bash
-XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh)
+XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
-В каталоге [`deploy/`](https://github.com/Mr-huzhifei/Huzfvpn-new/tree/main/deploy)
+В каталоге [`deploy/`](https://github.com/Mr-huzhifei/Huzfvpn/tree/main/deploy)
 есть примеры cloud-init.
 
 ## Дальнейшие шаги

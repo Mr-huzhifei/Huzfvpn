@@ -9,15 +9,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn-new/tree/main/docs/content/docs"><img src="https://img.shields.io/badge/文档-GitHub-181717?style=flat-square&logo=github" alt="文档源码" /></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn-new/actions/workflows/docs-ci.yml"><img src="https://github.com/Mr-huzhifei/Huzfvpn-new/actions/workflows/docs-ci.yml/badge.svg" alt="文档 CI" /></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/tree/main/docs/content/docs"><img src="https://img.shields.io/badge/文档-GitHub-181717?style=flat-square&logo=github" alt="文档源码" /></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/docs-ci.yml"><img src="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/docs-ci.yml/badge.svg" alt="文档 CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License: GPL-3.0" /></a>
   <img src="https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js" alt="Next.js 16" />
   <img src="https://img.shields.io/badge/Fumadocs-16-0ea5e9?style=flat-square" alt="Fumadocs 16" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn-new/tree/main/docs/content/docs/zh"><b>浏览中文文档源码 →</b></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/tree/main/docs/content/docs/zh"><b>浏览中文文档源码 →</b></a>
 </p>
 
 ---
@@ -27,7 +27,7 @@
 This directory contains the source for the Huzf documentation site — a static-first
 documentation and product site built with [Fumadocs](https://fumadocs.dev) on Next.js.
 Pages are prerendered, and interactive configuration tools run entirely in the browser.
-The public site is available at <https://mr-huzhifei.github.io/Huzfvpn-new/>.
+The public site is available at <https://mr-huzhifei.github.io/Huzfvpn/>.
 
 ## What's inside
 

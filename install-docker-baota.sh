@@ -79,7 +79,7 @@ validate_legacy_compose() {
 
 upgrade_compose() {
     awk -v legacy="$2" '
-        /^    image: / { sub(/\/huzfvpn:/, "/huzfvpn-new:") }
+        /^    image: / { sub(/\/huzfvpn-new:/, "/huzfvpn:") }
         /^    ports:$/ { print "    network_mode: host"; in_ports=1; next }
         in_ports && /^      - / { next }
         in_ports && /^      #/ { next }
@@ -117,7 +117,7 @@ if [[ -e "$compose_file" || -L "$compose_file" ]]; then
         fail 'Compose file contains unsupported or privileged configuration; only reviewed container settings are accepted.'
     fi
     candidate_compose="$compose_file"
-    if ((legacy)) || grep -q '^    image: ghcr\.io/mr-huzhifei/huzfvpn:' "$compose_file"; then
+    if ((legacy)) || grep -q '^    image: ghcr\.io/mr-huzhifei/huzfvpn-new:' "$compose_file"; then
         temporary_compose="$(mktemp "${install_dir}/.docker-compose.baota.yml.XXXXXX")" || fail 'Could not create a temporary Compose upgrade file.'
         upgrade_compose "$compose_file" "$legacy" > "$temporary_compose" || fail 'Could not upgrade the Compose file.'
         validate_host_compose "$temporary_compose" || fail 'Upgraded Compose file failed validation; the existing Compose file was left untouched.'
@@ -129,7 +129,7 @@ else
     cat > "$candidate_compose" <<'COMPOSE'
 services:
   huzf:
-    image: ghcr.io/mr-huzhifei/huzfvpn-new:latest
+    image: ghcr.io/mr-huzhifei/huzfvpn:latest
     container_name: huzf-baota
     restart: unless-stopped
     network_mode: host
@@ -162,7 +162,7 @@ for required in \
     './acme:/root/.acme.sh'; do
     grep -Fq -- "$required" "$candidate_compose" || fail "Compose file is missing required host-network or loopback listener setting: ${required}"
 done
-grep -Eq '^    image: ghcr\.io/mr-huzhifei/huzfvpn-new:(latest|v?[0-9]+\.[0-9]+\.[0-9]+)$' "$candidate_compose" || fail 'Compose file must use the Huzf image with latest or a stable semver tag.'
+grep -Eq '^    image: ghcr\.io/mr-huzhifei/huzfvpn:(latest|v?[0-9]+\.[0-9]+\.[0-9]+)$' "$candidate_compose" || fail 'Compose file must use the Huzf image with latest or a stable semver tag.'
 
 docker compose -f "$candidate_compose" config --quiet || fail 'Docker Compose configuration validation failed; no containers were changed.'
 docker compose -f "$candidate_compose" pull || fail 'Image pull failed; existing containers were left running.'

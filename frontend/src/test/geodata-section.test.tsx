@@ -7,27 +7,27 @@ import { HttpUtil, Msg } from '@/utils';
 
 const STANDARD_SOURCES = [
   {
-    url: 'https://github.com/Mr-huzhifei/Huzfvpn-new/releases/download/geodata-latest/geoip.dat',
+    url: 'https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geoip.dat',
     file: 'geoip.dat',
   },
   {
-    url: 'https://github.com/Mr-huzhifei/Huzfvpn-new/releases/download/geodata-latest/geosite.dat',
+    url: 'https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geosite.dat',
     file: 'geosite.dat',
   },
   {
-    url: 'https://github.com/Mr-huzhifei/Huzfvpn-new/releases/download/geodata-latest/geoip_IR.dat',
+    url: 'https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geoip_IR.dat',
     file: 'geoip_IR.dat',
   },
   {
-    url: 'https://github.com/Mr-huzhifei/Huzfvpn-new/releases/download/geodata-latest/geosite_IR.dat',
+    url: 'https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geosite_IR.dat',
     file: 'geosite_IR.dat',
   },
   {
-    url: 'https://github.com/Mr-huzhifei/Huzfvpn-new/releases/download/geodata-latest/geoip_RU.dat',
+    url: 'https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geoip_RU.dat',
     file: 'geoip_RU.dat',
   },
   {
-    url: 'https://github.com/Mr-huzhifei/Huzfvpn-new/releases/download/geodata-latest/geosite_RU.dat',
+    url: 'https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geosite_RU.dat',
     file: 'geosite_RU.dat',
   },
 ];

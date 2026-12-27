@@ -143,7 +143,7 @@ jobs:
           unzip "${XRAY_ASSET}"
           rm -f "${XRAY_ASSET}"
           rm -f geoip.dat geosite.dat
-          GEO_DATA_URL="https://github.com/Mr-huzhifei/Huzfvpn-new/releases/download/geodata-latest"
+          GEO_DATA_URL="https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest"
           fetch "${GEO_DATA_URL}/geoip.dat"
           fetch "${GEO_DATA_URL}/geosite.dat"
           fetch -O geoip_IR.dat "${GEO_DATA_URL}/geoip_IR.dat"
@@ -289,7 +289,7 @@ jobs:
           Expand-Archive -Path "Xray-windows-64.zip" -DestinationPath .
           Remove-Item "Xray-windows-64.zip"
           Remove-Item geoip.dat, geosite.dat -ErrorAction SilentlyContinue
-          $GeoDataUrl = "https://github.com/Mr-huzhifei/Huzfvpn-new/releases/download/geodata-latest"
+          $GeoDataUrl = "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest"
           Invoke-WebRequest @retry -Uri "$GeoDataUrl/geoip.dat" -OutFile "geoip.dat"
           Invoke-WebRequest @retry -Uri "$GeoDataUrl/geosite.dat" -OutFile "geosite.dat"
           Invoke-WebRequest @retry -Uri "$GeoDataUrl/geoip_IR.dat" -OutFile "geoip_IR.dat"

@@ -3,7 +3,7 @@
 <p align="center">自托管的代理管理面板，在一个界面管理入站、客户端、订阅和多台服务器。</p>
 
 <p align="center">
-  <a href="#快速安装"><strong>快速安装</strong></a>　·　<a href="https://mr-huzhifei.github.io/Huzfvpn-new/">中文文档</a>　·　<a href="https://github.com/Mr-huzhifei/Huzfvpn-new/wiki/ZH-Home">中文 Wiki</a>　·　<a href="https://github.com/Mr-huzhifei/Huzfvpn-new/releases/latest">下载稳定版</a>　·　<a href="#更新与备份">更新与备份</a>
+  <a href="#快速安装"><strong>快速安装</strong></a>　·　<a href="https://mr-huzhifei.github.io/Huzfvpn/">中文文档</a>　·　<a href="https://github.com/Mr-huzhifei/Huzfvpn/wiki/ZH-Home">中文 Wiki</a>　·　<a href="https://github.com/Mr-huzhifei/Huzfvpn/releases/latest">下载稳定版</a>　·　<a href="#更新与备份">更新与备份</a>
 </p>
 
 <img src="./media/huzf-dashboard-overview.png" alt="Huzf 面板：服务器状态、流量趋势与运行服务" width="100%">
@@ -17,10 +17,10 @@
 准备好 Linux、Docker 和 Compose v2，在要存放数据的目录执行：
 
 ```bash
-bash <(curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install-docker-baota.sh)
+bash <(curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-docker-baota.sh)
 ```
 
-脚本创建 `huzf-baota/`，使用宿主机网络。按[宝塔反向代理指南](https://mr-huzhifei.github.io/Huzfvpn-new/docs/operations/reverse-proxy/)配置回源：
+脚本创建 `huzf-baota/`，使用宿主机网络。按[宝塔反向代理指南](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/)配置回源：
 
 | 服务 | 宝塔反向代理目标 | 访问范围 |
 | --- | --- | --- |
@@ -35,14 +35,14 @@ bash <(curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main
 
 ```bash
 mkdir huzf && cd huzf &&
-curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/docker-compose.yml -o docker-compose.yml &&
+curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.yml -o docker-compose.yml &&
 docker compose pull huzf && docker compose up -d --no-build huzf
 ```
 
-启动后执行 `docker compose ps` 查看状态。镜像为 `ghcr.io/mr-huzhifei/huzfvpn-new:latest`，拉取失败时命令会停止，不会退回本地构建。默认使用 SQLite；如需 PostgreSQL，请参考[数据库配置](https://mr-huzhifei.github.io/Huzfvpn-new/docs/reference/database/)。
+启动后执行 `docker compose ps` 查看状态。镜像为 `ghcr.io/mr-huzhifei/huzfvpn:latest`，拉取失败时命令会停止，不会退回本地构建。默认使用 SQLite；如需 PostgreSQL，请参考[数据库配置](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/database/)。
 
 > [!IMPORTANT]
-> Docker 新建数据库的初始用户名和密码均为 `huzf`，已有数据库沿用原账号。请在受限网络中[首次登录](https://mr-huzhifei.github.io/Huzfvpn-new/docs/guide/first-login/)，立即改密并启用双重验证，再开放 HTTPS 访问。
+> Docker 新建数据库的初始用户名和密码均为 `huzf`，已有数据库沿用原账号。请在受限网络中[首次登录](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/first-login/)，立即改密并启用双重验证，再开放 HTTPS 访问。
 
 <details>
 <summary><strong>不使用 Docker：Linux 安装器</strong></summary>
@@ -50,13 +50,13 @@ docker compose pull huzf && docker compose up -d --no-build huzf
 快速安装最新稳定版：
 
 ```bash
-bash <(curl -fLs https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh)
+bash <(curl -fLs https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
 更适合生产环境的审阅式安装：
 
 ```bash
-curl -fL https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh -o install.sh
+curl -fL https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh -o install.sh
 less install.sh
 bash install.sh
 ```
@@ -64,8 +64,8 @@ bash install.sh
 安装指定版本时，在命令末尾附加发布标签，例如 `v2.0.0`。`dev-latest` 是来自 `main` 的滚动开发版，不建议生产环境使用：
 
 ```bash
-bash <(curl -fLs https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh) v2.0.0
-bash <(curl -fLs https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh) dev-latest
+bash <(curl -fLs https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) v2.0.0
+bash <(curl -fLs https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) dev-latest
 ```
 
 安装器会生成随机用户名、密码、面板端口和 Web 根路径，并将结果写入 `/etc/huzf/install-result.env`。该文件权限为 `600`，请保存后立即修改密码。
@@ -78,7 +78,7 @@ bash <(curl -fLs https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/
 独立脚本会直接校验并安装发布包。以 root 身份下载并审阅，执行时只需这个文件。新装使用 SQLite，用户名为 `huzf`，随机密码保存在 `/etc/huzf/install-result.env`（`0600`）。仅允许管理设备访问面板。
 
 ```sh
-curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install-native.sh -o install-native.sh
+curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh -o install-native.sh
 sh install-native.sh --help
 ```
 
@@ -134,10 +134,10 @@ HUZF_TLS_MODE=http HUZF_ACME_EMAIL=admin@example.org \
 没有 TTY 时安装器会自动进入无人值守模式。也可以显式设置 `XUI_NONINTERACTIVE=1`：这是安装器保留的兼容变量，运行时配置仍建议使用 `HUZF_*` 变量。
 
 ```bash
-XUI_NONINTERACTIVE=1 bash <(curl -fLs https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh)
+XUI_NONINTERACTIVE=1 bash <(curl -fLs https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
-生成的凭据写入 `/etc/huzf/install-result.env`。云端示例见 [`deploy/`](https://github.com/Mr-huzhifei/Huzfvpn-new/tree/main/deploy)。自动化部署时请通过安全的 secret 管理方式传递敏感变量，不要把密码、API token 或订阅链接提交到仓库。
+生成的凭据写入 `/etc/huzf/install-result.env`。云端示例见 [`deploy/`](https://github.com/Mr-huzhifei/Huzfvpn/tree/main/deploy)。自动化部署时请通过安全的 secret 管理方式传递敏感变量，不要把密码、API token 或订阅链接提交到仓库。
 
 </details>
 
@@ -158,9 +158,9 @@ docker compose -f docker-compose.baota.yml up -d --no-build huzf
 docker compose pull huzf && docker compose up -d --no-build huzf
 ```
 
-如果使用旧版 Compose 文件，先备份配置，再把 `huzf` 服务的旧 `image:` 或 `build:` 及其子项替换为 `image: ghcr.io/mr-huzhifei/huzfvpn-new:latest`，保留原端口、挂载和环境变量。固定版本可用 `:v2.0.0`。
+如果使用旧版 Compose 文件，先备份配置，再把 `huzf` 服务的旧 `image:` 或 `build:` 及其子项替换为 `image: ghcr.io/mr-huzhifei/huzfvpn:latest`，保留原端口、挂载和环境变量。固定版本可用 `:v2.0.0`。
 
-**Linux 原生安装**：备份 `/etc/huzf/` 和自定义证书，执行 `huzf update` 更新稳定版，`huzf status` 查看状态。`huzf update-dev` 切换到滚动开发版。卸载会删除数据，请先阅读[更新与卸载指南](https://mr-huzhifei.github.io/Huzfvpn-new/docs/guide/update-uninstall/)。
+**Linux 原生安装**：备份 `/etc/huzf/` 和自定义证书，执行 `huzf update` 更新稳定版，`huzf status` 查看状态。`huzf update-dev` 切换到滚动开发版。卸载会删除数据，请先阅读[更新与卸载指南](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/update-uninstall/)。
 
 ## 功能与界面
 
@@ -198,15 +198,15 @@ docker compose pull huzf && docker compose up -d --no-build huzf
 
 | 主题 | 文档 |
 | --- | --- |
-| 安装与首次登录 | [安装指南](https://mr-huzhifei.github.io/Huzfvpn-new/docs/guide/installation/) · [首次登录](https://mr-huzhifei.github.io/Huzfvpn-new/docs/guide/first-login/) |
-| 更新与卸载 | [更新与卸载](https://mr-huzhifei.github.io/Huzfvpn-new/docs/guide/update-uninstall/) |
-| 协议与订阅 | [入站配置](https://mr-huzhifei.github.io/Huzfvpn-new/docs/config/inbounds/) · [订阅配置](https://mr-huzhifei.github.io/Huzfvpn-new/docs/config/subscription/) |
-| 反向代理与多节点 | [反向代理](https://mr-huzhifei.github.io/Huzfvpn-new/docs/operations/reverse-proxy/) · [多节点](https://mr-huzhifei.github.io/Huzfvpn-new/docs/operations/multi-node/) |
-| 参考与排错 | [环境变量](https://mr-huzhifei.github.io/Huzfvpn-new/docs/reference/env-vars/) · [API 文档](https://mr-huzhifei.github.io/Huzfvpn-new/docs/reference/api/) · [常见问题](https://mr-huzhifei.github.io/Huzfvpn-new/docs/help/faq/) |
+| 安装与首次登录 | [安装指南](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/installation/) · [首次登录](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/first-login/) |
+| 更新与卸载 | [更新与卸载](https://mr-huzhifei.github.io/Huzfvpn/docs/guide/update-uninstall/) |
+| 协议与订阅 | [入站配置](https://mr-huzhifei.github.io/Huzfvpn/docs/config/inbounds/) · [订阅配置](https://mr-huzhifei.github.io/Huzfvpn/docs/config/subscription/) |
+| 反向代理与多节点 | [反向代理](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/reverse-proxy/) · [多节点](https://mr-huzhifei.github.io/Huzfvpn/docs/operations/multi-node/) |
+| 参考与排错 | [环境变量](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/env-vars/) · [API 文档](https://mr-huzhifei.github.io/Huzfvpn/docs/reference/api/) · [常见问题](https://mr-huzhifei.github.io/Huzfvpn/docs/help/faq/) |
 
 请勿在公开问题中粘贴密码、私钥、令牌或完整订阅链接。安全问题按[安全策略](SECURITY.md)报告。
 
-[提交问题](https://github.com/Mr-huzhifei/Huzfvpn-new/issues) · [贡献指南](CONTRIBUTING.md) · [GPL-3.0 许可证](LICENSE) · [第三方声明](.github/geodata-THIRD-PARTY-NOTICES.txt)
+[提交问题](https://github.com/Mr-huzhifei/Huzfvpn/issues) · [贡献指南](CONTRIBUTING.md) · [GPL-3.0 许可证](LICENSE) · [第三方声明](.github/geodata-THIRD-PARTY-NOTICES.txt)
 
 ---
 

@@ -23,20 +23,20 @@ service, and installs the `huzf` management command. Save the values printed at
 the end of installation.
 
 ```bash title="latest stable"
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
 Install a **specific release** by appending its tag:
 
 ```bash title="pinned release"
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh) v2.0.0
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) v2.0.0
 ```
 
 To install the rolling **dev** build (a per-commit pre-release from `main`, not a
 stable release), pass `dev-latest`:
 
 ```bash title="rolling dev build"
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh) dev-latest
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh) dev-latest
 ```
 
 After installation, run `huzf` to open the
@@ -47,13 +47,13 @@ to [First login](/docs/guide/first-login).
 
 <Tab value="Docker">
 
-The default Compose file pulls the prebuilt `ghcr.io/mr-huzhifei/huzfvpn-new:latest` image, uses
+The default Compose file pulls the prebuilt `ghcr.io/mr-huzhifei/huzfvpn:latest` image, uses
 SQLite, and publishes port `2053` on all host interfaces. Restrict access first.
 For Baota, use the separate instructions below instead.
 
 ```bash
 mkdir huzf && cd huzf &&
-curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/docker-compose.yml -o docker-compose.yml &&
+curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.yml -o docker-compose.yml &&
 docker compose pull huzf && docker compose up -d --no-build huzf
 ```
 
@@ -69,7 +69,7 @@ Compose file to a dedicated deployment directory and start it:
 
 ```bash
 mkdir -p huzf-baota && cd huzf-baota
-curl -fLo docker-compose.baota.yml https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/docker-compose.baota.yml
+curl -fLo docker-compose.baota.yml https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.baota.yml
 mkdir -p db cert acme
 docker compose -f docker-compose.baota.yml pull
 docker compose -f docker-compose.baota.yml up -d
@@ -100,7 +100,7 @@ bans are logged but not applied.
 <Tab value="Manual">
 
 For advanced setups, download the archive for your operating system and
-architecture from the [Huzf releases page](https://github.com/Mr-huzhifei/Huzfvpn-new/releases),
+architecture from the [Huzf releases page](https://github.com/Mr-huzhifei/Huzfvpn/releases),
 extract it, and run the binary as a service. The install script automates the
 usual setup steps, so use it unless you need a manual deployment.
 
@@ -134,10 +134,10 @@ The installer runs non-interactively for automation when it has no TTY. Set
 written to the root-only file `/etc/huzf/install-result.env`.
 
 ```bash
-XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh)
+XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
-The repository's [`deploy/`](https://github.com/Mr-huzhifei/Huzfvpn-new/tree/main/deploy)
+The repository's [`deploy/`](https://github.com/Mr-huzhifei/Huzfvpn/tree/main/deploy)
 directory contains cloud-init examples for unattended deployment.
 
 ## Next steps

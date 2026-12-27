@@ -8,9 +8,9 @@
 <p align="center"><strong>Gelen bağlantıları, istemcileri, abonelikleri ve çok sunuculu düğümleri tek panelden yönetin.</strong><br>Kendi altyapınızda çalıştırın; Huzf, Xray-core'u ayrı bir runtime olarak yapılandırıp yönetir.</p>
 
 <p>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn-new/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn-new?style=for-the-badge&logo=github&logoColor=white" alt="En son kararlı sürüm"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn-new/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn-new/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="CI durumu"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn-new/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn-new/docker.yml?branch=main&style=for-the-badge&logo=docker&logoColor=white&label=Docker" alt="Docker derlemesi"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn?style=for-the-badge&logo=github&logoColor=white" alt="En son kararlı sürüm"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="CI durumu"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/docker.yml?branch=main&style=for-the-badge&logo=docker&logoColor=white&label=Docker" alt="Docker derlemesi"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2563EB?style=for-the-badge&logo=gnu&logoColor=white" alt="GPL-3.0 lisansı"></a>
 </p>
 
@@ -79,7 +79,7 @@ Ortamınıza uygun dağıtım yöntemini seçin. Kurulum betiklerini desteklenen
 ### Genel Linux kurulum aracı
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
 Belirli bir sürümü kurmak için komuta sürüm etiketini ekleyin; örneğin `v2.0.0`. Sürekli güncellenen geliştirme sürümü için `dev-latest` kullanın. Kurulum aracı ilk giriş bilgilerini oluşturur; bunları kurulum çıktısından veya korumalı sonuç dosyasından alın ve ilk girişten sonra parolayı değiştirin.
@@ -87,7 +87,7 @@ Belirli bir sürümü kurmak için komuta sürüm etiketini ekleyin; örneğin `
 ### Yerel HTTPS: Debian / Ubuntu / Alpine
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install-native.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
 Kurulum aracı yerel TCP `443` portunda HTTPS yapılandırır ve IP SAN içeren kendinden imzalı bir sertifika oluşturur. Bu yerel kurulum aracı sabit `huzf` / `huzf` giriş bilgilerini kullanır; ilk girişten hemen sonra parolayı değiştirin ve varsayılan parolayla paneli internete açmayın. Sağlayıcınız başka bir genel portu yerel `443` portuna yönlendiriyorsa `HUZF_SSL_PUBLIC_PORT` değerini bu genel porta ayarlayın. Tarayıcılar kendinden imzalı sertifikalara varsayılan olarak güvenmez; sertifikayı istemci cihazlarda açıkça güvenilir olarak işaretleyin.
@@ -95,7 +95,7 @@ Kurulum aracı yerel TCP `443` portunda HTTPS yapılandırır ve IP SAN içeren 
 ### Docker + Baota
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install-docker-baota.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-docker-baota.sh)
 ```
 
 `huzf-baota/` dizininin oluşturulmasını istediğiniz klasörden çalıştırın. Kurulum aracı Compose yığınını başlatır ve Baota Nginx için ters proxy yapılandırmasını gösterir. Panel (`2053/tcp`) ve abonelik hizmeti (`2096/tcp`) varsayılan olarak yalnızca ana makinenin loopback arayüzüne bağlanır; veriler `db/`, `cert/` ve `acme/` dizinlerinde saklanır. Yalnızca istemcilerinizin ihtiyaç duyduğu proxy giriş portlarını yayımlayın.
@@ -127,10 +127,10 @@ Panel kontrol ve işletimden sorumludur; proxy runtime'ları kendi yaşam döng�
 
 | Konu | Kaynaklar |
 | --- | --- |
-| Kurulum ve ilk giriş | [Kurulum rehberi](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/guide/installation/) · [İlk giriş](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/guide/first-login/) |
-| Protokoller ve abonelikler | [Gelen bağlantı yapılandırması](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/config/inbounds/) · [Abonelikler](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/config/subscription/) |
-| Ters proxy ve düğümler | [Ters proxy](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/operations/reverse-proxy/) · [Çoklu düğüm](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/operations/multi-node/) |
-| Başvuru ve sorun giderme | [Ortam değişkenleri](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/reference/api/) · [SSS](https://mr-huzhifei.github.io/Huzfvpn-new/en/docs/help/faq/) |
+| Kurulum ve ilk giriş | [Kurulum rehberi](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/installation/) · [İlk giriş](https://mr-huzhifei.github.io/Huzfvpn/en/docs/guide/first-login/) |
+| Protokoller ve abonelikler | [Gelen bağlantı yapılandırması](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/inbounds/) · [Abonelikler](https://mr-huzhifei.github.io/Huzfvpn/en/docs/config/subscription/) |
+| Ters proxy ve düğümler | [Ters proxy](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/reverse-proxy/) · [Çoklu düğüm](https://mr-huzhifei.github.io/Huzfvpn/en/docs/operations/multi-node/) |
+| Başvuru ve sorun giderme | [Ortam değişkenleri](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/en/docs/reference/api/) · [SSS](https://mr-huzhifei.github.io/Huzfvpn/en/docs/help/faq/) |
 
 Tarayıcı içindeki yapılandırma araçları yerel çalışır. Etkileşimsiz bulut dağıtım örnekleri [`deploy/cloud-init/`](deploy/cloud-init/) dizinindedir. Genel kurulum aracı TTY yoksa veya `XUI_NONINTERACTIVE=1` ayarlanmışsa etkileşimsiz çalışır.
 
@@ -138,8 +138,8 @@ Tarayıcı içindeki yapılandırma araçları yerel çalışır. Etkileşimsiz 
 
 - [Katkı rehberi](CONTRIBUTING.md)
 - [Güvenlik politikası](SECURITY.md)
-- [Sürümler](https://github.com/Mr-huzhifei/Huzfvpn-new/releases)
-- [Sorunlar ve geri bildirim](https://github.com/Mr-huzhifei/Huzfvpn-new/issues)
+- [Sürümler](https://github.com/Mr-huzhifei/Huzfvpn/releases)
+- [Sorunlar ve geri bildirim](https://github.com/Mr-huzhifei/Huzfvpn/issues)
 
 ## Lisans
 

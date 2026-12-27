@@ -24,7 +24,7 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302
         with:
           images: |
-            ghcr.io/mr-huzhifei/huzfvpn-new
+            ghcr.io/mr-huzhifei/huzfvpn
           tags: |
             type=ref,event=branch
             type=ref,event=tag

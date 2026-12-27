@@ -8,9 +8,9 @@
 <p align="center"><strong>Одна панель для входящих подключений, клиентов, подписок и нескольких серверных узлов.</strong><br>Размещайте её на собственной инфраструктуре; Huzf настраивает и обслуживает Xray-core как отдельный runtime.</p>
 
 <p>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn-new/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn-new?style=for-the-badge&logo=github&logoColor=white" alt="Последний стабильный релиз"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn-new/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn-new/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="Статус CI"></a>
-  <a href="https://github.com/Mr-huzhifei/Huzfvpn-new/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn-new/docker.yml?branch=main&style=for-the-badge&logo=docker&logoColor=white&label=Docker" alt="Сборка Docker"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/releases"><img src="https://img.shields.io/github/v/release/mr-huzhifei/huzfvpn?style=for-the-badge&logo=github&logoColor=white" alt="Последний стабильный релиз"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="Статус CI"></a>
+  <a href="https://github.com/Mr-huzhifei/Huzfvpn/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/mr-huzhifei/huzfvpn/docker.yml?branch=main&style=for-the-badge&logo=docker&logoColor=white&label=Docker" alt="Сборка Docker"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2563EB?style=for-the-badge&logo=gnu&logoColor=white" alt="Лицензия GPL-3.0"></a>
 </p>
 
@@ -79,7 +79,7 @@ Huzf объединяет настройку прокси, управление 
 ### Общий установщик для Linux
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install.sh)
 ```
 
 Чтобы установить конкретный релиз, укажите его тег после команды, например `v2.0.0`. Для постоянно обновляемой версии разработки используйте `dev-latest`. Установщик создаёт начальные учётные данные; получите их из вывода установки или защищённого файла результатов и смените пароль после первого входа.
@@ -87,7 +87,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/i
 ### Нативный HTTPS: Debian / Ubuntu / Alpine
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install-native.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-native.sh)
 ```
 
 Установщик настраивает HTTPS на локальном TCP-порту `443` и создаёт самоподписанный сертификат с IP SAN. Этот нативный установщик использует фиксированные учётные данные `huzf` / `huzf`; сразу после первого входа смените пароль и не открывайте панель в интернете с паролем по умолчанию. Если провайдер перенаправляет другой внешний порт на локальный `443`, задайте этот внешний порт в `HUZF_SSL_PUBLIC_PORT`. Браузеры по умолчанию не доверяют самоподписанным сертификатам; явно добавьте сертификат в доверенные на клиентских устройствах.
@@ -95,7 +95,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/i
 ### Docker + Baota
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/install-docker-baota.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-docker-baota.sh)
 ```
 
 Запустите установщик из каталога, где нужно создать `huzf-baota/`. Он запускает Compose и выводит конфигурацию обратного прокси Nginx для Baota. Панель (`2053/tcp`) и подписки (`2096/tcp`) по умолчанию привязаны только к loopback хоста; данные сохраняются в `db/`, `cert/` и `acme/`. Публикуйте только те входящие порты прокси, которые нужны клиентам.
@@ -127,10 +127,10 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/i
 
 | Тема | Материалы |
 | --- | --- |
-| Установка и первый вход | [Руководство по установке](https://mr-huzhifei.github.io/Huzfvpn-new/ru/docs/guide/installation/) · [Первый вход](https://mr-huzhifei.github.io/Huzfvpn-new/ru/docs/guide/first-login/) |
-| Протоколы и подписки | [Настройка входящих подключений](https://mr-huzhifei.github.io/Huzfvpn-new/ru/docs/config/inbounds/) · [Подписки](https://mr-huzhifei.github.io/Huzfvpn-new/ru/docs/config/subscription/) |
-| Обратный прокси и узлы | [Обратный прокси](https://mr-huzhifei.github.io/Huzfvpn-new/ru/docs/operations/reverse-proxy/) · [Несколько узлов](https://mr-huzhifei.github.io/Huzfvpn-new/ru/docs/operations/multi-node/) |
-| Справка и устранение неполадок | [Переменные окружения](https://mr-huzhifei.github.io/Huzfvpn-new/ru/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn-new/ru/docs/reference/api/) · [FAQ](https://mr-huzhifei.github.io/Huzfvpn-new/ru/docs/help/faq/) |
+| Установка и первый вход | [Руководство по установке](https://mr-huzhifei.github.io/Huzfvpn/ru/docs/guide/installation/) · [Первый вход](https://mr-huzhifei.github.io/Huzfvpn/ru/docs/guide/first-login/) |
+| Протоколы и подписки | [Настройка входящих подключений](https://mr-huzhifei.github.io/Huzfvpn/ru/docs/config/inbounds/) · [Подписки](https://mr-huzhifei.github.io/Huzfvpn/ru/docs/config/subscription/) |
+| Обратный прокси и узлы | [Обратный прокси](https://mr-huzhifei.github.io/Huzfvpn/ru/docs/operations/reverse-proxy/) · [Несколько узлов](https://mr-huzhifei.github.io/Huzfvpn/ru/docs/operations/multi-node/) |
+| Справка и устранение неполадок | [Переменные окружения](https://mr-huzhifei.github.io/Huzfvpn/ru/docs/reference/env-vars/) · [API](https://mr-huzhifei.github.io/Huzfvpn/ru/docs/reference/api/) · [FAQ](https://mr-huzhifei.github.io/Huzfvpn/ru/docs/help/faq/) |
 
 Инструменты настройки в браузере работают локально. Примеры автоматического облачного развёртывания находятся в [`deploy/cloud-init/`](deploy/cloud-init/); общий установщик запускается без вопросов при отсутствии TTY или с `XUI_NONINTERACTIVE=1`.
 
@@ -138,8 +138,8 @@ bash <(curl -Ls https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn-new/main/i
 
 - [Руководство для участников](CONTRIBUTING.md)
 - [Политика безопасности](SECURITY.md)
-- [Релизы](https://github.com/Mr-huzhifei/Huzfvpn-new/releases)
-- [Ошибки и предложения](https://github.com/Mr-huzhifei/Huzfvpn-new/issues)
+- [Релизы](https://github.com/Mr-huzhifei/Huzfvpn/releases)
+- [Ошибки и предложения](https://github.com/Mr-huzhifei/Huzfvpn/issues)
 
 ## Лицензия
 

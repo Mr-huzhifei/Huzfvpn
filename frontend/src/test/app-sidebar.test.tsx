@@ -91,7 +91,7 @@ test('opens the project GitHub Pages documentation from the sidebar', async () =
   fireEvent.mouseEnter(view.container.querySelector('.ant-sidebar')!);
 
   expect(screen.getByRole('link', { name: 'Documentation' }).getAttribute('href')).toBe(
-    'https://mr-huzhifei.github.io/Huzfvpn-new/',
+    'https://mr-huzhifei.github.io/Huzfvpn/',
   );
 });
 
