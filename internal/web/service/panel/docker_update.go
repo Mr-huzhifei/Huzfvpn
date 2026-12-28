@@ -2,6 +2,7 @@ package panel
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"io"
 	"net"
@@ -28,7 +29,8 @@ func dockerUpdaterAvailable(path string) bool {
 }
 
 func requestDockerUpdate(path string) (int64, error) {
-	connection, err := net.DialTimeout("unix", path, 2*time.Second)
+	dialer := net.Dialer{Timeout: 2 * time.Second}
+	connection, err := dialer.DialContext(context.Background(), "unix", path)
 	if err != nil {
 		return 0, fmt.Errorf("Docker host updater unavailable; check huzf-compose-update.socket (Compose) or huzf-update.socket (Baota) on the host")
 	}

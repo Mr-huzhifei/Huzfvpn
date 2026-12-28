@@ -46,7 +46,7 @@ export default function PanelUpdateModal({
 }: PanelUpdateModalProps) {
   const { t } = useTranslation();
   const [modal, contextHolder] = Modal.useModal();
-  const { message } = App.useApp();
+  const { message: messageApi } = App.useApp();
   const [channelBusy, setChannelBusy] = useState(false);
   const docker = info.channel === 'docker';
   const canUpdate = docker ? !!info.dockerUpdateEnabled : info.updateAvailable;
@@ -111,7 +111,7 @@ export default function PanelUpdateModal({
       onBusy({ busy: false });
     }
     if (outcome === 'success') {
-      if (docker) message.success(t('pages.index.panelUpToDate'));
+      if (docker) messageApi.success(t('pages.index.panelUpToDate'));
       await PromiseUtil.sleep(docker ? 1600 : 800);
       window.location.reload();
       return;

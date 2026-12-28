@@ -64,8 +64,8 @@ _openapi:
       title: List Xray binary versions available for install on this host.
       url: '#list-xray-binary-versions-available-for-install-on-this-host'
     - depth: 2
-      title: Check whether a newer Huzf release is available on GitHub.
-      url: '#check-whether-a-newer-huzf-release-is-available-on-github'
+      title: Check for a Huzf release or report Docker host updater availability.
+      url: '#check-for-a-huzf-release-or-report-docker-host-updater-availability'
     - depth: 2
       title: Report the outcome of the most recently launched panel self-update (see
         POST updatePanel). Compare the returned runId against the one
@@ -124,9 +124,10 @@ _openapi:
         newest release.
       url: '#download-and-install-the-specified-xray-version-pass-latest-for-the-newest-release'
     - depth: 2
-      title: Self-update the panel to the latest version. The server restarts on
-        success. Bearer-token callers need admin or node-admin scope.
-      url: '#self-update-the-panel-to-the-latest-version-the-server-restarts-on-success-bearer-token-callers-need-admin-or-node-admin-scope'
+      title: Start a panel update and return its runId. Supported Docker hosts check
+        the stable image and recreate the service only when it changes.
+        Bearer-token callers need admin or node-admin scope.
+      url: '#start-a-panel-update-and-return-its-runid-supported-docker-hosts-check-the-stable-image-and-recreate-the-service-only-when-it-changes-bearer-token-callers-need-admin-or-node-admin-scope'
     - depth: 2
       title: Toggle the panel update channel between stable and the rolling per-commit
         dev release. Only effective on dev builds.
@@ -237,8 +238,8 @@ _openapi:
         id: time-series-of-observatory-probe-results-for-one-outbound-tag-same-t-v-shape-as-the-other-history-endpoints
       - content: List Xray binary versions available for install on this host.
         id: list-xray-binary-versions-available-for-install-on-this-host
-      - content: Check whether a newer Huzf release is available on GitHub.
-        id: check-whether-a-newer-huzf-release-is-available-on-github
+      - content: Check for a Huzf release or report Docker host updater availability.
+        id: check-for-a-huzf-release-or-report-docker-host-updater-availability
       - content: Report the outcome of the most recently launched panel self-update (see
           POST updatePanel). Compare the returned runId against the one
           updatePanel returned to tell this run apart from a stale result.
@@ -282,9 +283,10 @@ _openapi:
       - content: Download and install the specified Xray version. Pass "latest" for the
           newest release.
         id: download-and-install-the-specified-xray-version-pass-latest-for-the-newest-release
-      - content: Self-update the panel to the latest version. The server restarts on
-          success. Bearer-token callers need admin or node-admin scope.
-        id: self-update-the-panel-to-the-latest-version-the-server-restarts-on-success-bearer-token-callers-need-admin-or-node-admin-scope
+      - content: Start a panel update and return its runId. Supported Docker hosts check
+          the stable image and recreate the service only when it changes.
+          Bearer-token callers need admin or node-admin scope.
+        id: start-a-panel-update-and-return-its-runid-supported-docker-hosts-check-the-stable-image-and-recreate-the-service-only-when-it-changes-bearer-token-callers-need-admin-or-node-admin-scope
       - content: Toggle the panel update channel between stable and the rolling
           per-commit dev release. Only effective on dev builds.
         id: toggle-the-panel-update-channel-between-stable-and-the-rolling-per-commit-dev-release-only-effective-on-dev-builds
