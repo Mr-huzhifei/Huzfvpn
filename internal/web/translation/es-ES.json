@@ -172,6 +172,8 @@
       "panelUpdateDesc": "Esto actualizará huzf a la última versión y reiniciará el servicio del panel.",
       "currentPanelVersion": "Versión actual del panel",
       "latestPanelVersion": "Última versión del panel",
+      "targetPanelVersion": "Elige o escribe una versión",
+      "panelVersionConfirm": "¿Instalar #version# solo esta vez? Haz una copia de seguridad antes. Las versiones anteriores podrían no leer tus datos.",
       "panelUpToDate": "El panel está actualizado",
       "devChannel": "Canal de desarrollo",
       "devChannelWarning": "Las compilaciones de desarrollo siguen cada commit en main y no son versiones estables; no hay reversión automática.",

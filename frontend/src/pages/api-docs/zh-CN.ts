@@ -354,8 +354,10 @@ export const zhCNApiDocTranslations: ApiDocTranslations = {
     'xrAlloc | xrSys | xrHeapObjects | xrNumGC | xrPauseNs.':
       'Xray 指标：xrAlloc、xrSys、xrHeapObjects、xrNumGC、xrPauseNs。',
     'Outbound tag from the observatory config.': '来自 observatory 配置的 outbound tag。',
-    'Use nodes to check the release channel for managed nodes instead of this host.':
-      '传入 nodes 时，检查受管节点的发布通道而非本机更新服务。',
+    'Use nodes to check managed nodes, or versions to list recent stable release tags instead of host status.':
+      '传入 nodes 检查受管节点；传入 versions 返回近期稳定版本标签列表，而非本机状态。',
+    'Stable version for this run only (e.g. v2.0.0). Do not combine with dev. Docker requires a compatible host updater and uses the numeric image tag.':
+      '仅本次使用的稳定版本（如 v2.0.0），不可与 dev 同传。Docker 需更新宿主机更新器，使用不带 v 的镜像标签。',
     'Xray tag (e.g. v25.10.31) or "latest".': 'Xray tag（例如 v25.10.31）或 "latest"。',
     "Override this run's channel. Docker rejects dev=true. Omit to use the default channel.":
       '覆盖本次更新通道。Docker 不支持 dev=true；省略则使用默认通道。',
@@ -869,7 +871,7 @@ export const zhCNApiDocTranslations: ApiDocTranslations = {
     'POST /panel/api/server/installXray/:version':
       '下载并安装指定版本的 Xray；使用 latest 安装最新版。',
     'POST /panel/api/server/updatePanel':
-      '发起面板更新并返回 runId。受支持的 Docker 部署仅在稳定版镜像变化时重建容器，不支持 dev=true。',
+      '发起面板更新并返回 runId。可用 version 指定稳定版本。Docker 仅在镜像变化时重建容器，不支持 dev=true。',
     'POST /panel/api/server/setUpdateChannel':
       '在 stable 和按提交滚动发布的 dev 更新通道之间切换；仅 dev 构建有效。',
     'POST /panel/api/server/updateGeofile': '更新默认 GeoIP 和 GeoSite 数据文件。',

@@ -76,6 +76,7 @@ type PanelUpdateStatus struct {
 var (
 	releaseCommitRegex  = regexp.MustCompile(`(?i)commit=([0-9a-f]{7,40})`)
 	releaseVersionRegex = regexp.MustCompile(`(?m)^version=v?([0-9]+\.[0-9]+\.[0-9]+)\r?$`)
+	stableTagRegex      = regexp.MustCompile(`^v?[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}$`)
 )
 
 // updateMu guards updateRunning/updateStarted/updateRunID/updatePID, which
@@ -204,14 +205,34 @@ func getDevUpdateInfo() (*PanelUpdateInfo, error) {
 // setting. Returns the run ID to pass to GetUpdateStatus so the caller can
 // tell this run's result apart from a stale one.
 func (s *PanelService) StartUpdate() (int64, error) {
-	return s.startUpdate(!inDocker() && devChannelActive())
+	return s.StartUpdateChannel(!inDocker() && devChannelActive())
 }
 
 // StartUpdateChannel runs the updater against an explicitly chosen channel,
 // overriding the local dev-channel setting. Used by the master node updater so
 // a node can be moved to the dev channel from the central panel.
 func (s *PanelService) StartUpdateChannel(dev bool) (int64, error) {
-	return s.startUpdate(dev)
+	if dev {
+		return s.startUpdate(devReleaseTag)
+	}
+	return s.startUpdate("")
+}
+
+func (s *PanelService) StartUpdateVersion(tag string) (int64, error) {
+	if !stableTagRegex.MatchString(tag) {
+		return 0, fmt.Errorf("expected a stable panel version such as v2.0.0")
+	}
+	tag = "v" + version.Normalize(tag)
+	if !inDocker() {
+		release, err := fetchPanelRelease(tag)
+		if err != nil {
+			return 0, err
+		}
+		if release.TagName != tag || release.Prerelease {
+			return 0, fmt.Errorf("not a published stable panel release: %s", tag)
+		}
+	}
+	return s.startUpdate(tag)
 }
 
 // GetUpdateStatus reports the outcome of the most recently launched panel
@@ -239,12 +260,12 @@ func (s *PanelService) GetUpdateStatus() *PanelUpdateStatus {
 	return &status
 }
 
-func (s *PanelService) startUpdate(useDev bool) (int64, error) {
+func (s *PanelService) startUpdate(updateTag string) (int64, error) {
 	if inDocker() {
-		if useDev {
+		if updateTag == devReleaseTag {
 			return 0, fmt.Errorf("Docker updates only support the configured stable image")
 		}
-		return requestDockerUpdate(dockerUpdateSocket)
+		return requestDockerUpdate(dockerUpdateSocket, version.Normalize(updateTag))
 	}
 	runID := time.Now().UnixNano()
 	if !acquireUpdateSlot(runID) {
@@ -274,10 +295,6 @@ func (s *PanelService) startUpdate(useDev bool) (int64, error) {
 	statusFile := config.GetUpdateStatusFilePath()
 
 	mainFolder, serviceFolder := resolveUpdateFolders()
-	updateTag := ""
-	if useDev {
-		updateTag = devReleaseTag
-	}
 	updateScript := fmt.Sprintf("set -e; trap 'rm -f %s' EXIT; %s %s", shellQuote(scriptPath), shellQuote(bash), shellQuote(scriptPath))
 	runIDEnv := "XUI_UPDATE_RUN_ID=" + strconv.FormatInt(runID, 10)
 	statusFileEnv := "XUI_UPDATE_STATUS_FILE=" + statusFile
@@ -468,29 +485,51 @@ func fetchLatestPanelVersion() (string, error) {
 // fetchPanelRelease fetches a release from GitHub. An empty tag resolves the
 // latest stable release; a non-empty tag (e.g. dev-latest) resolves that tag.
 func fetchPanelRelease(tag string) (*service.Release, error) {
-	url := "https://api.github.com/repos/" + panelRepo + "/releases/latest"
+	path := "/latest"
 	if tag != "" {
-		url = "https://api.github.com/repos/" + panelRepo + "/releases/tags/" + tag
+		path = "/tags/" + tag
 	}
-	client := (&service.SettingService{}).NewProxiedHTTPClient(10 * time.Second)
-	req, reqErr := http.NewRequestWithContext(context.Background(), http.MethodGet, url, nil)
-	if reqErr != nil {
-		return nil, reqErr
-	}
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("GitHub API returned status %d: %s", resp.StatusCode, resp.Status)
-	}
-
 	var release service.Release
-	if err := json.NewDecoder(io.LimitReader(resp.Body, maxPanelReleaseBytes)).Decode(&release); err != nil {
+	if err := readPanelReleases(context.Background(), path, maxPanelReleaseBytes, &release); err != nil {
 		return nil, err
 	}
 	return &release, nil
+}
+
+func (s *PanelService) StableVersions(ctx context.Context) ([]string, error) {
+	var releases []service.Release
+	if err := readPanelReleases(ctx, "?per_page=50", 8<<20, &releases); err != nil {
+		return nil, err
+	}
+	return stableVersions(releases), nil
+}
+
+func stableVersions(releases []service.Release) []string {
+	tags := make([]string, 0, len(releases))
+	for _, release := range releases {
+		if !release.Prerelease && strings.HasPrefix(release.TagName, "v") && stableTagRegex.MatchString(release.TagName) {
+			tags = append(tags, release.TagName)
+		}
+	}
+	return tags
+}
+
+func readPanelReleases(ctx context.Context, path string, limit int64, result any) error {
+	url := "https://api.github.com/repos/" + panelRepo + "/releases" + path
+	client := (&service.SettingService{}).NewProxiedHTTPClient(10 * time.Second)
+	req, reqErr := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if reqErr != nil {
+		return reqErr
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("GitHub API returned status %d: %s", resp.StatusCode, resp.Status)
+	}
+	return json.NewDecoder(io.LimitReader(resp.Body, limit)).Decode(result)
 }
 
 // extractReleaseCommit reads the build commit recorded in the dev release: first

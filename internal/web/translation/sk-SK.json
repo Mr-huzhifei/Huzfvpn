@@ -172,6 +172,8 @@
       "panelUpdateDesc": "Aktualizuje sa samotný huzf na najnovšie vydanie a reštartuje sa služba panelu.",
       "currentPanelVersion": "Aktuálna verzia panelu",
       "latestPanelVersion": "Najnovšia verzia panelu",
+      "targetPanelVersion": "Vyberte alebo zadajte verziu",
+      "panelVersionConfirm": "Nainštalovať #version# iba tentoraz? Najprv zálohujte dáta. Staršie verzie ich nemusia vedieť prečítať.",
       "panelUpToDate": "Panel je aktuálny",
       "devChannel": "Vývojové vydania",
       "devChannelWarning": "Vývojové zostavy sledujú každú zmenu vo vetve main a nie sú stabilnými vydaniami. Automatický návrat na staršiu verziu nie je dostupný.",

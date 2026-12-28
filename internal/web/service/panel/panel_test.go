@@ -372,6 +372,22 @@ func TestGetUpdateStatus(t *testing.T) {
 	}
 }
 
+func TestStableVersions(t *testing.T) {
+	releases := []service.Release{
+		{TagName: "dev-latest"}, {TagName: "geodata-latest"},
+		{TagName: "v4.0.0", Prerelease: true}, {TagName: "v2.1.0"},
+		{TagName: "v2.0.1-rc1"}, {TagName: "v2.0.0"},
+	}
+	if got := strings.Join(stableVersions(releases), ","); got != "v2.1.0,v2.0.0" {
+		t.Fatalf("unexpected stable versions: %s", got)
+	}
+	for _, tag := range []string{"", "dev-latest", "latest", "v1.2.3-rc", "v1.2.-1", "1.2.3\n", "1.2.3 extra", "v2.0", "v1234567890.0.0"} {
+		if runID, err := (&PanelService{}).StartUpdateVersion(tag); err == nil || runID != 0 {
+			t.Fatalf("accepted invalid version %q", tag)
+		}
+	}
+}
+
 func TestDockerImageRejectsInPlaceUpdate(t *testing.T) {
 	t.Setenv("HUZF_IN_DOCKER", "true")
 	service := &PanelService{}
@@ -382,7 +398,7 @@ func TestDockerImageRejectsInPlaceUpdate(t *testing.T) {
 	if id, err := service.StartUpdateChannel(true); err == nil || id != 0 || !strings.Contains(err.Error(), "Docker") {
 		t.Fatalf("Docker dev update: id=%d err=%v", id, err)
 	}
-	if id, err := requestDockerUpdate(t.TempDir() + "/missing.sock"); err == nil || id != 0 || !strings.Contains(err.Error(), "Docker") {
+	if id, err := requestDockerUpdate(t.TempDir()+"/missing.sock", ""); err == nil || id != 0 || !strings.Contains(err.Error(), "Docker") {
 		t.Fatalf("Docker update without updater: id=%d err=%v", id, err)
 	}
 }
@@ -403,7 +419,7 @@ func TestDockerHostUpdateProtocol(t *testing.T) {
 	if !dockerUpdaterAvailable("control.sock") {
 		t.Fatal("missing updater socket")
 	}
-	for _, reply := range []string{"1798386176123456789\n", "busy\n", "invalid\n", "0\n", "-1\n", "001\n", "123", strings.Repeat("9", 128) + "\n"} {
+	for index, reply := range []string{"1798386176123456789\n", "1798386176123456789\n", "invalid\n", "busy\n", "0\n", "-1\n", "001\n", "123", strings.Repeat("9", 128) + "\n"} {
 		request := make(chan string, 1)
 		go func() {
 			connection, acceptErr := listener.Accept()
@@ -416,9 +432,16 @@ func TestDockerHostUpdateProtocol(t *testing.T) {
 			request <- line
 			_, _ = io.WriteString(connection, reply)
 		}()
-		id, err := requestDockerUpdate("control.sock")
-		if line := <-request; line != "update\n" {
+		tag, expected := "", "update\n"
+		if index == 1 || index == 2 {
+			tag, expected = "2.0.0", "update 2.0.0\n"
+		}
+		id, err := requestDockerUpdate("control.sock", tag)
+		if line := <-request; line != expected {
 			t.Fatalf("unexpected request %q", line)
+		}
+		if reply == "invalid\n" && (err == nil || !strings.Contains(err.Error(), "--compose")) {
+			t.Fatalf("missing legacy worker instructions: %v", err)
 		}
 		if reply == "1798386176123456789\n" {
 			if err != nil || id != 1798386176123456789 {

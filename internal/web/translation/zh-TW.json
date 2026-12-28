@@ -172,6 +172,8 @@
       "panelUpdateDesc": "這將把 huzf 更新到最新版本並重新啟動面板服務。",
       "currentPanelVersion": "目前面板版本",
       "latestPanelVersion": "最新面板版本",
+      "targetPanelVersion": "選擇或輸入目標版本",
+      "panelVersionConfirm": "本次安裝 #version#，不變更預設更新通道。舊版本可能無法讀取現有資料，請先備份再繼續。",
       "panelUpToDate": "面板已是最新",
       "devChannel": "開發通道",
       "devChannelWarning": "開發版會追蹤 main 的每次提交，並非穩定版本，且無法自動降級。",

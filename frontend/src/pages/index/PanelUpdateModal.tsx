@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, App, Button, Modal, Switch, Tag } from 'antd';
+import { useQuery } from '@tanstack/react-query';
+import { Alert, App, AutoComplete, Button, Modal, Switch, Tag } from 'antd';
 import { CloudDownloadOutlined } from '@ant-design/icons';
 
 import { HttpUtil, PromiseUtil } from '@/utils';
@@ -9,6 +10,8 @@ import type { PanelUpdateStatus } from '@/generated/types';
 import './PanelUpdateModal.css';
 
 type UpdateOutcome = 'success' | 'failed' | 'timeout' | 'rolledBack' | 'recoveryFailed';
+
+const stableVersion = /^v?\d{1,9}\.\d{1,9}\.\d{1,9}$/;
 
 export interface PanelUpdateInfo {
   channel?: string;
@@ -48,14 +51,41 @@ export default function PanelUpdateModal({
   const [modal, contextHolder] = Modal.useModal();
   const { message: messageApi } = App.useApp();
   const [channelBusy, setChannelBusy] = useState(false);
+  const [selection, setSelection] = useState('');
   const docker = info.channel === 'docker';
-  const canUpdate = docker ? !!info.dockerUpdateEnabled : info.updateAvailable;
+  const canSelect = docker
+    ? !!info.dockerUpdateEnabled
+    : !devChannelEnable && info.channel !== 'dev';
+  const selected = canSelect ? selection : '';
+  const invalid = !!selected && !stableVersion.test(selected);
+  const canUpdate =
+    !channelBusy &&
+    !invalid &&
+    (docker ? !!info.dockerUpdateEnabled : !!selected || info.updateAvailable);
+  const { data: versions = [] } = useQuery({
+    queryKey: ['server', 'panelVersions'],
+    enabled: open && canSelect,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const result = await HttpUtil.get<string[]>(
+        '/panel/api/server/getPanelUpdateInfo',
+        { target: 'versions' },
+        { silent: true },
+      );
+      return result?.success && Array.isArray(result.obj)
+        ? result.obj.filter((tag) => typeof tag === 'string' && stableVersion.test(tag))
+        : [];
+    },
+  });
 
   const current = formatUpdateVersion(
     window.X_UI_CUR_VER || info.currentVersion,
     info.currentBaseVersion || info.currentVersion,
   );
   const latest = formatUpdateVersion(info.latestVersion, info.latestBaseVersion);
+  const target = selected ? formatUpdateVersion(selected) : latest;
+  const choices = new Set(versions);
+  if (!docker && stableVersion.test(latest)) choices.add(latest);
 
   async function pollUpdateStatus(expectedRunId: string): Promise<UpdateOutcome> {
     await PromiseUtil.sleep(5000);
@@ -87,6 +117,7 @@ export default function PanelUpdateModal({
 
   async function handleChannel(checked: boolean) {
     if (!onChannelChange) return;
+    setSelection('');
     setChannelBusy(true);
     try {
       await onChannelChange(checked);
@@ -97,12 +128,15 @@ export default function PanelUpdateModal({
 
   async function runPanelUpdate() {
     const baseTip = t('pages.index.dontRefresh');
-    const tip = latest ? `${baseTip} (${latest})` : baseTip;
+    const tip = target ? `${baseTip} (${target})` : baseTip;
     onClose();
     onBusy({ busy: true, tip });
     let outcome: UpdateOutcome;
     try {
-      const result = await HttpUtil.post<{ runId: string }>('/panel/api/server/updatePanel');
+      const url = '/panel/api/server/updatePanel';
+      const result = selected
+        ? await HttpUtil.post<{ runId: string }>(url, { version: target })
+        : await HttpUtil.post<{ runId: string }>(url);
       if (!result?.success) return;
       outcome = result.obj?.runId ? await pollUpdateStatus(result.obj.runId) : 'timeout';
     } catch {
@@ -111,7 +145,7 @@ export default function PanelUpdateModal({
       onBusy({ busy: false });
     }
     if (outcome === 'success') {
-      if (docker) messageApi.success(t('pages.index.panelUpToDate'));
+      if (docker && !selected) messageApi.success(t('pages.index.panelUpToDate'));
       await PromiseUtil.sleep(docker ? 1600 : 800);
       window.location.reload();
       return;
@@ -137,9 +171,11 @@ export default function PanelUpdateModal({
   function updatePanel() {
     modal.confirm({
       title: t('pages.index.panelUpdateDialog'),
-      content: docker
-        ? t('pages.index.dockerUpdateConfirm')
-        : t('pages.index.panelUpdateDialogDesc').replace('#version#', latest),
+      content: selected
+        ? t('pages.index.panelVersionConfirm').replace('#version#', target)
+        : docker
+          ? t('pages.index.dockerUpdateConfirm')
+          : t('pages.index.panelUpdateDialogDesc').replace('#version#', latest),
       okText: t('confirm'),
       cancelText: t('cancel'),
       onOk: () => {
@@ -151,8 +187,14 @@ export default function PanelUpdateModal({
   return (
     <>
       {contextHolder}
-      <Modal open={open} title={t('pages.index.updatePanel')} footer={null} onCancel={onClose}>
-        {docker && !canUpdate && (
+      <Modal
+        open={open}
+        title={t('pages.index.updatePanel')}
+        footer={null}
+        onCancel={onClose}
+        afterClose={() => setSelection('')}
+      >
+        {docker && !info.dockerUpdateEnabled && (
           <Alert
             type="info"
             className="mb-12"
@@ -160,7 +202,7 @@ export default function PanelUpdateModal({
             showIcon
           />
         )}
-        {!docker && info.updateAvailable && (
+        {!docker && !selected && info.updateAvailable && (
           <Alert
             type="warning"
             className="mb-12"
@@ -217,6 +259,23 @@ export default function PanelUpdateModal({
               </Tag>
             </div>
           )}
+          {canSelect && (
+            <div className="version-list-item panel-version-picker">
+              <span>{t('pages.index.targetPanelVersion')}</span>
+              <AutoComplete
+                allowClear
+                aria-label={t('pages.index.targetPanelVersion')}
+                aria-invalid={invalid}
+                disabled={channelBusy}
+                placeholder={docker ? 'latest' : latest || 'latest'}
+                value={selection}
+                status={invalid ? 'error' : undefined}
+                options={Array.from(choices, (value) => ({ value }))}
+                onChange={(value) => setSelection(value ?? '')}
+                style={{ width: 172, maxWidth: '100%' }}
+              />
+            </div>
+          )}
         </div>
 
         <div className="actions-row">
@@ -227,11 +286,13 @@ export default function PanelUpdateModal({
             icon={<CloudDownloadOutlined aria-hidden />}
           >
             {t(
-              docker
-                ? 'pages.index.dockerUpdateCheck'
-                : info.updateAvailable || !latest
-                  ? 'pages.index.updatePanel'
-                  : 'pages.index.panelUpToDate',
+              selected
+                ? 'pages.index.updatePanel'
+                : docker
+                  ? 'pages.index.dockerUpdateCheck'
+                  : info.updateAvailable || !latest
+                    ? 'pages.index.updatePanel'
+                    : 'pages.index.panelUpToDate',
             )}
           </Button>
         </div>

@@ -777,7 +777,7 @@ export const sections: readonly Section[] = [
             in: 'query',
             type: 'string',
             optional: true,
-            desc: 'Use nodes to check the release channel for managed nodes instead of this host.',
+            desc: 'Use nodes to check managed nodes, or versions to list recent stable release tags instead of host status.',
           },
         ],
       },
@@ -889,6 +889,13 @@ export const sections: readonly Section[] = [
         summary:
           'Start a panel update and return its runId. Supported Docker hosts check the stable image and recreate the service only when it changes. Bearer-token callers need admin or node-admin scope.',
         params: [
+          {
+            name: 'version',
+            in: 'body (form)',
+            type: 'string',
+            desc: 'Stable version for this run only (e.g. v2.0.0). Do not combine with dev. Docker requires a compatible host updater and uses the numeric image tag.',
+            optional: true,
+          },
           {
             name: 'dev',
             in: 'body (form)',

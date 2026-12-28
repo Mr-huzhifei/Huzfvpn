@@ -172,6 +172,8 @@
       "panelUpdateDesc": "Ini akan memperbarui huzf ke rilis terbaru dan me-restart layanan panel.",
       "currentPanelVersion": "Versi panel saat ini",
       "latestPanelVersion": "Versi panel terbaru",
+      "targetPanelVersion": "Pilih atau masukkan versi",
+      "panelVersionConfirm": "Pasang #version# hanya untuk pembaruan ini? Cadangkan data terlebih dahulu. Versi lama mungkin tidak dapat membacanya.",
       "panelUpToDate": "Panel sudah terbaru",
       "devChannel": "Kanal dev",
       "devChannelWarning": "Build dev mengikuti setiap commit di main dan bukan rilis stabil — tidak ada penurunan versi otomatis.",

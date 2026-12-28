@@ -209,7 +209,7 @@ update_supported() {
 }
 
 owns_panel() {
-    [[ $1 == "$compose_file" || $1 == "$compose_file,$update_state/rollback.yml" ]]
+    [[ $1 == "$compose_file" || $1 == "$compose_file,$update_state/rollback.yml" || $1 == "$compose_file,$update_state/target.yml" ]]
 }
 
 verify_owner() {
@@ -298,9 +298,17 @@ finish_update() {
 }
 
 run_update() {
-    local request new_image previous=0
+    local request new_image previous=0 target_image=$update_image
+    local -a override=()
     umask 077
-    IFS= read -r -t 3 -n 7 request && [[ $request == update ]] || { printf 'invalid\n'; exit 1; }
+    IFS= read -r -t 3 -n 40 request || { printf 'invalid\n'; exit 1; }
+    if [[ $request =~ ^update\ ([0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9})$ ]]; then
+        target_image="${update_image%:*}:${BASH_REMATCH[1]}"
+        override=(-f "$update_state/target.yml")
+    elif [[ $request != update ]]; then
+        printf 'invalid\n'
+        exit 1
+    fi
     exec 9>"$update_state/lock"
     flock -n 9 || { printf 'busy\n'; exit 0; }
     if [[ -f $update_state/last ]]; then read -r previous < "$update_state/last"; fi
@@ -324,10 +332,15 @@ run_update() {
     [[ $old_image =~ ^sha256:[a-f0-9]{64}$ ]]
     panel_healthy "$old_image"
     phase=pulling
-    timeout 240 docker pull "$update_image"
-    new_image=$(docker image inspect --format '{{.Id}}' "$update_image")
+    timeout 240 docker pull "$target_image"
+    new_image=$(docker image inspect --format '{{.Id}}' "$target_image")
     [[ $new_image =~ ^sha256:[a-f0-9]{64}$ ]]
     if [[ $new_image == "$old_image" ]]; then return 0; fi
+    if ((${#override[@]})); then
+        printf 'services:\n  huzf:\n    image: %s\n' "$target_image" > "$update_state/target.tmp"
+        mv -f -- "$update_state/target.tmp" "$update_state/target.yml"
+        "${compose[@]}" "${override[@]}" config --quiet
+    fi
     trusted_deployment
     cmp -s -- "$compose_file" "$update_state/approved.yml"
     verify_owner
@@ -342,7 +355,7 @@ run_update() {
     timeout 60 "${compose[@]}" stop -t 30 huzf
     cp -a -- "$install_dir/db" "$install_dir/cert" "$install_dir/acme" "$backup/"
     phase=replacing
-    timeout 90 "${compose[@]}" up -d --no-deps --no-build --pull never --force-recreate huzf
+    timeout 90 "${compose[@]}" "${override[@]}" up -d --no-deps --no-build --pull never --force-recreate huzf
     wait_for_panel "$new_image"
 }
 

@@ -149,10 +149,25 @@ func TestUpdatePanel_UnsupportedPlatformReturnsNoRunId(t *testing.T) {
 // StartUpdateChannel (and therefore any real exec/network call) is ever
 // reached, on Linux or otherwise.
 func TestUpdatePanel_InvalidDevValueRejectedBeforeLaunch(t *testing.T) {
+	assertUpdateRejected(t, url.Values{"dev": {"notabool"}})
+}
+
+func TestUpdatePanel_InvalidVersionRejectedBeforeLaunch(t *testing.T) {
+	for _, form := range []url.Values{
+		{"version": {"not-a-version"}},
+		{"version": {""}},
+		{"version": {"v2.0.0", "v2.1.0"}},
+		{"version": {"v2.0.0"}, "dev": {"true"}},
+	} {
+		t.Run(form.Encode(), func(t *testing.T) { assertUpdateRejected(t, form) })
+	}
+}
+
+func assertUpdateRejected(t *testing.T, form url.Values) {
+	t.Helper()
 	newHostTestDB(t)
 	engine := newPanelUpdateTestEngine()
 
-	form := url.Values{"dev": {"notabool"}}
 	req := httptest.NewRequest(http.MethodPost, "/panel/api/server/updatePanel", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := httptest.NewRecorder()
@@ -165,7 +180,7 @@ func TestUpdatePanel_InvalidDevValueRejectedBeforeLaunch(t *testing.T) {
 		t.Fatalf("decode envelope: %v body=%s", err, w.Body.String())
 	}
 	if env.Success {
-		t.Fatal("updatePanel with dev=notabool: success = true, want false")
+		t.Fatalf("updatePanel with %v: success = true, want false", form)
 	}
 	if len(env.Obj) != 0 && string(env.Obj) != "null" {
 		t.Fatalf("updatePanel error response must not carry an obj/runId: got %s", env.Obj)

@@ -172,6 +172,8 @@
       "panelUpdateDesc": "This will update huzf itself to the latest release and restart the panel service.",
       "currentPanelVersion": "Current panel version",
       "latestPanelVersion": "Latest panel version",
+      "targetPanelVersion": "Select or enter a version",
+      "panelVersionConfirm": "Install #version# for this update only? Back up your data first. Older versions may not be able to read it.",
       "panelUpToDate": "Panel is up to date",
       "devChannel": "Dev channel",
       "devChannelWarning": "Dev builds track every commit on main and aren't stable releases — there is no automatic downgrade.",

@@ -54,8 +54,8 @@ case "$*" in
     inspect*'.Image}} huzf-baota'|inspect*'.Image}} huzf_app') cat "$fixture/image" ;;
     'exec huzf_app curl '*'/com.chrome.devtools.json')
         [[ ! -e $fixture/stopped && ( $scenario != not-ready || $(cat "$fixture/image") == "$original" ) ]] ;;
-    'pull ghcr.io/mr-huzhifei/huzfvpn:latest') [[ $scenario != pull-fail ]] ;;
-    'image inspect --format {{.Id}} ghcr.io/mr-huzhifei/huzfvpn:latest')
+    'pull ghcr.io/mr-huzhifei/huzfvpn:latest'|'pull ghcr.io/mr-huzhifei/huzfvpn:2.0.0') [[ $scenario != pull-fail ]] ;;
+    'image inspect --format {{.Id}} ghcr.io/mr-huzhifei/huzfvpn:latest'|'image inspect --format {{.Id}} ghcr.io/mr-huzhifei/huzfvpn:2.0.0')
         if [[ $scenario == unchanged ]]; then echo "$original"; else echo "$replacement"; fi ;;
     "image tag $original huzf-baota-rollback:previous"|"image tag $original huzf_app-rollback:previous") ;;
     compose*' stop -t 30 huzf') touch "$fixture/stopped" ;;
@@ -105,8 +105,10 @@ contains "$fixture/units.log" 'enable --now huzf-update.socket'
 contains "$config.bak."* 'image: ghcr.io/mr-huzhifei/huzfvpn:latest'
 printf 'PASS: installer migrates a supported Compose project once and refuses pinned tags\n'
 
-if bash "$worker" <<< 'other' > "$fixture/ack"; then fail 'accepted unknown verb'; fi
-[[ $(cat "$fixture/ack") == invalid && ! -e $status ]] || fail 'invalid request started an update'
+for request in 'other' 'update latest' 'update 2.0.0-dev' 'update 2.0.0 extra' 'update other/image:2.0.0' 'update 2.0'; do
+    if bash "$worker" <<< "$request" > "$fixture/ack"; then fail "accepted $request"; fi
+    [[ $(cat "$fixture/ack") == invalid && ! -e $status ]] || fail 'invalid request started an update'
+done
 (
     flock -n 8
     bash "$worker" <<< update > "$fixture/ack"
@@ -121,7 +123,7 @@ run_case() {
     echo "$original" > "$fixture/image"
     echo 0 > "${worker%/*}/last"
     for data in db cert acme; do echo original > "$deployment/$data/state"; done
-    bash "$worker" <<< update > "$fixture/ack" 2> "$fixture/error" || result=$?
+    bash "$worker" <<< "${4:-update}" > "$fixture/ack" 2> "$fixture/error" || result=$?
     if [[ $result != "$2" ]]; then cat "$fixture/error" "$log" >&2; fail "$scenario returned $result, want $2"; fi
     run_id=$(cat "$fixture/ack")
     [[ $run_id =~ ^[0-9]{19}$ ]] || fail 'invalid acknowledgement'
@@ -143,6 +145,26 @@ run_case() {
     printf 'PASS: host update %s reports %s (%s)\n' "$scenario" "$3" "$2"
 }
 
+check_version_choice() {
+    local state=${worker%/*}
+    run_case success 0 success 'update 2.0.0'
+    contains "$log" 'pull ghcr.io/mr-huzhifei/huzfvpn:2.0.0'
+    contains "$log" "-f $state/target.yml up -d"
+    contains "$state/target.yml" 'image: ghcr.io/mr-huzhifei/huzfvpn:2.0.0'
+    cmp -s "$config" "$state/approved.yml" || fail 'version selection rewrote the approved template'
+    owner="$config,$state/target.yml" run_case success 0 success
+    contains "$log" 'pull ghcr.io/mr-huzhifei/huzfvpn:latest'
+    excludes "$log" 'target.yml up'
+    run_case pull-fail 20 failed 'update 2.0.0'
+    excludes "$log" ' stop '
+    run_case up-fail 21 failed 'update 2.0.0'
+    contains "$log" "-f $state/rollback.yml up -d"
+    excludes "$log" 'target.yml -f'
+    contains "$fixture/image" "$original"
+    printf 'PASS: versioned update, return to latest, pull failure and rollback\n'
+}
+
+check_version_choice
 run_case unchanged 0 success
 excludes "$log" ' stop '
 bash "$worker" <<< update > "$fixture/ack"
@@ -222,6 +244,7 @@ sed -i 's/"2053:2053"/"127.0.0.1:8443:8080"/;s/# HUZF_PORT: /HUZF_PORT: /' "$con
 bash "$fixture/install.sh" --compose >/dev/null
 contains "$log" 'http://127.0.0.1:8080/.well-known/appspecific/com.chrome.devtools.json'
 cd -- "$fixture"
+check_version_choice
 run_case unchanged 0 success
 excludes "$log" ' stop '
 run_case pull-fail 20 failed

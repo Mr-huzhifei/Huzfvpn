@@ -172,6 +172,8 @@
       "panelUpdateDesc": "Isso atualizará o huzf para a versão mais recente e reiniciará o serviço do painel.",
       "currentPanelVersion": "Versão atual do painel",
       "latestPanelVersion": "Última versão do painel",
+      "targetPanelVersion": "Selecione ou digite a versão",
+      "panelVersionConfirm": "Instalar #version# apenas desta vez? Faça um backup antes. Versões antigas podem não conseguir ler os dados.",
       "panelUpToDate": "O painel está atualizado",
       "devChannel": "Canal de desenvolvimento",
       "devChannelWarning": "As builds de desenvolvimento acompanham cada commit na main e não são versões estáveis — não há downgrade automático.",

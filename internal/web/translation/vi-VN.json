@@ -172,6 +172,8 @@
       "panelUpdateDesc": "Điều này sẽ cập nhật huzf lên bản phát hành mới nhất và khởi động lại dịch vụ panel.",
       "currentPanelVersion": "Phiên bản panel hiện tại",
       "latestPanelVersion": "Phiên bản panel mới nhất",
+      "targetPanelVersion": "Chọn hoặc nhập phiên bản",
+      "panelVersionConfirm": "Chỉ cài #version# cho lần cập nhật này? Hãy sao lưu dữ liệu trước vì phiên bản cũ có thể không đọc được dữ liệu.",
       "panelUpToDate": "Panel đã được cập nhật",
       "devChannel": "Kênh phát triển",
       "devChannelWarning": "Bản dev bám theo từng commit trên main và không phải bản ổn định — không có hạ cấp tự động.",

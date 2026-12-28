@@ -10044,7 +10044,7 @@
             "name": "target",
             "in": "query",
             "required": false,
-            "description": "Use nodes to check the release channel for managed nodes instead of this host.",
+            "description": "Use nodes to check managed nodes, or versions to list recent stable release tags instead of host status.",
             "schema": {
               "type": "string"
             }
@@ -10638,6 +10638,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "version": {
+                    "type": "string",
+                    "description": "Stable version for this run only (e.g. v2.0.0). Do not combine with dev. Docker requires a compatible host updater and uses the numeric image tag."
+                  },
                   "dev": {
                     "type": "boolean",
                     "description": "Override this run's channel. Docker rejects dev=true. Omit to use the default channel."

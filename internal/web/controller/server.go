@@ -236,6 +236,11 @@ func (a *ServerController) getXrayVersion(c *gin.Context) {
 
 // getPanelUpdateInfo retrieves the current and latest panel version.
 func (a *ServerController) getPanelUpdateInfo(c *gin.Context) {
+	if c.Query("target") == "versions" {
+		tags, err := a.panelService.StableVersions(c.Request.Context())
+		jsonObj(c, tags, err)
+		return
+	}
 	info, err := a.panelService.GetUpdateInfo(c.Query("target") == "nodes")
 	if err != nil {
 		logger.Debug("panel update check failed:", err)
@@ -288,10 +293,17 @@ func (a *ServerController) installXray(c *gin.Context) {
 // updater) overrides it for this run. The response's runId identifies this
 // update for a later getUpdateStatus poll.
 func (a *ServerController) updatePanel(c *gin.Context) {
-	devParam := c.PostForm("dev")
+	devParam, hasDev := c.GetPostForm("dev")
+	versions, hasVersion := c.GetPostFormArray("version")
 	var runID int64
 	var err error
-	if devParam == "" {
+	if hasVersion {
+		if hasDev || len(versions) != 1 {
+			jsonMsg(c, "invalid data", errors.New("provide one version without dev"))
+			return
+		}
+		runID, err = a.panelService.StartUpdateVersion(versions[0])
+	} else if devParam == "" {
 		runID, err = a.panelService.StartUpdate()
 	} else {
 		dev, perr := strconv.ParseBool(devParam)

@@ -172,6 +172,8 @@
       "panelUpdateDesc": "Bu işlem huzf'yi en son sürüme güncelleyecek ve panel servisini yeniden başlatacaktır.",
       "currentPanelVersion": "Mevcut panel sürümü",
       "latestPanelVersion": "Panelin en son sürümü",
+      "targetPanelVersion": "Sürüm seçin veya girin",
+      "panelVersionConfirm": "Yalnızca bu güncelleme için #version# kurulsun mu? Önce verilerinizi yedekleyin. Eski sürümler verilerinizi okuyamayabilir.",
       "panelUpToDate": "Panel güncel",
       "devChannel": "Geliştirme kanalı",
       "devChannelWarning": "Geliştirme yapıları main üzerindeki her commit'i izler ve kararlı sürüm değildir — otomatik geri alma yoktur.",

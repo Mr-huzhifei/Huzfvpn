@@ -59,7 +59,18 @@ script-based installation. Review the [release notes](https://github.com/Mr-huzh
 and create a [backup](/docs/operations/backup-restore) before a major upgrade.
 
 Native Linux installations can also update from the version on the dashboard.
+On the stable channel, click the dashboard version, then select a published release
+or type a version such as `2.0.0`. Clear the field to use the default update path.
+Disable the dev channel first. Back up before downgrading: older versions may not
+be able to read newer data.
+
 Docker installations update the image on the host, not the binary inside the container.
+The list shows GitHub releases. The host pulls the corresponding numeric tag
+(`:2.0.0` for `v2.0.0`) before stopping the service. A missing image leaves the
+running service alone. The version applies to one recreation; manual redeployment
+with the original template still uses `latest`. If the host updater only supports
+`latest`, back up and rerun the matching command below with the new installer.
+
 Back up your data before enabling the host updater. Use a matching installer and
 `latest` image that both support panel updates. Run **one** command as root:
 
