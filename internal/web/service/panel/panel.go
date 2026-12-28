@@ -32,14 +32,15 @@ type PanelService struct{}
 // On the dev channel the version fields carry a "dev+<sha>" label and the commit
 // fields hold the short SHAs that drive the update-available decision.
 type PanelUpdateInfo struct {
-	Channel            string `json:"channel"`
-	CurrentVersion     string `json:"currentVersion"`
-	LatestVersion      string `json:"latestVersion"`
-	CurrentCommit      string `json:"currentCommit,omitempty"`
-	LatestCommit       string `json:"latestCommit,omitempty"`
-	CurrentBaseVersion string `json:"currentBaseVersion,omitempty"`
-	LatestBaseVersion  string `json:"latestBaseVersion,omitempty"`
-	UpdateAvailable    bool   `json:"updateAvailable"`
+	Channel             string `json:"channel"`
+	CurrentVersion      string `json:"currentVersion"`
+	LatestVersion       string `json:"latestVersion"`
+	CurrentCommit       string `json:"currentCommit,omitempty"`
+	LatestCommit        string `json:"latestCommit,omitempty"`
+	CurrentBaseVersion  string `json:"currentBaseVersion,omitempty"`
+	LatestBaseVersion   string `json:"latestBaseVersion,omitempty"`
+	UpdateAvailable     bool   `json:"updateAvailable"`
+	DockerUpdateEnabled bool   `json:"dockerUpdateEnabled,omitempty"`
 }
 
 const (
@@ -137,7 +138,14 @@ func (s *PanelService) RestartPanel(delay time.Duration) error {
 // GetUpdateInfo checks GitHub for the latest huzf release. When the dev channel
 // is enabled on a dev build it compares commits against the rolling dev release;
 // otherwise it compares versions against the latest stable tag.
-func (s *PanelService) GetUpdateInfo() (*PanelUpdateInfo, error) {
+func (s *PanelService) GetUpdateInfo(forNodes bool) (*PanelUpdateInfo, error) {
+	if inDocker() && !forNodes {
+		return &PanelUpdateInfo{
+			Channel:             "docker",
+			CurrentVersion:      config.GetPanelVersion(),
+			DockerUpdateEnabled: dockerUpdaterAvailable(dockerUpdateSocket),
+		}, nil
+	}
 	if devChannelActive() {
 		return getDevUpdateInfo()
 	}
@@ -196,7 +204,7 @@ func getDevUpdateInfo() (*PanelUpdateInfo, error) {
 // setting. Returns the run ID to pass to GetUpdateStatus so the caller can
 // tell this run's result apart from a stale one.
 func (s *PanelService) StartUpdate() (int64, error) {
-	return s.startUpdate(devChannelActive())
+	return s.startUpdate(!inDocker() && devChannelActive())
 }
 
 // StartUpdateChannel runs the updater against an explicitly chosen channel,
@@ -213,7 +221,11 @@ func (s *PanelService) StartUpdateChannel(dev bool) (int64, error) {
 // rather than an error, since the update itself is what matters, not this
 // status file.
 func (s *PanelService) GetUpdateStatus() *PanelUpdateStatus {
-	data, err := os.ReadFile(config.GetUpdateStatusFilePath())
+	path := config.GetUpdateStatusFilePath()
+	if inDocker() {
+		path = dockerUpdateDirectory + "/status.json"
+	}
+	data, err := os.ReadFile(path)
 	if err != nil {
 		return &PanelUpdateStatus{State: updateStatePending}
 	}
@@ -228,8 +240,11 @@ func (s *PanelService) GetUpdateStatus() *PanelUpdateStatus {
 }
 
 func (s *PanelService) startUpdate(useDev bool) (int64, error) {
-	if strings.EqualFold(config.Getenv("XUI_IN_DOCKER"), "true") {
-		return 0, fmt.Errorf("huzf runs in Docker: pull the new image and recreate the container on the host")
+	if inDocker() {
+		if useDev {
+			return 0, fmt.Errorf("Docker updates only support the configured stable image")
+		}
+		return requestDockerUpdate(dockerUpdateSocket)
 	}
 	runID := time.Now().UnixNano()
 	if !acquireUpdateSlot(runID) {

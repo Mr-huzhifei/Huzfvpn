@@ -770,7 +770,16 @@ export const sections: readonly Section[] = [
       {
         method: 'GET',
         path: '/panel/api/server/getPanelUpdateInfo',
-        summary: 'Check whether a newer Huzf release is available on GitHub.',
+        summary: 'Check for a Huzf release or report Docker host updater availability.',
+        params: [
+          {
+            name: 'target',
+            in: 'query',
+            type: 'string',
+            optional: true,
+            desc: 'Use nodes to check the release channel for managed nodes instead of this host.',
+          },
+        ],
       },
       {
         method: 'GET',
@@ -878,13 +887,13 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/panel/api/server/updatePanel',
         summary:
-          'Self-update the panel to the latest version. The server restarts on success. Bearer-token callers need admin or node-admin scope.',
+          'Start a panel update and return its runId. Supported Docker hosts check the stable image and recreate the service only when it changes. Bearer-token callers need admin or node-admin scope.',
         params: [
           {
             name: 'dev',
             in: 'body (form)',
             type: 'boolean',
-            desc: "Override this run's channel. Omit to use the panel's configured channel.",
+            desc: "Override this run's channel. Docker rejects dev=true. Omit to use the default channel.",
             optional: true,
           },
         ],

@@ -42,6 +42,8 @@ system_metrics.gob
 
 # Ignore Docker specific files
 docker-compose.override.yml
+.huzf-backups/
+docker-compose*.yml.bak.*
 
 # Ignore .env (Environment Variables) file
 .env

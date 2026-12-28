@@ -236,7 +236,7 @@ func (a *ServerController) getXrayVersion(c *gin.Context) {
 
 // getPanelUpdateInfo retrieves the current and latest panel version.
 func (a *ServerController) getPanelUpdateInfo(c *gin.Context) {
-	info, err := a.panelService.GetUpdateInfo()
+	info, err := a.panelService.GetUpdateInfo(c.Query("target") == "nodes")
 	if err != nil {
 		logger.Debug("panel update check failed:", err)
 		c.JSON(http.StatusOK, entity.Msg{Success: false})
@@ -301,11 +301,11 @@ func (a *ServerController) updatePanel(c *gin.Context) {
 		}
 		runID, err = a.panelService.StartUpdateChannel(dev)
 	}
-	var obj any
-	if err == nil {
-		obj = gin.H{"runId": strconv.FormatInt(runID, 10)}
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.index.panelUpdateFailedTitle"), err)
+		return
 	}
-	jsonMsgObj(c, I18nWeb(c, "pages.index.panelUpdateStartedPopover"), obj, err)
+	jsonMsgObj(c, I18nWeb(c, "pages.index.panelUpdateStartedPopover"), gin.H{"runId": strconv.FormatInt(runID, 10)}, nil)
 }
 
 // getUpdateStatus reports the outcome of the most recently launched panel

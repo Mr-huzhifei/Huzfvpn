@@ -10037,8 +10037,19 @@
         "tags": [
           "Server"
         ],
-        "summary": "Check whether a newer Huzf release is available on GitHub.",
+        "summary": "Check for a Huzf release or report Docker host updater availability.",
         "operationId": "get_panel_api_server_getPanelUpdateInfo",
+        "parameters": [
+          {
+            "name": "target",
+            "in": "query",
+            "required": false,
+            "description": "Use nodes to check the release channel for managed nodes instead of this host.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful response",
@@ -10618,7 +10629,7 @@
         "tags": [
           "Server"
         ],
-        "summary": "Self-update the panel to the latest version. The server restarts on success. Bearer-token callers need admin or node-admin scope.",
+        "summary": "Start a panel update and return its runId. Supported Docker hosts check the stable image and recreate the service only when it changes. Bearer-token callers need admin or node-admin scope.",
         "operationId": "post_panel_api_server_updatePanel",
         "requestBody": {
           "required": false,
@@ -10629,7 +10640,7 @@
                 "properties": {
                   "dev": {
                     "type": "boolean",
-                    "description": "Override this run's channel. Omit to use the panel's configured channel."
+                    "description": "Override this run's channel. Docker rejects dev=true. Omit to use the default channel."
                   }
                 }
               }

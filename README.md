@@ -31,11 +31,18 @@ bash <(curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/ins
 
 ### 标准 Compose
 
-默认配置会在所有网卡发布 `2053`。**先在防火墙限制管理来源**，再执行新装命令：
+默认配置会在所有网卡发布 `2053`。**先在防火墙限制管理来源**。如需面板内更新，请用 root 在可信目录（如 `/opt`）执行以下新装命令。`--compose` 指定普通 Compose，不会创建宝塔项目：
 
 ```bash
 mkdir huzf && cd huzf &&
 curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/docker-compose.yml -o docker-compose.yml &&
+curl -fLsS https://raw.githubusercontent.com/Mr-huzhifei/Huzfvpn/main/install-docker-baota.sh -o install-docker-baota.sh &&
+bash install-docker-baota.sh --compose
+```
+
+如果不使用宿主机更新服务，只需在包含 `docker-compose.yml` 的目录执行：
+
+```bash
 docker compose pull huzf && docker compose up -d --no-build huzf
 ```
 
@@ -145,7 +152,26 @@ XUI_NONINTERACTIVE=1 bash <(curl -fLs https://raw.githubusercontent.com/Mr-huzhi
 
 更新前备份数据库、证书和 `acme/`。使用 PostgreSQL 时另做数据库备份。选择与首次安装相同的方式，**不要在容器内运行 `huzf update`**。
 
-**宝塔**：首次迁移到新镜像时，请在包含 `huzf-baota/` 的上级目录重新运行上方的宝塔安装脚本。脚本保留原镜像标签，拉取成功后备份并更新受支持的 Compose 配置。已使用新镜像的用户可在 `huzf-baota/` 内执行：
+### 面板内更新
+
+Linux 原生安装直接点击首页版本号，沿用稳定版或开发版更新流程。两种 Docker 部署都在 **首页 → 版本号 → 检查并更新镜像** 操作，仅跟踪 `latest`，不向面板开放 Docker 管理套接字。
+
+首次接入旧部署前，请自行备份，确认已发布包含该功能的镜像，使用同版本的 `install-docker-baota.sh`。**首次接入会拉取镜像并重新部署，不受自动回滚保护。** 用 root 在宿主机按安装方式执行一行，不要交叉使用：
+
+| 部署 | 工作目录 | 启用命令 | 检查服务 |
+| --- | --- | --- | --- |
+| 普通 Compose（`huzf_app`） | 原 `docker-compose.yml` 所在目录 | `bash /脚本路径/install-docker-baota.sh --compose` | `systemctl is-active huzf-compose-update.socket` |
+| 宝塔 Docker（`huzf-baota`） | `huzf-baota/` 的上级目录 | `bash /脚本路径/install-docker-baota.sh --enable-panel-update` | `systemctl is-active huzf-update.socket` |
+
+要求：本机 Docker 默认上下文、Compose 插件、systemd、GNU `date`、`flock`、`timeout`、官方 `latest` 模板和 SQLite。部署目录及上级目录、Compose 文件须归 root 所有且组和其他用户不可写。固定版本、PostgreSQL、`.env`、额外覆盖文件、自定义项目名或挂载请手动更新。普通 Compose 保留原端口映射、容器名和 `$PWD` 数据目录，只给 `huzf` 增加只读更新挂载。默认模板里的 `postgres` 配置可以保留，但不能启用为面板数据库。
+
+镜像不变时不重启。有变化时仅停止 `huzf`，将 `db/`、`cert/`、`acme/`、Compose 配置和旧镜像 ID 备份至原项目的 `.huzf-backups/<runId>/`，再单独重建面板。普通 Compose 在容器内探测面板端口（默认 `2053`，支持模板的 `HUZF_PORT`），宝塔检查宿主机 `127.0.0.1:2053`。启动或健康检查失败时尝试恢复旧数据和旧镜像。备份可能包含密钥，请限制访问、定期离机保存和清理，预留足够空间。
+
+每个项目同时最多执行一次更新，两次请求至少相隔 60 秒。修改配置后需重新审核并运行对应脚本。排查日志：`journalctl -u 'huzf*-update@*' -n 100 --no-pager`。状态码 `20` 表示更新未完成，`21` 表示已回滚并通过检查，`22` 表示自动恢复失败，需人工检查容器和备份。停用入口：`systemctl disable --now huzf-compose-update.socket`（普通 Compose）或 `systemctl disable --now huzf-update.socket`（宝塔）。
+
+### 手动更新
+
+**宝塔手动更新**：首次迁移到新镜像时，请在包含 `huzf-baota/` 的上级目录重新运行上方的宝塔安装脚本。脚本保留原镜像标签，拉取成功后备份并更新受支持的 Compose 配置。已使用新镜像的用户可在 `huzf-baota/` 内执行：
 
 ```bash
 docker compose -f docker-compose.baota.yml pull huzf &&

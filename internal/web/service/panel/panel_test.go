@@ -1,7 +1,10 @@
 package panel
 
 import (
+	"bufio"
 	"fmt"
+	"io"
+	"net"
 	"os"
 	"runtime"
 	"strings"
@@ -371,9 +374,58 @@ func TestGetUpdateStatus(t *testing.T) {
 
 func TestDockerImageRejectsInPlaceUpdate(t *testing.T) {
 	t.Setenv("HUZF_IN_DOCKER", "true")
-	for _, dev := range []bool{true, false} {
-		if id, err := (&PanelService{}).StartUpdateChannel(dev); err == nil || id != 0 || !strings.Contains(err.Error(), "Docker") {
-			t.Fatalf("Docker update dev=%v: id=%d err=%v", dev, id, err)
+	service := &PanelService{}
+	info, err := service.GetUpdateInfo(false)
+	if err != nil || info.Channel != "docker" || info.UpdateAvailable || info.LatestVersion != "" {
+		t.Fatalf("unexpected Docker update info: %+v %v", info, err)
+	}
+	if id, err := service.StartUpdateChannel(true); err == nil || id != 0 || !strings.Contains(err.Error(), "Docker") {
+		t.Fatalf("Docker dev update: id=%d err=%v", id, err)
+	}
+	if id, err := requestDockerUpdate(t.TempDir() + "/missing.sock"); err == nil || id != 0 || !strings.Contains(err.Error(), "Docker") {
+		t.Fatalf("Docker update without updater: id=%d err=%v", id, err)
+	}
+}
+
+func TestDockerHostUpdateProtocol(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("Linux Docker host socket")
+	}
+	t.Chdir(t.TempDir())
+	if dockerUpdaterAvailable(".") || dockerUpdaterAvailable("control.sock") {
+		t.Fatal("only a Unix socket can enable the updater")
+	}
+	listener, err := net.Listen("unix", "control.sock")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	if !dockerUpdaterAvailable("control.sock") {
+		t.Fatal("missing updater socket")
+	}
+	for _, reply := range []string{"1798386176123456789\n", "busy\n", "invalid\n", "0\n", "-1\n", "001\n", "123", strings.Repeat("9", 128) + "\n"} {
+		request := make(chan string, 1)
+		go func() {
+			connection, acceptErr := listener.Accept()
+			if acceptErr != nil {
+				request <- acceptErr.Error()
+				return
+			}
+			defer connection.Close()
+			line, _ := bufio.NewReader(connection).ReadString('\n')
+			request <- line
+			_, _ = io.WriteString(connection, reply)
+		}()
+		id, err := requestDockerUpdate("control.sock")
+		if line := <-request; line != "update\n" {
+			t.Fatalf("unexpected request %q", line)
+		}
+		if reply == "1798386176123456789\n" {
+			if err != nil || id != 1798386176123456789 {
+				t.Fatalf("valid response: id=%d err=%v", id, err)
+			}
+		} else if err == nil || id != 0 {
+			t.Fatalf("accepted %q: id=%d err=%v", reply, id, err)
 		}
 	}
 }

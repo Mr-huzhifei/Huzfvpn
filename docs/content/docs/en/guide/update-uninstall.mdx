@@ -58,12 +58,27 @@ Use the management menu or rerun the Huzf installation script to update a
 script-based installation. Review the [release notes](https://github.com/Mr-huzhifei/Huzfvpn/releases)
 and create a [backup](/docs/operations/backup-restore) before a major upgrade.
 
-Docker users should pull the new image and recreate the container instead of
-using panel update commands:
+Native Linux installations can also update from the version on the dashboard.
+Docker installations update the image on the host, not the binary inside the container.
+Back up your data before enabling the host updater. Use a matching installer and
+`latest` image that both support panel updates. Run **one** command as root:
+
+- Standard Compose: run `bash /path/to/install-docker-baota.sh --compose` in the directory containing `docker-compose.yml`.
+- Baota: run `bash /path/to/install-docker-baota.sh --enable-panel-update` in the parent of `huzf-baota/`.
+
+This requires a trusted root-owned directory, local Docker with the default context,
+the Compose plugin, systemd and the standard SQLite template. Initial setup pulls
+the image and redeploys without automatic rollback. Afterwards, select the dashboard
+version and **Check and update image**. An unchanged image needs no restart. When
+the image changes, the host stops only `huzf`, backs up the data in `.huzf-backups/`,
+then recreates that service. If it fails to start or pass readiness checks, the
+host attempts to restore the previous image and data.
+
+Use manual updates for pinned tags, PostgreSQL, `.env` or custom mounts. For
+standard Compose, run these commands in the original project directory:
 
 ```bash
-docker compose pull
-docker compose up -d
+docker compose pull huzf && docker compose up -d --no-deps --no-build huzf
 ```
 
 ## Uninstalling

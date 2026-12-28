@@ -108,7 +108,7 @@ run_case() {
     shift
     (
         cd -- "${CASE_DIR}/work"
-        export PATH="$path" DOCKER_LOG="${CASE_DIR}/docker.log"
+        export PATH="$path" DOCKER_LOG="${CASE_DIR}/docker.log" HUZF_PANEL_UPDATE=off
         export CURL_LOG="${CASE_DIR}/curl.log" NGINX_LOG="${CASE_DIR}/nginx.log"
         export BAOTA_LOG="${CASE_DIR}/baota.log"
         for override in "$@"; do

@@ -354,9 +354,11 @@ export const zhCNApiDocTranslations: ApiDocTranslations = {
     'xrAlloc | xrSys | xrHeapObjects | xrNumGC | xrPauseNs.':
       'Xray 指标：xrAlloc、xrSys、xrHeapObjects、xrNumGC、xrPauseNs。',
     'Outbound tag from the observatory config.': '来自 observatory 配置的 outbound tag。',
+    'Use nodes to check the release channel for managed nodes instead of this host.':
+      '传入 nodes 时，检查受管节点的发布通道而非本机更新服务。',
     'Xray tag (e.g. v25.10.31) or "latest".': 'Xray tag（例如 v25.10.31）或 "latest"。',
-    "Override this run's channel. Omit to use the panel's configured channel.":
-      '覆盖本次运行的更新通道；省略则使用面板配置的通道。',
+    "Override this run's channel. Docker rejects dev=true. Omit to use the default channel.":
+      '覆盖本次更新通道。Docker 不支持 dev=true；省略则使用默认通道。',
     'true = dev channel, false = stable.': 'true 表示 dev 通道，false 表示 stable 通道。',
     'Filename of the data file to refresh.': '要刷新的数据文件名。',
     'Number of trailing log lines.': '要返回的末尾日志行数。',
@@ -843,7 +845,8 @@ export const zhCNApiDocTranslations: ApiDocTranslations = {
     'GET /panel/api/server/xrayObservatoryHistory/:tag/:bucket':
       '获取指定 outbound tag 的 observatory 探测时间序列，格式为 {t, v}。',
     'GET /panel/api/server/getXrayVersion': '列出此主机可安装的 Xray 二进制版本。',
-    'GET /panel/api/server/getPanelUpdateInfo': '检查 GitHub 上是否有更新版本的 Huzf。',
+    'GET /panel/api/server/getPanelUpdateInfo':
+      '检查 Huzf 发布版本，或返回 Docker 宿主机更新服务的可用状态。',
     'GET /panel/api/server/getUpdateStatus':
       '返回最近一次面板自更新结果；可通过 runId 区分当前更新和旧结果。',
     'GET /panel/api/server/getConfigJson': '返回此主机当前运行的完整 Xray 配置。',
@@ -866,7 +869,7 @@ export const zhCNApiDocTranslations: ApiDocTranslations = {
     'POST /panel/api/server/installXray/:version':
       '下载并安装指定版本的 Xray；使用 latest 安装最新版。',
     'POST /panel/api/server/updatePanel':
-      '将面板自更新至最新版本，成功后服务器会重启；返回本次更新的 runId。',
+      '发起面板更新并返回 runId。受支持的 Docker 部署仅在稳定版镜像变化时重建容器，不支持 dev=true。',
     'POST /panel/api/server/setUpdateChannel':
       '在 stable 和按提交滚动发布的 dev 更新通道之间切换；仅 dev 构建有效。',
     'POST /panel/api/server/updateGeofile': '更新默认 GeoIP 和 GeoSite 数据文件。',

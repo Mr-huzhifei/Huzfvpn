@@ -5,6 +5,9 @@ build
 db
 cert
 pgdata
+acme
+.huzf-backups
+docker-compose*.yml.bak.*
 x-ui/
 huzf/
 *.db

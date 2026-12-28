@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Button, Modal, Switch, Tag } from 'antd';
+import { Alert, App, Button, Modal, Switch, Tag } from 'antd';
 import { CloudDownloadOutlined } from '@ant-design/icons';
 
 import { HttpUtil, PromiseUtil } from '@/utils';
@@ -8,7 +8,7 @@ import { formatUpdateVersion } from '@/lib/panel-version';
 import type { PanelUpdateStatus } from '@/generated/types';
 import './PanelUpdateModal.css';
 
-type UpdateOutcome = 'success' | 'failed' | 'timeout';
+type UpdateOutcome = 'success' | 'failed' | 'timeout' | 'rolledBack' | 'recoveryFailed';
 
 export interface PanelUpdateInfo {
   channel?: string;
@@ -19,6 +19,7 @@ export interface PanelUpdateInfo {
   currentCommit?: string;
   latestCommit?: string;
   updateAvailable: boolean;
+  dockerUpdateEnabled?: boolean;
 }
 
 interface BusyEvent {
@@ -45,7 +46,10 @@ export default function PanelUpdateModal({
 }: PanelUpdateModalProps) {
   const { t } = useTranslation();
   const [modal, contextHolder] = Modal.useModal();
+  const { message } = App.useApp();
   const [channelBusy, setChannelBusy] = useState(false);
+  const docker = info.channel === 'docker';
+  const canUpdate = docker ? !!info.dockerUpdateEnabled : info.updateAvailable;
 
   const current = formatUpdateVersion(
     window.X_UI_CUR_VER || info.currentVersion,
@@ -56,7 +60,7 @@ export default function PanelUpdateModal({
   async function pollUpdateStatus(expectedRunId: string): Promise<UpdateOutcome> {
     await PromiseUtil.sleep(5000);
     // A slow release archive may take several minutes before the restart.
-    const deadline = Date.now() + 10 * 60_000;
+    const deadline = Date.now() + (docker ? 20 : 10) * 60_000;
     while (Date.now() < deadline) {
       try {
         const msg = await HttpUtil.get<PanelUpdateStatus>(
@@ -67,7 +71,11 @@ export default function PanelUpdateModal({
         const status = msg?.obj ?? undefined;
         if (status?.runId === expectedRunId) {
           if (status.state === 'success') return 'success';
-          if (status.state === 'failed') return 'failed';
+          if (status.state === 'failed') {
+            if (docker && status.exitCode === 21) return 'rolledBack';
+            if (docker && status.exitCode === 22) return 'recoveryFailed';
+            return 'failed';
+          }
         }
       } catch {
         /* still restarting */
@@ -103,21 +111,24 @@ export default function PanelUpdateModal({
       onBusy({ busy: false });
     }
     if (outcome === 'success') {
-      await PromiseUtil.sleep(800);
+      if (docker) message.success(t('pages.index.panelUpToDate'));
+      await PromiseUtil.sleep(docker ? 1600 : 800);
       window.location.reload();
       return;
     }
-    modal[outcome === 'failed' ? 'error' : 'warning']({
+    const descriptions = {
+      failed: docker ? 'pages.index.dockerUpdateFailed' : 'pages.index.panelUpdateFailedDesc',
+      rolledBack: 'pages.index.dockerUpdateRolledBack',
+      recoveryFailed: 'pages.index.dockerUpdateRecoveryFailed',
+      timeout: 'pages.index.panelUpdateUnknownDesc',
+    };
+    modal[outcome === 'timeout' ? 'warning' : 'error']({
       title: t(
-        outcome === 'failed'
-          ? 'pages.index.panelUpdateFailedTitle'
-          : 'pages.index.panelUpdateUnknownTitle',
+        outcome === 'timeout'
+          ? 'pages.index.panelUpdateUnknownTitle'
+          : 'pages.index.panelUpdateFailedTitle',
       ),
-      content: t(
-        outcome === 'failed'
-          ? 'pages.index.panelUpdateFailedDesc'
-          : 'pages.index.panelUpdateUnknownDesc',
-      ),
+      content: t(descriptions[outcome]),
       okText: t('refresh'),
       onOk: () => window.location.reload(),
     });
@@ -126,7 +137,9 @@ export default function PanelUpdateModal({
   function updatePanel() {
     modal.confirm({
       title: t('pages.index.panelUpdateDialog'),
-      content: t('pages.index.panelUpdateDialogDesc').replace('#version#', latest),
+      content: docker
+        ? t('pages.index.dockerUpdateConfirm')
+        : t('pages.index.panelUpdateDialogDesc').replace('#version#', latest),
       okText: t('confirm'),
       cancelText: t('cancel'),
       onOk: () => {
@@ -139,7 +152,15 @@ export default function PanelUpdateModal({
     <>
       {contextHolder}
       <Modal open={open} title={t('pages.index.updatePanel')} footer={null} onCancel={onClose}>
-        {info.updateAvailable && (
+        {docker && !canUpdate && (
+          <Alert
+            type="info"
+            className="mb-12"
+            title={t('pages.index.dockerUpdateDisabled')}
+            showIcon
+          />
+        )}
+        {!docker && info.updateAvailable && (
           <Alert
             type="warning"
             className="mb-12"
@@ -148,19 +169,21 @@ export default function PanelUpdateModal({
           />
         )}
 
-        <div className="version-list">
-          <div className="version-list-item">
-            <span>{t('pages.index.devChannel')}</span>
-            <Switch
-              aria-label={t('pages.index.devChannel')}
-              checked={!!devChannelEnable}
-              loading={channelBusy}
-              onChange={handleChannel}
-            />
+        {!docker && (
+          <div className="version-list">
+            <div className="version-list-item">
+              <span>{t('pages.index.devChannel')}</span>
+              <Switch
+                aria-label={t('pages.index.devChannel')}
+                checked={!!devChannelEnable}
+                loading={channelBusy}
+                onChange={handleChannel}
+              />
+            </div>
           </div>
-        </div>
+        )}
 
-        {devChannelEnable && (
+        {!docker && devChannelEnable && (
           <Alert
             type="info"
             className="mb-12"
@@ -181,28 +204,34 @@ export default function PanelUpdateModal({
               {current || '—'}
             </Tag>
           </div>
-          <div className="version-list-item">
-            <span>{t('pages.index.latestPanelVersion')}</span>
-            <Tag
-              color={info.updateAvailable ? 'purple' : 'green'}
-              title={info.latestCommit && `${t('pages.index.latestCommit')}: ${info.latestCommit}`}
-            >
-              {latest || '—'}
-            </Tag>
-          </div>
+          {!docker && (
+            <div className="version-list-item">
+              <span>{t('pages.index.latestPanelVersion')}</span>
+              <Tag
+                color={info.updateAvailable ? 'purple' : 'green'}
+                title={
+                  info.latestCommit && `${t('pages.index.latestCommit')}: ${info.latestCommit}`
+                }
+              >
+                {latest || '—'}
+              </Tag>
+            </div>
+          )}
         </div>
 
         <div className="actions-row">
           <Button
             type="primary"
-            disabled={!info.updateAvailable}
+            disabled={!canUpdate}
             onClick={updatePanel}
             icon={<CloudDownloadOutlined aria-hidden />}
           >
             {t(
-              info.updateAvailable || !latest
-                ? 'pages.index.updatePanel'
-                : 'pages.index.panelUpToDate',
+              docker
+                ? 'pages.index.dockerUpdateCheck'
+                : info.updateAvailable || !latest
+                  ? 'pages.index.updatePanel'
+                  : 'pages.index.panelUpToDate',
             )}
           </Button>
         </div>

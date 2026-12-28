@@ -87,7 +87,9 @@ export default function NodesPage() {
   const { data: latestVersion = '' } = useQuery({
     queryKey: ['server', 'panelUpdateInfo'],
     queryFn: async () => {
-      const msg = await HttpUtil.get<PanelUpdateInfo>('/panel/api/server/getPanelUpdateInfo');
+      const msg = await HttpUtil.get<PanelUpdateInfo>('/panel/api/server/getPanelUpdateInfo', {
+        target: 'nodes',
+      });
       return msg?.obj?.latestVersion || '';
     },
     staleTime: 5 * 60 * 1000,

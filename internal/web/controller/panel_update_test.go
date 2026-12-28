@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/config"
+	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/web/locale"
 
 	"github.com/gin-gonic/gin"
 )
@@ -26,6 +27,26 @@ func newPanelUpdateTestEngine() *gin.Engine {
 	engine.GET("/panel/api/server/getUpdateStatus", a.getUpdateStatus)
 	engine.POST("/panel/api/server/updatePanel", a.updatePanel)
 	return engine
+}
+
+func TestUpdatePanel_DockerRejectsDevWithoutSuccessMessage(t *testing.T) {
+	t.Setenv("HUZF_IN_DOCKER", "true")
+	engine := gin.New()
+	engine.Use(func(ctx *gin.Context) {
+		ctx.Set("I18n", func(_ locale.I18nType, key string, _ ...string) string { return key })
+	})
+	engine.POST("/update", (&ServerController{}).updatePanel)
+	request := httptest.NewRequest(http.MethodPost, "/update", strings.NewReader("dev=true"))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	response := httptest.NewRecorder()
+	engine.ServeHTTP(response, request)
+	var result hostEnvelope
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if result.Success || !strings.HasPrefix(result.Msg, "pages.index.panelUpdateFailedTitle") || strings.Contains(result.Msg, "Started") {
+		t.Fatalf("misleading update response: %s", response.Body.String())
+	}
 }
 
 func doPanelUpdateReq(t *testing.T, engine *gin.Engine, method, path string) hostEnvelope {

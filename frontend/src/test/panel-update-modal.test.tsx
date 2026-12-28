@@ -24,6 +24,35 @@ describe('panel update modal', () => {
     expect(formatUpdateVersion('v2.0.0')).toBe('v2.0.0');
   });
 
+  it.each([true, false])('only enables the Docker action with the host socket (%s)', (enabled) => {
+    renderWithProviders(
+      <PanelUpdateModal
+        open
+        info={{
+          channel: 'docker',
+          currentVersion: '2.0.0',
+          latestVersion: '',
+          updateAvailable: false,
+          dockerUpdateEnabled: enabled,
+        }}
+        devChannelEnable
+        onClose={vi.fn()}
+        onBusy={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('switch')).toBeNull();
+    const button = screen.getByRole('button', { name: /check and update image/i });
+    expect(button.hasAttribute('disabled')).toBe(!enabled);
+    expect(!!screen.queryByText(/--enable-panel-update/)).toBe(!enabled);
+    expect(!!screen.queryByText(/--compose/)).toBe(!enabled);
+    if (enabled) {
+      fireEvent.click(button);
+      expect(screen.getByText(/latest image for Huzf/i)).toBeTruthy();
+      expect(screen.queryByText(/huzf-baota/)).toBeNull();
+    }
+    expect(HttpUtil.post).not.toHaveBeenCalled();
+  });
+
   it('lets the confirmation close before the update request finishes', () => {
     const confirm = vi.fn();
     const useModal = vi.spyOn(Modal, 'useModal').mockReturnValue([
