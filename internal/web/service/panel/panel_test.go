@@ -374,9 +374,12 @@ func TestGetUpdateStatus(t *testing.T) {
 
 func TestStableVersions(t *testing.T) {
 	releases := []service.Release{
-		{TagName: "dev-latest"}, {TagName: "geodata-latest"},
-		{TagName: "v4.0.0", Prerelease: true}, {TagName: "v2.1.0"},
-		{TagName: "v2.0.1-rc1"}, {TagName: "v2.0.0"},
+		{TagName: "dev-latest"},
+		{TagName: "geodata-latest"},
+		{TagName: "v4.0.0", Prerelease: true},
+		{TagName: "v2.1.0"},
+		{TagName: "v2.0.1-rc1"},
+		{TagName: "v2.0.0"},
 	}
 	if got := strings.Join(stableVersions(releases), ","); got != "v2.1.0,v2.0.0" {
 		t.Fatalf("unexpected stable versions: %s", got)
