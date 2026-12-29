@@ -11,7 +11,8 @@ export ISSUE_MODE=ok RENEW_MODE=ok INSTALL_MODE=ok RELOAD_FAIL=0
 export SSL_CERT_FILE="$TEMP/ca.pem"
 ipv4=198.51.100.8
 ipv6=2001:4860::1
-port=$((20000+RANDOM))
+http_port=18080
+ip_ssl_dual_stack_probe() { [[ "$1" == "$http_port" ]]; }
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3 \
     -subj /CN=IP-fixture-CA -keyout "$TEMP/ca.key" -out "$SSL_CERT_FILE" >/dev/null 2>&1
 serial=0
@@ -75,7 +76,13 @@ cat > "$TEMP/mockbin/crontab" <<'MOCK'
 #!/usr/bin/env bash
 case "$1" in
     -l) cat "$CRON_FILE" ;;
-    -) [[ "${CRON_FAIL:-0}" == 0 ]] && cat > "$CRON_FILE" ;;
+    -)
+        if [[ "${CRON_FAIL:-0}" == 1 ]]; then
+            : > "$CRON_FILE.rejected"
+            exit 1
+        fi
+        cat > "$CRON_FILE"
+        ;;
     *) exit 1 ;;
 esac
 MOCK
@@ -116,7 +123,11 @@ case "$action" in
             printf "Le_Alt='%s'\n" "${san:-no}" > "$conf"
             case "$ISSUE_MODE" in
                 fail) exit 1 ;;
-                interrupt) kill -KILL "$PPID"; exit 1 ;;
+                interrupt)
+                    : > "$ACME_LOG.interrupted"
+                    kill -KILL "$PPID"
+                    exit 1
+                    ;;
             esac
         else
             if [[ "$RENEW_MODE" == skip ]]; then exit 2; fi
@@ -155,7 +166,7 @@ fixture() {
 }
 
 issue() {
-    ip_ssl_issue_and_install "$acme" "${1:-$ipv4}" "$ipv6" "$port" "${2:-$cert_dir}" "$reload"
+    ip_ssl_issue_and_install "$acme" "${1:-$ipv4}" "$ipv6" "$http_port" "${2:-$cert_dir}" "$reload"
 }
 
 live_is() {
@@ -176,11 +187,20 @@ reject() {
 fixture new
 : > "$ACME_LOG"
 CRON_FAIL=1 reject issue
+if [[ ! -f "$CRON_FILE.rejected" ]]; then
+    cat "$TEMP/rejected" >&2
+    fail 'issuance stopped before the simulated cron registration failure'
+fi
 if grep -Fxq 'arg=--issue' "$ACME_LOG"; then fail 'cron registration failure reached ACME issuance'; fi
 if ! live_is old || ! legacy_is_intact; then fail 'cron registration failure changed legacy state'; fi
 
 ISSUE_MODE=interrupt reject issue
+if [[ ! -f "$ACME_LOG.interrupted" ]]; then
+    cat "$TEMP/rejected" >&2
+    fail 'issuance stopped before the simulated ACME interruption'
+fi
 if [[ ! -d "$state/pending" || -e "$legacy/$ipv4" || -e "$legacy/${ipv4}_ecc" ]]; then
+    cat "$TEMP/rejected" >&2
     fail 'issuance interruption did not leave retired legacy entries in the journal'
 fi
 cron_command=$(sed -n 's/^19 \* \* \* \* //p' "$CRON_FILE")
@@ -344,6 +364,7 @@ if ! live_is new || ! cmp "$TEMP/working.conf" "$working_conf"; then fail 'rejec
 [[ "$(readlink "$state/current")" == "$working" ]] || fail 'rejected renewal changed generation'
 # Start a fresh TLS process using the unchanged panel paths after rejecting a renewal.
 (
+    port=$((20000+RANDOM))
     openssl s_server -quiet -www -accept "127.0.0.1:$port" -cert "$cert_dir/fullchain.pem" \
         -key "$cert_dir/privkey.pem" > "$TEMP/tls.log" 2>&1 &
     tls_pid=$!
@@ -433,7 +454,7 @@ cmp "$TEMP/old.pem" "$legacy/$ipv4/fullchain.cer" || fail 'an unrelated certific
 printf 'PASS: a failed promotion cannot roll back another operation on the same paths\n'
 
 before=$(wc -l < "$ACME_LOG")
-reject ip_ssl_issue_and_install "$acme" "$ipv4" "$ipv6;touch $TEMP/injected" "$port" "$cert_dir" "$reload"
+reject ip_ssl_issue_and_install "$acme" "$ipv4" "$ipv6;touch $TEMP/injected" "$http_port" "$cert_dir" "$reload"
 [[ ! -e "$TEMP/injected" && "$(wc -l < "$ACME_LOG")" == "$before" ]] || fail 'invalid IP reached shell or ACME'
 printf 'PASS: invalid SAN never reaches ACME or a shell command\n'
 
@@ -469,14 +490,14 @@ ip() {
 fixture new
 source_function "$ROOT/huzf.sh" confirm
 source_function "$ROOT/huzf.sh" ssl_cert_issue_for_ip
-if ! ssl_cert_issue_for_ip "$TEMP/menu-cert" <<< "$(printf 'y\ny\n%s\ny\n' "$port")" > "$TEMP/menu-output" 2>&1; then
+if ! ssl_cert_issue_for_ip "$TEMP/menu-cert" <<< "$(printf 'y\ny\n%s\ny\n' "$http_port")" > "$TEMP/menu-output" 2>&1; then
     cat "$TEMP/menu-output"; fail 'management menu issuance failed'
 fi
 grep -Fq 'https://[2001:4860::1]:2053/test/' "$TEMP/menu-output" || fail 'IPv6 access URL is not bracketed'
 if ! grep -q configured "$RELOAD_LOG.panel" || ! grep -q restarted "$RELOAD_LOG.panel"; then fail 'menu did not configure and restart panel after consent'; fi
 source_function "$ROOT/install.sh" prompt_or_default
 source_function "$ROOT/install.sh" setup_ip_certificate
-export NONINTERACTIVE=1 XUI_ACME_HTTP_PORT="$port" XUI_ACME_EMAIL=ssl-test@example.invalid
+export NONINTERACTIVE=1 XUI_ACME_HTTP_PORT="$http_port" XUI_ACME_EMAIL=ssl-test@example.invalid
 if ! setup_ip_certificate 198.51.100.8 '2001:4860::1' "$TEMP/installer-cert" </dev/null > "$TEMP/install-output" 2>&1; then
     cat "$TEMP/install-output"; fail 'installer issuance failed'
 fi
