@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -505,12 +506,23 @@ func (s *PanelService) StableVersions(ctx context.Context) ([]string, error) {
 }
 
 func stableVersions(releases []service.Release) []string {
+	seen := make(map[string]struct{}, len(releases))
 	tags := make([]string, 0, len(releases))
 	for _, release := range releases {
 		if !release.Prerelease && strings.HasPrefix(release.TagName, "v") && stableTagRegex.MatchString(release.TagName) {
+			if _, dup := seen[release.TagName]; dup {
+				continue
+			}
+			seen[release.TagName] = struct{}{}
 			tags = append(tags, release.TagName)
 		}
 	}
+	slices.SortFunc(tags, func(a, b string) int {
+		if cmp, ok := version.Compare(a, b); ok {
+			return -cmp
+		}
+		return strings.Compare(b, a)
+	})
 	return tags
 }
 

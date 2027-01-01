@@ -76,7 +76,7 @@ describe('panel update modal', () => {
         ]);
       restoreUseModal = () => modal.mockRestore();
       vi.mocked(HttpUtil.get).mockResolvedValueOnce(
-        new Msg(true, '', ['v2.1.0', 'v2.0.0', 'dev-latest']),
+        new Msg(true, '', ['v1.0.0', 'v2.0.0', 'v2.10.0', 'v2.2.0', 'dev-latest']),
       );
       vi.mocked(HttpUtil.post).mockReturnValue(new Promise(() => {}));
       const onBusy = vi.fn();
@@ -85,8 +85,8 @@ describe('panel update modal', () => {
           open
           info={{
             channel,
-            currentVersion: '2.1.0',
-            latestVersion: channel === 'docker' ? '' : 'v2.1.0',
+            currentVersion: '2.10.0',
+            latestVersion: channel === 'docker' ? '' : 'v2.10.0',
             updateAvailable: false,
             dockerUpdateEnabled: true,
           }}
@@ -95,7 +95,9 @@ describe('panel update modal', () => {
         />,
       );
       const targetRadio = await screen.findByRole<HTMLInputElement>('radio', { name: 'v2.0.0' });
-      const currentRadio = screen.getByRole<HTMLInputElement>('radio', { name: 'v2.1.0' });
+      const currentRadio = screen.getByRole<HTMLInputElement>('radio', { name: 'v2.10.0' });
+      const labels = screen.getAllByRole('radio').map((el) => el.getAttribute('aria-label'));
+      expect(labels).toEqual(['v2.10.0', 'v2.2.0', 'v2.0.0', 'v1.0.0']);
       expect(currentRadio.checked).toBe(true);
       expect(targetRadio.checked).toBe(false);
       expect(screen.queryByText('dev-latest')).toBeNull();

@@ -377,11 +377,14 @@ func TestStableVersions(t *testing.T) {
 		{TagName: "dev-latest"},
 		{TagName: "geodata-latest"},
 		{TagName: "v4.0.0", Prerelease: true},
-		{TagName: "v2.1.0"},
+		{TagName: "v1.0.0"},
+		{TagName: "v2.2.0"},
+		{TagName: "v2.10.0"},
 		{TagName: "v2.0.1-rc1"},
 		{TagName: "v2.0.0"},
+		{TagName: "v2.0.0"},
 	}
-	if got := strings.Join(stableVersions(releases), ","); got != "v2.1.0,v2.0.0" {
+	if got := strings.Join(stableVersions(releases), ","); got != "v2.10.0,v2.2.0,v2.0.0,v1.0.0" {
 		t.Fatalf("unexpected stable versions: %s", got)
 	}
 	for _, tag := range []string{"", "dev-latest", "latest", "v1.2.3-rc", "v1.2.-1", "1.2.3\n", "1.2.3 extra", "v2.0", "v1234567890.0.0"} {

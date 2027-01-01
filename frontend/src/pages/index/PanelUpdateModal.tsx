@@ -5,7 +5,7 @@ import { Alert, App, Button, Input, Modal, Radio, Spin, Switch, Tag } from 'antd
 import { CloudDownloadOutlined, ReloadOutlined } from '@ant-design/icons';
 
 import { HttpUtil, PromiseUtil } from '@/utils';
-import { formatUpdateVersion } from '@/lib/panel-version';
+import { comparePanelVersions, formatUpdateVersion } from '@/lib/panel-version';
 import type { PanelUpdateStatus } from '@/generated/types';
 import './PanelUpdateModal.css';
 
@@ -86,7 +86,7 @@ export default function PanelUpdateModal({
   const latest = formatUpdateVersion(info.latestVersion, info.latestBaseVersion);
   const choices = new Set(versions);
   if (!docker && stableVersion.test(latest)) choices.add(latest);
-  const versionList = Array.from(choices);
+  const versionList = Array.from(choices).sort((a, b) => comparePanelVersions(b, a));
   const showManualFallback = versionsFailed || (!versionsLoading && versionList.length === 0);
   const selected = canSelect && showManualFallback ? manualVersion.trim() : '';
   const invalid = !!selected && !stableVersion.test(selected);
