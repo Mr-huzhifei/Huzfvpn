@@ -421,14 +421,46 @@ func TestUpdateGeofileRejectsNameOutsideAllowlist(t *testing.T) {
 	}
 }
 
+func TestUpdateGeofileFallsBackToReleaseBranch(t *testing.T) {
+	const body = "release branch payload"
+	sum := sha256.Sum256([]byte(body))
+	mux := http.NewServeMux()
+	mux.HandleFunc("/a/releases/latest/download/geoip.dat", http.NotFound)
+	mux.HandleFunc("/a/release/geoip.dat", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(body))
+	})
+	mux.HandleFunc("/a/release/geoip.dat.sha256sum", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write(fmt.Appendf(nil, "%s  geoip.dat\n", hex.EncodeToString(sum[:])))
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+
+	binFolder := geofileTestEnv(t, map[string]geofileEntry{
+		"geoip.dat": {Repo: srv.URL + "/a", Asset: "geoip.dat", FileName: "geoip.dat"},
+	})
+	var restarted bool
+	restartStub(t, &restarted)
+
+	if err := (&ServerService{}).UpdateGeofile(""); err != nil {
+		t.Fatalf("UpdateGeofile branch fallback: %v", err)
+	}
+	got, err := os.ReadFile(filepath.Join(binFolder, "geoip.dat"))
+	if err != nil || string(got) != body {
+		t.Fatalf("installed = %q, err %v; want %q", got, err, body)
+	}
+	if !restarted {
+		t.Fatal("a file was installed from release branch, so xray should have restarted")
+	}
+}
+
 func TestStandardGeodataSources(t *testing.T) {
 	want := []GeodataSource{
-		{URL: "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geoip.dat", File: "geoip.dat"},
-		{URL: "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geoip_IR.dat", File: "geoip_IR.dat"},
-		{URL: "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geoip_RU.dat", File: "geoip_RU.dat"},
-		{URL: "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geosite.dat", File: "geosite.dat"},
-		{URL: "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geosite_IR.dat", File: "geosite_IR.dat"},
-		{URL: "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/geosite_RU.dat", File: "geosite_RU.dat"},
+		{URL: "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat", File: "geoip.dat"},
+		{URL: "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geoip.dat", File: "geoip_IR.dat"},
+		{URL: "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat", File: "geoip_RU.dat"},
+		{URL: "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat", File: "geosite.dat"},
+		{URL: "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geosite.dat", File: "geosite_IR.dat"},
+		{URL: "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat", File: "geosite_RU.dat"},
 	}
 
 	got := StandardGeodataSources()

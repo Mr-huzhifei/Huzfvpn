@@ -56,16 +56,10 @@ fi
 mkdir -p build/bin
 cd build/bin
 XRAY_ASSET="Xray-linux-${XRAY_ZIP}.zip"
-if ! curl -sfL -o "${XRAY_ASSET}" "https://github.com/Mr-huzhifei/HuzfXray/releases/download/v26.11.9/${XRAY_ASSET}"; then
-    # HuzfXray currently publishes amd64 assets; use the identical upstream
-    # v26.11.9 asset until the remaining architectures are mirrored.
-    curl -sfL -o "${XRAY_ASSET}" "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/${XRAY_ASSET}"
-fi
+curl -sfL -o "${XRAY_ASSET}" "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/${XRAY_ASSET}"
 unzip "${XRAY_ASSET}"
 rm -f "${XRAY_ASSET}" geoip.dat geosite.dat
 mv xray "${XRAY_BIN}"
-# HuzfXray's Linux assets are packaged on Windows, so the ZIP carries no
-# exec bit — chmod before the image ships, or the panel cannot launch Xray.
 chmod +x "${XRAY_BIN}"
 # mtg-multi (MTProto sidecar) ships prebuilt release binaries for every target
 # we package, so download and unpack the matching one instead of compiling.
@@ -75,11 +69,10 @@ tar -xzf "${MTG_PKG}.tar.gz"
 mv "${MTG_PKG}/mtg-multi" "${MTG_BIN}"
 rm -rf "${MTG_PKG}" "${MTG_PKG}.tar.gz"
 chmod +x "${MTG_BIN}"
-GEODATA_URL="https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest"
-curl -sfL -o geoip.dat "${GEODATA_URL}/geoip.dat"
-curl -sfL -o geosite.dat "${GEODATA_URL}/geosite.dat"
-curl -sfL -o geoip_IR.dat "${GEODATA_URL}/geoip_IR.dat"
-curl -sfL -o geosite_IR.dat "${GEODATA_URL}/geosite_IR.dat"
-curl -sfL -o geoip_RU.dat "${GEODATA_URL}/geoip_RU.dat"
-curl -sfL -o geosite_RU.dat "${GEODATA_URL}/geosite_RU.dat"
+curl -sfL -o geoip.dat "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat"
+curl -sfL -o geosite.dat "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat"
+curl -sfL -o geoip_IR.dat "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geoip.dat"
+curl -sfL -o geosite_IR.dat "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geosite.dat"
+curl -sfL -o geoip_RU.dat "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat"
+curl -sfL -o geosite_RU.dat "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat"
 cd ../../

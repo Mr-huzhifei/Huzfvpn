@@ -214,10 +214,10 @@ func (s *ServerService) fetchMissingAssets(ctx context.Context, names []string) 
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
-			return fmt.Errorf("cannot download or verify %s from the huzf mirror: %w", name, err)
+			return fmt.Errorf("cannot download or verify %s: %w", name, err)
 		}
 		if len(staged) != 1 {
-			return fmt.Errorf("empty mirror response for missing %s", name)
+			return fmt.Errorf("empty upstream response for missing %s", name)
 		}
 		files = append(files, stagedGeofile{stagePath: staged[0].stagePath, destPath: filepath.Join(bin, name)})
 	}

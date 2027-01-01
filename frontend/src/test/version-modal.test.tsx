@@ -17,7 +17,7 @@ it('keeps all six GeoFiles actions usable while GitHub versions are still loadin
   vi.spyOn(HttpUtil, 'get').mockReturnValue(new Promise(() => {}));
   const post = vi.spyOn(HttpUtil, 'post').mockResolvedValue(new Msg(true, '', null));
   showVersions();
-  const section = screen.getByText('GeoFiles');
+  const section = screen.getByText('Geofiles');
   expect(section.closest('.ant-spin-blur')).toBeNull();
   fireEvent.click(section);
   for (const name of ['geoip', 'geosite', 'geoip_IR', 'geosite_IR', 'geoip_RU', 'geosite_RU']) {
@@ -43,7 +43,7 @@ it('uses the batch endpoint for Update all even if the version list is empty', a
   vi.spyOn(HttpUtil, 'get').mockResolvedValue(new Msg(true, '', []));
   const post = vi.spyOn(HttpUtil, 'post').mockResolvedValue(new Msg(true, '', null));
   showVersions();
-  fireEvent.click(screen.getByText('GeoFiles'));
+  fireEvent.click(screen.getByText('Geofiles'));
   fireEvent.click(await screen.findByRole('button', { name: 'Update all' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Confirm' }));
   await waitFor(() => expect(post).toHaveBeenCalledWith('/panel/api/server/updateGeofile'));

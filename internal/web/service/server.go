@@ -32,6 +32,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/Mr-huzhifei/Huzfvpn/v3/internal/amneziawg"
@@ -967,24 +968,14 @@ const (
 	maxXrayReleasesBytes = 32 << 20
 )
 
-// Tests point these at a local server that stands in for GitHub. The Huzf fork
-// is preferred; XTLS remains a fallback for architectures not yet published there.
+// Tests point these at a local server that stands in for GitHub.
 var (
-	xrayFallbackReleasesURL = "https://api.github.com/repos/XTLS/Xray-core/releases"
-	xrayReleasesURL         = "https://api.github.com/repos/Mr-huzhifei/HuzfXray/releases"
-	xrayDownloadURL         = "https://github.com/Mr-huzhifei/HuzfXray/releases/download"
-	xrayFallbackDownloadURL = "https://github.com/XTLS/Xray-core/releases/download"
+	xrayReleasesURL = "https://api.github.com/repos/XTLS/Xray-core/releases"
+	xrayDownloadURL = "https://github.com/XTLS/Xray-core/releases/download"
 )
 
 func xrayDownloadURLs(version, fileName string) []string {
-	urls := []string{
-		fmt.Sprintf("%s/%s/%s", xrayDownloadURL, version, fileName),
-		fmt.Sprintf("%s/%s/%s", xrayFallbackDownloadURL, version, fileName),
-	}
-	if urls[0] == urls[1] {
-		return urls[:1]
-	}
-	return urls
+	return []string{fmt.Sprintf("%s/%s/%s", xrayDownloadURL, version, fileName)}
 }
 
 func (s *ServerService) GetXrayVersions() ([]string, error) {
@@ -1025,54 +1016,28 @@ func fetchXrayReleases(ctx context.Context, client *http.Client, url string) ([]
 func (s *ServerService) xrayReleases(ctx context.Context) ([]string, map[string][]string, error) {
 	file := xrayArchiveName()
 	client := s.settingService.NewProxiedHTTPClient(10 * time.Second)
-	sources := []string{xrayReleasesURL, xrayFallbackReleasesURL}
-	type result struct {
-		releases []xrayRelease
-		err      error
-	}
-	results := make([]result, len(sources))
-	var wg sync.WaitGroup
-	for i, url := range sources {
-		wg.Go(func() {
-			results[i].releases, results[i].err = fetchXrayReleases(ctx, client, url)
-		})
-	}
-	wg.Wait()
-	if err := ctx.Err(); err != nil {
+	releases, err := fetchXrayReleases(ctx, client, xrayReleasesURL)
+	if err != nil {
 		return nil, nil, err
 	}
 	available := make(map[string][]string)
-	var failures []error
-	for i, r := range results {
-		if r.err != nil {
-			failures = append(failures, r.err)
+	for _, release := range releases {
+		if release.Draft {
 			continue
 		}
-		for _, release := range r.releases {
-			if release.Draft {
-				continue
-			}
-			archive, digest := false, false
-			for _, a := range release.Assets {
-				switch a.Name {
-				case file:
-					archive = true
-				case file + ".dgst":
-					digest = true
-				}
-			}
-			if !archive || !digest {
-				continue
-			}
-			urls := xrayDownloadURLs(release.TagName, file)
-			url := urls[min(i, len(urls)-1)]
-			if !slices.Contains(available[release.TagName], url) {
-				available[release.TagName] = append(available[release.TagName], url)
+		archive, digest := false, false
+		for _, a := range release.Assets {
+			switch a.Name {
+			case file:
+				archive = true
+			case file + ".dgst":
+				digest = true
 			}
 		}
-	}
-	if len(available) == 0 && len(failures) > 0 {
-		return nil, nil, errors.Join(failures...)
+		if !archive || !digest {
+			continue
+		}
+		available[release.TagName] = xrayDownloadURLs(release.TagName, file)
 	}
 	type parsedXrayVersion struct {
 		tag                 string
@@ -1096,9 +1061,7 @@ func (s *ServerService) xrayReleases(ctx context.Context) ([]string, map[string]
 			continue
 		}
 
-		upstreamOK := major > 26 || (major == 26 && minor > 6) || (major == 26 && minor == 6 && patch >= 27)
-		forkOK := major == 2
-		if upstreamOK || forkOK {
+		if major > 26 || (major == 26 && minor > 6) || (major == 26 && minor == 6 && patch >= 27) {
 			parsedVersions = append(parsedVersions, parsedXrayVersion{
 				tag: tag, major: major, minor: minor, patch: patch,
 			})
@@ -2827,8 +2790,9 @@ func validGeofileName(filename string) bool {
 	return validGeofilePattern.MatchString(filename)
 }
 
-// Repo is the release base and Asset is its published filename. Tag pins all
-// mirrored files to one repository-owned release.
+// Repo is the upstream release base and Asset is the name it publishes under;
+// all three publish "geoip.dat", so FileName tells the local copies apart.
+// Optional Tag pins downloads to a specific release instead of resolving latest.
 type geofileEntry struct {
 	Repo     string
 	Asset    string
@@ -2836,18 +2800,13 @@ type geofileEntry struct {
 	Tag      string
 }
 
-const (
-	geodataMirrorRepo = "https://github.com/Mr-huzhifei/Huzfvpn"
-	geodataMirrorTag  = "geodata-latest"
-)
-
 var geofileAllowlist = map[string]geofileEntry{
-	"geoip.dat":      {geodataMirrorRepo, "geoip.dat", "geoip.dat", geodataMirrorTag},
-	"geosite.dat":    {geodataMirrorRepo, "geosite.dat", "geosite.dat", geodataMirrorTag},
-	"geoip_IR.dat":   {geodataMirrorRepo, "geoip_IR.dat", "geoip_IR.dat", geodataMirrorTag},
-	"geosite_IR.dat": {geodataMirrorRepo, "geosite_IR.dat", "geosite_IR.dat", geodataMirrorTag},
-	"geoip_RU.dat":   {geodataMirrorRepo, "geoip_RU.dat", "geoip_RU.dat", geodataMirrorTag},
-	"geosite_RU.dat": {geodataMirrorRepo, "geosite_RU.dat", "geosite_RU.dat", geodataMirrorTag},
+	"geoip.dat":      {Repo: "https://github.com/Loyalsoldier/v2ray-rules-dat", Asset: "geoip.dat", FileName: "geoip.dat"},
+	"geosite.dat":    {Repo: "https://github.com/Loyalsoldier/v2ray-rules-dat", Asset: "geosite.dat", FileName: "geosite.dat"},
+	"geoip_IR.dat":   {Repo: "https://github.com/FDeghy/Iran-v2ray-rules", Asset: "geoip.dat", FileName: "geoip_IR.dat"},
+	"geosite_IR.dat": {Repo: "https://github.com/FDeghy/Iran-v2ray-rules", Asset: "geosite.dat", FileName: "geosite_IR.dat"},
+	"geoip_RU.dat":   {Repo: "https://github.com/runetfreedom/russia-v2ray-rules-dat", Asset: "geoip.dat", FileName: "geoip_RU.dat"},
+	"geosite_RU.dat": {Repo: "https://github.com/runetfreedom/russia-v2ray-rules-dat", Asset: "geosite.dat", FileName: "geosite_RU.dat"},
 }
 
 // GeodataSource identifies a file Xray downloads through its geodata configuration.
@@ -2875,6 +2834,42 @@ func (entry geofileEntry) latestURL() string {
 
 func (entry geofileEntry) taggedURL(tag string) string {
 	return entry.Repo + "/releases/download/" + tag + "/" + entry.Asset
+}
+
+// branchURL is the copy every upstream pushes to its release branch once a release has
+// uploaded, so it still serves the last good file when the newest release has none.
+func (entry geofileEntry) branchURL() string {
+	raw := strings.Replace(entry.Repo, "https://github.com/", "https://raw.githubusercontent.com/", 1)
+	return raw + "/release/" + entry.Asset
+}
+
+// geofileMetadataTimeout bounds small geofile tag and checksum HTTP calls.
+var geofileMetadataTimeout = 30 * time.Second
+
+// geofileReadIdleTimeout cancels a geofile download if no bytes arrive in this
+// window, while allowing slow links making steady progress to finish.
+var geofileReadIdleTimeout = 60 * time.Second
+
+// maxGeofileBytes caps any single downloaded geo database so a misbehaving or
+// compromised upstream cannot exhaust disk space.
+var maxGeofileBytes int64 = 128 << 20
+
+type idleTimeoutReader struct {
+	r        io.Reader
+	timer    *time.Timer
+	timeout  time.Duration
+	timedOut *atomic.Bool
+}
+
+func (r *idleTimeoutReader) Read(p []byte) (int, error) {
+	n, err := r.r.Read(p)
+	if n > 0 {
+		r.timer.Reset(r.timeout)
+	}
+	if err != nil && !errors.Is(err, io.EOF) && r.timedOut.Load() {
+		return n, fmt.Errorf("read stalled for %v: %w", r.timeout, context.DeadlineExceeded)
+	}
+	return n, err
 }
 
 // stagedGeofile is a verified download waiting to be moved into the asset folder.
@@ -2927,7 +2922,15 @@ func (s *ServerService) UpdateGeofileContext(ctx context.Context, fileName strin
 	}
 	defer os.RemoveAll(stageDir)
 
-	client := s.settingService.NewProxiedHTTPClient(90 * time.Second)
+	client := s.settingService.NewProxiedHTTPClient(0)
+	if client.Transport == nil {
+		if transport, ok := http.DefaultTransport.(*http.Transport); ok {
+			client.Transport = transport.Clone()
+		}
+	}
+	if client.Transport != nil {
+		defer client.CloseIdleConnections()
+	}
 
 	var errorMessages []string
 	installed := 0
@@ -2968,8 +2971,28 @@ func (s *ServerService) UpdateGeofileContext(ctx context.Context, fileName strin
 }
 
 // stageGeofileRelease downloads one upstream's databases and verifies each
-// against a digest from the same release, staging all of them or none.
+// against a digest from the same source, staging all of them or none.
 func (s *ServerService) stageGeofileRelease(ctx context.Context, client *http.Client, entries []geofileEntry, binFolder, stageDir string) ([]stagedGeofile, error) {
+	staged, err := s.stageGeofilesFromRelease(ctx, client, entries, binFolder, stageDir)
+	if err == nil {
+		return staged, nil
+	}
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	if entries[0].Tag != "" {
+		return nil, err
+	}
+	// A release can be published and then fail to upload, leaving `latest` empty.
+	staged, branchErr := s.stageGeofiles(ctx, client, entries, binFolder, stageDir, geofileEntry.branchURL)
+	if branchErr != nil {
+		return nil, fmt.Errorf("%w; the release branch failed as well: %w", err, branchErr)
+	}
+	logger.Warningf("Geofile release of %s is unusable, used its release branch instead: %v", entries[0].Repo, err)
+	return staged, nil
+}
+
+func (s *ServerService) stageGeofilesFromRelease(ctx context.Context, client *http.Client, entries []geofileEntry, binFolder, stageDir string) ([]stagedGeofile, error) {
 	// Resolve "latest" once. These upstreams publish several times a day, and a
 	// release landing mid-batch would check one release's digest against another's bytes.
 	tag := entries[0].Tag
@@ -2977,20 +3000,27 @@ func (s *ServerService) stageGeofileRelease(ctx context.Context, client *http.Cl
 		var err error
 		tag, err = resolveGeofileTag(ctx, client, entries[0].latestURL())
 		if err != nil {
-			return nil, common.NewErrorf("Error resolving Geofile release from %s: %v", entries[0].Repo, err)
+			return nil, fmt.Errorf("Error resolving Geofile release from %s: %w", entries[0].Repo, err)
 		}
 	}
-
-	var staged []stagedGeofile
 	for _, entry := range entries {
 		if entry.Tag != "" && entry.Tag != tag {
 			return nil, common.NewErrorf("Geofiles from %s must use the same release tag", entry.Repo)
 		}
+	}
+	return s.stageGeofiles(ctx, client, entries, binFolder, stageDir, func(entry geofileEntry) string {
+		return entry.taggedURL(tag)
+	})
+}
+
+func (s *ServerService) stageGeofiles(ctx context.Context, client *http.Client, entries []geofileEntry, binFolder, stageDir string, assetURL func(geofileEntry) string) ([]stagedGeofile, error) {
+	var staged []stagedGeofile
+	for _, entry := range entries {
 		destPath := filepath.Join(binFolder, entry.FileName)
 		stagePath := filepath.Join(stageDir, entry.FileName)
-		changed, err := s.stageGeofile(ctx, client, entry, tag, destPath, stagePath)
+		changed, err := s.stageGeofile(ctx, client, entry, assetURL(entry), destPath, stagePath)
 		if err != nil {
-			return nil, common.NewErrorf("Error downloading Geofile '%s': %v", entry.FileName, err)
+			return nil, fmt.Errorf("Error downloading Geofile '%s': %w", entry.FileName, err)
 		}
 		if changed {
 			staged = append(staged, stagedGeofile{destPath: destPath, stagePath: stagePath})
@@ -3002,10 +3032,17 @@ func (s *ServerService) stageGeofileRelease(ctx context.Context, client *http.Cl
 // resolveGeofileTag reads the immutable release tag a `latest` download
 // redirects to, so the asset and its digest cannot come from two releases.
 func resolveGeofileTag(ctx context.Context, client *http.Client, latestURL string) (string, error) {
+	reqCtx := ctx
+	if timeout := geofileMetadataTimeout; timeout > 0 {
+		var cancel context.CancelFunc
+		reqCtx, cancel = context.WithTimeout(ctx, timeout)
+		defer cancel()
+	}
+
 	pinned := *client
 	pinned.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, latestURL, nil)
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, latestURL, nil)
 	if err != nil {
 		return "", err
 	}
@@ -3014,7 +3051,7 @@ func resolveGeofileTag(ctx context.Context, client *http.Client, latestURL strin
 		return "", err
 	}
 	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, resp.Body)
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
 
 	location := resp.Header.Get("Location")
 	if location == "" {
@@ -3040,9 +3077,22 @@ func geofileTagFromLocation(location string) (string, error) {
 
 // stageGeofile downloads one database into stagePath and checks it against the
 // SHA-256 its upstream publishes. It reports false on 304, staging nothing.
-func (s *ServerService) stageGeofile(ctx context.Context, client *http.Client, entry geofileEntry, tag, destPath, stagePath string) (bool, error) {
-	assetURL := entry.taggedURL(tag)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, assetURL, nil)
+func (s *ServerService) stageGeofile(ctx context.Context, client *http.Client, entry geofileEntry, assetURL, destPath, stagePath string) (bool, error) {
+	idleTimeout := geofileReadIdleTimeout
+	reqCtx, cancelReq := context.WithCancel(ctx)
+	defer cancelReq()
+
+	var idleTimedOut atomic.Bool
+	var timer *time.Timer
+	if idleTimeout > 0 {
+		timer = time.AfterFunc(idleTimeout, func() {
+			idleTimedOut.Store(true)
+			cancelReq()
+		})
+		defer timer.Stop()
+	}
+
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, assetURL, nil)
 	if err != nil {
 		return false, common.NewErrorf("Failed to create HTTP request for %s: %v", assetURL, err)
 	}
@@ -3055,9 +3105,15 @@ func (s *ServerService) stageGeofile(ctx context.Context, client *http.Client, e
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return false, common.NewErrorf("Failed to download Geofile from %s: %v", assetURL, err)
+		if idleTimedOut.Load() {
+			return false, fmt.Errorf("Failed to download Geofile from %s: stalled for %v: %w", assetURL, idleTimeout, context.DeadlineExceeded)
+		}
+		return false, fmt.Errorf("Failed to download Geofile from %s: %w", assetURL, err)
 	}
 	defer resp.Body.Close()
+	if timer != nil {
+		timer.Reset(idleTimeout)
+	}
 
 	// Parse Last-Modified header from server
 	var serverModTime time.Time
@@ -3089,23 +3145,41 @@ func (s *ServerService) stageGeofile(ctx context.Context, client *http.Client, e
 		return false, common.NewErrorf("Failed to download Geofile from %s: received status code %d", assetURL, resp.StatusCode)
 	}
 
+	limit := maxGeofileBytes
+	if resp.ContentLength > limit {
+		return false, common.NewErrorf("Geofile %s exceeds maximum allowed size of %d bytes", entry.FileName, limit)
+	}
+
 	file, err := os.Create(stagePath)
 	if err != nil {
 		return false, common.NewErrorf("Failed to create Geofile %s: %v", stagePath, err)
 	}
+	var body io.Reader = resp.Body
+	if timer != nil {
+		body = &idleTimeoutReader{
+			r:        resp.Body,
+			timer:    timer,
+			timeout:  idleTimeout,
+			timedOut: &idleTimedOut,
+		}
+	}
 	hasher := sha256.New()
-	const maxGeofileBytes = 128 << 20
-	n, copyErr := io.Copy(io.MultiWriter(file, hasher), io.LimitReader(resp.Body, maxGeofileBytes+1))
-	if n > maxGeofileBytes || n == 0 {
-		_ = file.Close()
-		return false, fmt.Errorf("invalid Geofile size for %s: %d bytes", entry.FileName, n)
+	n, copyErr := io.Copy(io.MultiWriter(file, hasher), io.LimitReader(body, limit+1))
+	if timer != nil {
+		timer.Stop()
 	}
 	if copyErr != nil {
-		file.Close()
-		return false, common.NewErrorf("Failed to save Geofile %s: %v", stagePath, copyErr)
+		_ = file.Close()
+		_ = os.Remove(stagePath)
+		return false, fmt.Errorf("Failed to save Geofile %s: %w", stagePath, copyErr)
 	}
 	if err := file.Close(); err != nil {
+		_ = os.Remove(stagePath)
 		return false, common.NewErrorf("Failed to save Geofile %s: %v", stagePath, err)
+	}
+	if n > limit || n == 0 {
+		_ = os.Remove(stagePath)
+		return false, fmt.Errorf("invalid Geofile size for %s: %d bytes", entry.FileName, n)
 	}
 
 	// TLS protects the transport, not the artifact. Xray parses these databases
@@ -3125,7 +3199,13 @@ func (s *ServerService) stageGeofile(ctx context.Context, client *http.Client, e
 // fetchGeofileDigest downloads the .sha256sum sidecar published beside a geo
 // database and returns the digest it lists for assetName.
 func (s *ServerService) fetchGeofileDigest(ctx context.Context, client *http.Client, sumsURL, assetName string) (string, error) {
-	req, reqErr := http.NewRequestWithContext(ctx, http.MethodGet, sumsURL, nil)
+	reqCtx := ctx
+	if timeout := geofileMetadataTimeout; timeout > 0 {
+		var cancel context.CancelFunc
+		reqCtx, cancel = context.WithTimeout(ctx, timeout)
+		defer cancel()
+	}
+	req, reqErr := http.NewRequestWithContext(reqCtx, http.MethodGet, sumsURL, nil)
 	if reqErr != nil {
 		return "", fmt.Errorf("download geofile checksum: %w", reqErr)
 	}

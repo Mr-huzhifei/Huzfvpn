@@ -2107,12 +2107,15 @@ update_geofiles() {
     case "${1}" in
         "main")
             dat_files=(geoip geosite)
+            dat_source="Loyalsoldier/v2ray-rules-dat"
             ;;
         "IR")
             dat_files=(geoip_IR geosite_IR)
+            dat_source="FDeghy/Iran-v2ray-rules"
             ;;
         "RU")
             dat_files=(geoip_RU geosite_RU)
+            dat_source="runetfreedom/russia-v2ray-rules-dat"
             ;;
         *)
             echo -e "${red}update_geofiles: unknown dataset '${1}'${plain}"
@@ -2121,14 +2124,15 @@ update_geofiles() {
     esac
     local failed=0 http_code
     for dat in "${dat_files[@]}"; do
-        local remote_file="${dat}.dat"
-        local dest="${xui_folder}/bin/${remote_file}"
+        # Remove suffix for remote filename (e.g., geoip_IR -> geoip)
+        local remote_file="${dat%%_*}"
+        local dest="${xui_folder}/bin/${dat}.dat"
         local temp_file="${dest}.tmp.$$"
         rm -f "$temp_file"
-        # The repository-owned release keeps all six files at one fixed URL.
-        # -z still avoids downloading a file whose last-modified time is current.
+        # -z (against the live file, not the temp file) skips the download
+        # (server answers 304) when the local copy is already current.
         http_code=$(curl -sSfLRo "$temp_file" -z "$dest" -w '%{http_code}' \
-            "https://github.com/Mr-huzhifei/Huzfvpn/releases/download/geodata-latest/${remote_file}")
+            "https://github.com/${dat_source}/releases/latest/download/${remote_file}.dat")
         if [[ $? -ne 0 ]]; then
             echo -e "${red}${dat}.dat: download failed${plain}"
             rm -f "$temp_file"
@@ -2171,9 +2175,9 @@ run_geo_update() {
 }
 
 update_geo() {
-    echo -e "${green}\t1.${plain} Global dataset (geoip.dat, geosite.dat)"
-    echo -e "${green}\t2.${plain} Iran dataset (geoip_IR.dat, geosite_IR.dat)"
-    echo -e "${green}\t3.${plain} Russia dataset (geoip_RU.dat, geosite_RU.dat)"
+    echo -e "${green}\t1.${plain} Loyalsoldier (geoip.dat, geosite.dat)"
+    echo -e "${green}\t2.${plain} FDeghy (geoip_IR.dat, geosite_IR.dat)"
+    echo -e "${green}\t3.${plain} runetfreedom (geoip_RU.dat, geosite_RU.dat)"
     echo -e "${green}\t4.${plain} All"
     echo -e "${green}\t0.${plain} Back to Main Menu"
     read -rp "Choose an option: " choice

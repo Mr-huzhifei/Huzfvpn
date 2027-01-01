@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Button, Collapse, Modal, Radio, Spin, Tag } from 'antd';
+import { Alert, Button, Collapse, Modal, Radio, Spin, Tag, Tooltip } from 'antd';
 import { ReloadOutlined } from '@ant-design/icons';
 
 import { HttpUtil } from '@/utils';
+import { activateOnKey } from '@/utils/a11y';
 import type { Status } from '@/models/status';
 import GeodataSection from './GeodataSection';
 import './VersionModal.css';
@@ -179,20 +180,23 @@ export default function VersionModal({ open, status, onClose, onBusy }: VersionM
           },
           {
             key: '2',
-            label: 'GeoFiles',
+            label: 'Geofiles',
             children: (
               <>
                 <div className="version-list">
                   {GEOFILES.map((file, index) => (
                     <div key={file} className="version-list-item">
                       <Tag color={index % 2 === 0 ? 'purple' : 'green'}>{file}</Tag>
-                      <Button
-                        icon={<ReloadOutlined aria-hidden />}
-                        aria-label={`${t('update')} ${file}`}
-                        onClick={() => updateGeofile(file)}
-                      >
-                        {t('update')}
-                      </Button>
+                      <Tooltip title={t('update')}>
+                        <ReloadOutlined
+                          className="geofile-reload-icon"
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`${t('update')} ${file}`}
+                          onClick={() => updateGeofile(file)}
+                          onKeyDown={activateOnKey(() => updateGeofile(file))}
+                        />
+                      </Tooltip>
                     </div>
                   ))}
                 </div>
