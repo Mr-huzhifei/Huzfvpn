@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest';
 
-import { formatPanelVersion, isPanelUpdateAvailable } from '@/lib/panel-version';
+import {
+  comparePanelVersions,
+  formatPanelVersion,
+  isPanelUpdateAvailable,
+} from '@/lib/panel-version';
 
 // Parity with web/service/panel.go isNewerVersion.
 describe('isPanelUpdateAvailable', () => {
@@ -59,5 +63,14 @@ describe('formatPanelVersion', () => {
     expect(formatPanelVersion('')).toBe('');
     expect(formatPanelVersion(undefined)).toBe('');
     expect(formatPanelVersion('?')).toBe('?');
+  });
+});
+
+describe('comparePanelVersions', () => {
+  it('sorts semantic versions numerically rather than lexicographically', () => {
+    const versions = ['v1.0.0', 'v2.2.0', 'v2.10.0', 'v2.0.0'];
+    const sorted = [...versions].sort((a, b) => comparePanelVersions(b, a));
+    expect(sorted).toEqual(['v2.10.0', 'v2.2.0', 'v2.0.0', 'v1.0.0']);
+    expect(comparePanelVersions('v2.0.0', '2.0.0')).toBe(0);
   });
 });

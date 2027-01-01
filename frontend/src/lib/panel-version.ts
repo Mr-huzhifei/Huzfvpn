@@ -31,6 +31,18 @@ export function formatUpdateVersion(version: string | null | undefined, base?: s
   return base && parseVersionParts(base) ? `${formatPanelVersion(base)}-dev` : 'dev';
 }
 
+export function comparePanelVersions(a: string, b: string): number {
+  const pa = parseVersionParts(a);
+  const pb = parseVersionParts(b);
+  if (pa && pb) {
+    for (let i = 0; i < 3; i++) {
+      if (pa[i] !== pb[i]) return pa[i] - pb[i];
+    }
+    return 0;
+  }
+  return a.trim().replace(/^v/i, '').localeCompare(b.trim().replace(/^v/i, ''));
+}
+
 export function isPanelUpdateAvailable(latest: string, current: string): boolean {
   if (!latest || !current) return false;
   // A dev+<sha> label and a release tag sit on different channels and carry no
