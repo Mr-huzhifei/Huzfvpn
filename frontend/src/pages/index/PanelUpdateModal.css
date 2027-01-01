@@ -5,6 +5,16 @@
   overflow: hidden;
 }
 
+.version-list + .version-list,
+.panel-version-section {
+  margin-top: 12px;
+}
+
+.panel-version-list {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
 .version-list-item {
   display: flex;
   align-items: center;

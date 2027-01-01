@@ -168,7 +168,18 @@ export default function IndexPage() {
     if (!res?.success) return;
     setDevChannelEnable(dev);
     const msg = await HttpUtil.get<PanelUpdateInfo>('/panel/api/server/getPanelUpdateInfo');
-    if (msg?.success && msg.obj) setPanelUpdateInfo(msg.obj);
+    if (msg?.success && msg.obj) {
+      setPanelUpdateInfo(msg.obj);
+    } else {
+      setPanelUpdateInfo((prev) => ({
+        currentVersion: prev.currentVersion,
+        currentBaseVersion: prev.currentBaseVersion,
+        currentCommit: prev.currentCommit,
+        channel: dev ? 'dev' : 'stable',
+        latestVersion: '',
+        updateAvailable: false,
+      }));
+    }
   }
 
   async function openConfig() {

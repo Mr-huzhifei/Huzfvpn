@@ -174,6 +174,7 @@
       "latestPanelVersion": "Latest panel version",
       "targetPanelVersion": "Select or enter a version",
       "panelVersionConfirm": "Install #version# for this update only? Back up your data first. Older versions may not be able to read it.",
+      "panelVersionsFailed": "Cannot load panel versions. Check the server connection to GitHub.",
       "panelUpToDate": "Panel is up to date",
       "devChannel": "Dev channel",
       "devChannelWarning": "Dev builds track every commit on main and aren't stable releases — there is no automatic downgrade.",
