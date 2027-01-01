@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { Modal } from 'antd';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -24,38 +24,48 @@ describe('panel update modal', () => {
     expect(formatUpdateVersion('v2.0.0')).toBe('v2.0.0');
   });
 
-  it.each([true, false])('only enables the Docker action with the host socket (%s)', (enabled) => {
-    renderWithProviders(
-      <PanelUpdateModal
-        open
-        info={{
-          channel: 'docker',
-          currentVersion: '2.0.0',
-          latestVersion: '',
-          updateAvailable: false,
-          dockerUpdateEnabled: enabled,
-        }}
-        devChannelEnable
-        onClose={vi.fn()}
-        onBusy={vi.fn()}
-      />,
-    );
-    expect(screen.queryByRole('switch')).toBeNull();
-    expect(!!screen.queryByRole('combobox')).toBe(enabled);
-    const button = screen.getByRole('button', { name: /check and update image/i });
-    expect(button.hasAttribute('disabled')).toBe(!enabled);
-    expect(!!screen.queryByText(/--enable-panel-update/)).toBe(!enabled);
-    expect(!!screen.queryByText(/--compose/)).toBe(!enabled);
-    if (enabled) {
-      fireEvent.click(button);
-      expect(screen.getByText(/latest image for Huzf/i)).toBeTruthy();
-      expect(screen.queryByText(/huzf-baota/)).toBeNull();
-    }
-    expect(HttpUtil.post).not.toHaveBeenCalled();
-  });
+  it.each([true, false])(
+    'only enables the Docker action with the host socket (%s)',
+    async (enabled) => {
+      if (enabled) {
+        vi.mocked(HttpUtil.get).mockResolvedValueOnce(new Msg(true, '', ['v2.0.0']));
+      }
+      renderWithProviders(
+        <PanelUpdateModal
+          open
+          info={{
+            channel: 'docker',
+            currentVersion: '2.0.0',
+            latestVersion: '',
+            updateAvailable: false,
+            dockerUpdateEnabled: enabled,
+          }}
+          devChannelEnable
+          onClose={vi.fn()}
+          onBusy={vi.fn()}
+        />,
+      );
+      expect(screen.queryByRole('switch')).toBeNull();
+      if (enabled) {
+        expect(await screen.findByRole('radio', { name: 'v2.0.0' })).toBeTruthy();
+      } else {
+        expect(screen.queryByRole('radio')).toBeNull();
+      }
+      const button = screen.getByRole('button', { name: /check and update image/i });
+      expect(button.hasAttribute('disabled')).toBe(!enabled);
+      expect(!!screen.queryByText(/--enable-panel-update/)).toBe(!enabled);
+      expect(!!screen.queryByText(/--compose/)).toBe(!enabled);
+      if (enabled) {
+        fireEvent.click(button);
+        expect(screen.getByText(/latest image for Huzf/i)).toBeTruthy();
+        expect(screen.queryByText(/huzf-baota/)).toBeNull();
+      }
+      expect(HttpUtil.post).not.toHaveBeenCalled();
+    },
+  );
 
   it.each(['stable', 'docker'])(
-    'confirms and sends the selected %s version even when up to date',
+    'lists %s versions like 3x-ui and confirms on radio click even when up to date',
     async (channel) => {
       const confirm = vi.fn();
       const modal = vi
@@ -84,14 +94,14 @@ describe('panel update modal', () => {
           onBusy={onBusy}
         />,
       );
-      const input = screen.getByRole('combobox', { name: /select or enter a version/i });
-      fireEvent.mouseDown(input);
-      const choice = await screen.findByText('v2.0.0', {
-        selector: '.ant-select-item-option-content',
-      });
+      const targetRadio = await screen.findByRole<HTMLInputElement>('radio', { name: 'v2.0.0' });
+      const currentRadio = screen.getByRole<HTMLInputElement>('radio', { name: 'v2.1.0' });
+      expect(currentRadio.checked).toBe(true);
+      expect(targetRadio.checked).toBe(false);
       expect(screen.queryByText('dev-latest')).toBeNull();
-      fireEvent.click(choice);
-      fireEvent.click(screen.getByRole('button', { name: /Update Panel/ }));
+      expect(screen.queryByRole('textbox', { name: /select or enter a version/i })).toBeNull();
+
+      fireEvent.click(targetRadio);
       expect(confirm).toHaveBeenCalledOnce();
       const dialog = confirm.mock.calls[0][0];
       expect(dialog.content).toContain('v2.0.0');
@@ -104,8 +114,10 @@ describe('panel update modal', () => {
     },
   );
 
-  it('accepts manual versions without the release list and resets to the default on clear', () => {
-    vi.mocked(HttpUtil.get).mockResolvedValueOnce(new Msg(false));
+  it('offers refresh and manual input fallback when loading versions fails', async () => {
+    vi.mocked(HttpUtil.get)
+      .mockResolvedValueOnce(new Msg(false, 'rate limited'))
+      .mockResolvedValueOnce(new Msg(true, '', ['v2.1.0', 'v2.0.0']));
     renderWithProviders(
       <PanelUpdateModal
         open
@@ -119,18 +131,24 @@ describe('panel update modal', () => {
         onBusy={vi.fn()}
       />,
     );
-    const input = screen.getByRole('combobox');
+    const input = await screen.findByRole('textbox', { name: /select or enter a version/i });
     fireEvent.change(input, { target: { value: '2.0.0-rc' } });
     expect(screen.getByRole('button', { name: /Update Panel/ }).hasAttribute('disabled')).toBe(
       true,
     );
-    fireEvent.change(input, { target: { value: '2.0.0' } });
+    fireEvent.change(input, { target: { value: '  2.0.0  ' } });
     expect(screen.getByRole('button', { name: /Update Panel/ }).hasAttribute('disabled')).toBe(
       false,
     );
-    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.change(input, { target: { value: '   ' } });
     expect(screen.getByRole('button', { name: /up to date/i }).hasAttribute('disabled')).toBe(true);
     expect(HttpUtil.post).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /refresh/i }));
+    expect(await screen.findByRole('radio', { name: 'v2.1.0' })).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.queryByRole('textbox', { name: /select or enter a version/i })).toBeNull(),
+    );
   });
 
   it('lets the confirmation close before the update request finishes', () => {
@@ -167,7 +185,8 @@ describe('panel update modal', () => {
     );
 
     expect(screen.getByText('Current panel version')).toBeTruthy();
-    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.getByText('Latest panel version')).toBeTruthy();
     expect(screen.getByText('v2.1.0-dev').getAttribute('title')).toBe('Latest commit: new');
     expect(screen.queryByText('new')).toBeNull();

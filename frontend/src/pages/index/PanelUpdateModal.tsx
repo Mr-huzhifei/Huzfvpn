@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, App, AutoComplete, Button, Modal, Switch, Tag } from 'antd';
-import { CloudDownloadOutlined } from '@ant-design/icons';
+import { Alert, App, Button, Input, Modal, Radio, Spin, Switch, Tag } from 'antd';
+import { CloudDownloadOutlined, ReloadOutlined } from '@ant-design/icons';
 
 import { HttpUtil, PromiseUtil } from '@/utils';
 import { formatUpdateVersion } from '@/lib/panel-version';
@@ -51,20 +51,20 @@ export default function PanelUpdateModal({
   const [modal, contextHolder] = Modal.useModal();
   const { message: messageApi } = App.useApp();
   const [channelBusy, setChannelBusy] = useState(false);
-  const [selection, setSelection] = useState('');
+  const [manualVersion, setManualVersion] = useState('');
   const docker = info.channel === 'docker';
   const canSelect = docker
     ? !!info.dockerUpdateEnabled
     : !devChannelEnable && info.channel !== 'dev';
-  const selected = canSelect ? selection : '';
-  const invalid = !!selected && !stableVersion.test(selected);
-  const canUpdate =
-    !channelBusy &&
-    !invalid &&
-    (docker ? !!info.dockerUpdateEnabled : !!selected || info.updateAvailable);
-  const { data: versions = [] } = useQuery({
+  const {
+    data: versions = [],
+    isFetching: versionsLoading,
+    isError: versionsFailed,
+    refetch: refetchVersions,
+  } = useQuery({
     queryKey: ['server', 'panelVersions'],
     enabled: open && canSelect,
+    retry: false,
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const result = await HttpUtil.get<string[]>(
@@ -72,9 +72,10 @@ export default function PanelUpdateModal({
         { target: 'versions' },
         { silent: true },
       );
-      return result?.success && Array.isArray(result.obj)
-        ? result.obj.filter((tag) => typeof tag === 'string' && stableVersion.test(tag))
-        : [];
+      if (!result?.success || !Array.isArray(result.obj)) {
+        throw new Error(result?.msg || 'Failed to load panel versions');
+      }
+      return result.obj.filter((tag) => typeof tag === 'string' && stableVersion.test(tag));
     },
   });
 
@@ -83,9 +84,17 @@ export default function PanelUpdateModal({
     info.currentBaseVersion || info.currentVersion,
   );
   const latest = formatUpdateVersion(info.latestVersion, info.latestBaseVersion);
-  const target = selected ? formatUpdateVersion(selected) : latest;
   const choices = new Set(versions);
   if (!docker && stableVersion.test(latest)) choices.add(latest);
+  const versionList = Array.from(choices);
+  const showManualFallback = versionsFailed || (!versionsLoading && versionList.length === 0);
+  const selected = canSelect && showManualFallback ? manualVersion.trim() : '';
+  const invalid = !!selected && !stableVersion.test(selected);
+  const manualTarget = selected ? formatUpdateVersion(selected) : '';
+  const canUpdate =
+    !channelBusy &&
+    !invalid &&
+    (docker ? !!info.dockerUpdateEnabled : !!selected || info.updateAvailable);
 
   async function pollUpdateStatus(expectedRunId: string): Promise<UpdateOutcome> {
     await PromiseUtil.sleep(5000);
@@ -117,7 +126,7 @@ export default function PanelUpdateModal({
 
   async function handleChannel(checked: boolean) {
     if (!onChannelChange) return;
-    setSelection('');
+    setManualVersion('');
     setChannelBusy(true);
     try {
       await onChannelChange(checked);
@@ -126,16 +135,18 @@ export default function PanelUpdateModal({
     }
   }
 
-  async function runPanelUpdate() {
+  async function runPanelUpdate(version?: string) {
+    const requested = version ? formatUpdateVersion(version) : '';
+    const displayTarget = requested || latest;
     const baseTip = t('pages.index.dontRefresh');
-    const tip = target ? `${baseTip} (${target})` : baseTip;
+    const tip = displayTarget ? `${baseTip} (${displayTarget})` : baseTip;
     onClose();
     onBusy({ busy: true, tip });
     let outcome: UpdateOutcome;
     try {
       const url = '/panel/api/server/updatePanel';
-      const result = selected
-        ? await HttpUtil.post<{ runId: string }>(url, { version: target })
+      const result = requested
+        ? await HttpUtil.post<{ runId: string }>(url, { version: requested })
         : await HttpUtil.post<{ runId: string }>(url);
       if (!result?.success) return;
       outcome = result.obj?.runId ? await pollUpdateStatus(result.obj.runId) : 'timeout';
@@ -145,7 +156,7 @@ export default function PanelUpdateModal({
       onBusy({ busy: false });
     }
     if (outcome === 'success') {
-      if (docker && !selected) messageApi.success(t('pages.index.panelUpToDate'));
+      if (docker && !requested) messageApi.success(t('pages.index.panelUpToDate'));
       await PromiseUtil.sleep(docker ? 1600 : 800);
       window.location.reload();
       return;
@@ -168,14 +179,30 @@ export default function PanelUpdateModal({
     });
   }
 
-  function updatePanel() {
+  function confirmVersionUpdate(version: string) {
+    if (channelBusy) return;
+    const requested = formatUpdateVersion(version);
     modal.confirm({
       title: t('pages.index.panelUpdateDialog'),
-      content: selected
-        ? t('pages.index.panelVersionConfirm').replace('#version#', target)
-        : docker
-          ? t('pages.index.dockerUpdateConfirm')
-          : t('pages.index.panelUpdateDialogDesc').replace('#version#', latest),
+      content: t('pages.index.panelVersionConfirm').replace('#version#', requested),
+      okText: t('confirm'),
+      cancelText: t('cancel'),
+      onOk: () => {
+        void runPanelUpdate(requested);
+      },
+    });
+  }
+
+  function updatePanel() {
+    if (manualTarget) {
+      confirmVersionUpdate(manualTarget);
+      return;
+    }
+    modal.confirm({
+      title: t('pages.index.panelUpdateDialog'),
+      content: docker
+        ? t('pages.index.dockerUpdateConfirm')
+        : t('pages.index.panelUpdateDialogDesc').replace('#version#', latest),
       okText: t('confirm'),
       cancelText: t('cancel'),
       onOk: () => {
@@ -192,7 +219,7 @@ export default function PanelUpdateModal({
         title={t('pages.index.updatePanel')}
         footer={null}
         onCancel={onClose}
-        afterClose={() => setSelection('')}
+        afterClose={() => setManualVersion('')}
       >
         {docker && !info.dockerUpdateEnabled && (
           <Alert
@@ -259,24 +286,66 @@ export default function PanelUpdateModal({
               </Tag>
             </div>
           )}
-          {canSelect && (
-            <div className="version-list-item panel-version-picker">
-              <span>{t('pages.index.targetPanelVersion')}</span>
-              <AutoComplete
-                allowClear
-                aria-label={t('pages.index.targetPanelVersion')}
-                aria-invalid={invalid}
-                disabled={channelBusy}
-                placeholder={docker ? 'latest' : latest || 'latest'}
-                value={selection}
-                status={invalid ? 'error' : undefined}
-                options={Array.from(choices, (value) => ({ value }))}
-                onChange={(value) => setSelection(value ?? '')}
-                style={{ width: 172, maxWidth: '100%' }}
-              />
-            </div>
-          )}
         </div>
+
+        {canSelect && (
+          <div className="panel-version-section">
+            <Spin aria-live="off" spinning={versionsLoading}>
+              {versionsFailed && (
+                <Alert
+                  type="error"
+                  className="mb-12"
+                  showIcon
+                  title={t('pages.index.panelVersionsFailed')}
+                  action={
+                    <Button
+                      size="small"
+                      icon={<ReloadOutlined aria-hidden />}
+                      onClick={() => {
+                        void refetchVersions();
+                      }}
+                    >
+                      {t('refresh')}
+                    </Button>
+                  }
+                />
+              )}
+              {versionList.length > 0 && (
+                <div className="version-list panel-version-list">
+                  {versionList.map((version, index) => (
+                    <div key={version} className="version-list-item">
+                      <Tag color={index % 2 === 0 ? 'purple' : 'green'}>{version}</Tag>
+                      <Radio
+                        aria-label={version}
+                        disabled={channelBusy}
+                        checked={version === current}
+                        onClick={() => confirmVersionUpdate(version)}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+              {showManualFallback && (
+                <div className="version-list">
+                  <div className="version-list-item panel-version-picker">
+                    <span>{t('pages.index.targetPanelVersion')}</span>
+                    <Input
+                      allowClear
+                      aria-label={t('pages.index.targetPanelVersion')}
+                      aria-invalid={invalid}
+                      disabled={channelBusy}
+                      placeholder={docker ? '2.0.0' : latest || 'v2.0.0'}
+                      value={manualVersion}
+                      status={invalid ? 'error' : undefined}
+                      onChange={(e) => setManualVersion(e.target.value)}
+                      style={{ width: 172, maxWidth: '100%' }}
+                    />
+                  </div>
+                </div>
+              )}
+            </Spin>
+          </div>
+        )}
 
         <div className="actions-row">
           <Button

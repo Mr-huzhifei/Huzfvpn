@@ -174,6 +174,7 @@
       "latestPanelVersion": "最新のパネルバージョン",
       "targetPanelVersion": "バージョンを選択または入力",
       "panelVersionConfirm": "今回のみ #version# をインストールしますか？旧バージョンではデータを読み込めない場合があります。事前にバックアップしてください。",
+      "panelVersionsFailed": "パネルのバージョンを取得できません。サーバーから GitHub への接続を確認してください。",
       "panelUpToDate": "パネルは最新です",
       "devChannel": "開発チャンネル",
       "devChannelWarning": "開発ビルドは main の各コミットを追跡し、安定版ではありません。自動ダウングレードはありません。",
