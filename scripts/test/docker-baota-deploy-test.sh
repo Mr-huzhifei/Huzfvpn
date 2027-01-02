@@ -132,7 +132,7 @@ setup_case success
 run_case "${MOCK_BIN}:${SYSTEM_PATH}"
 DEPLOY_DIR="${CASE_DIR}/work/huzf-baota"
 [[ -f "${DEPLOY_DIR}/docker-compose.baota.yml" ]] || fail 'Compose file was not installed'
-for expected in 'image: ghcr.io/mr-huzhifei/huzfvpn:latest' 'container_name: huzf-baota' 'network_mode: host' 'HUZF_USERNAME: "huzf"' 'HUZF_PASSWORD: "huzf"' 'HUZF_WEB_LISTEN: "127.0.0.1"' 'HUZF_SUB_LISTEN: "127.0.0.1"' './db:/etc/huzf' './cert:/root/cert' './acme:/root/.acme.sh'; do
+for expected in 'image: ghcr.io/mr-huzhifei/huzfvpn:latest' 'container_name: huzf-baota' 'network_mode: host' 'TZ: "Asia/Shanghai"' 'HUZF_USERNAME: "huzf"' 'HUZF_PASSWORD: "huzf"' 'HUZF_WEB_LISTEN: "127.0.0.1"' 'HUZF_SUB_LISTEN: "127.0.0.1"' './db:/etc/huzf' './cert:/root/cert' './acme:/root/.acme.sh'; do
     contains "${DEPLOY_DIR}/docker-compose.baota.yml" "$expected"
 done
 not_contains "${DEPLOY_DIR}/docker-compose.baota.yml" '    ports:'

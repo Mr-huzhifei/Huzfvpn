@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Input, InputNumber, Select, Switch, Tabs } from 'antd';
+import { AutoComplete, Input, InputNumber, Select, Switch, Tabs } from 'antd';
 import {
   ApartmentOutlined,
   BellOutlined,
@@ -17,6 +17,7 @@ import { HttpUtil, LanguageManager } from '@/utils';
 import { onNumber } from '@/utils/onNumber';
 import { DefaultSettingTag, SettingListItem } from '@/components/ui';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { filterTimeZoneOption, getTimeZoneOptions } from '@/lib/timezones';
 import { catTabLabel } from './catTabLabel';
 import { sanitizePath } from './uriPath';
 import SecretInput from './SecretInput';
@@ -37,6 +38,11 @@ export default function GeneralTab({ allSetting, updateSetting }: GeneralTabProp
   const { isMobile } = useMediaQuery();
 
   const [lang, setLang] = useState<string>(() => LanguageManager.getLanguage());
+  const timeZoneOptions = useMemo(() => getTimeZoneOptions(), []);
+  const knownTimeZones = useMemo(
+    () => new Set(timeZoneOptions.map((option) => option.value)),
+    [timeZoneOptions],
+  );
   const [inboundOptions, setInboundOptions] = useState<{ label: string; value: string }[]>([]);
   const [outboundTagList, setOutboundTagList] = useState<string[]>([]);
   const [balancerTagList, setBalancerTagList] = useState<string[]>([]);
@@ -601,9 +607,17 @@ export default function GeneralTab({ allSetting, updateSetting }: GeneralTabProp
                 title={t('pages.settings.timeZone')}
                 description={t('pages.settings.timeZoneDesc')}
               >
-                <Input
+                <AutoComplete
                   value={allSetting.timeLocation}
-                  onChange={(e) => updateSetting({ timeLocation: e.target.value })}
+                  options={timeZoneOptions}
+                  style={{ width: '100%' }}
+                  placeholder="Asia/Shanghai"
+                  aria-label={t('pages.settings.timeZone')}
+                  showSearch={{
+                    filterOption: (input, option) =>
+                      filterTimeZoneOption(input, option, knownTimeZones),
+                  }}
+                  onChange={(value) => updateSetting({ timeLocation: value ?? '' })}
                 />
               </SettingListItem>
               <SettingListItem

@@ -12,6 +12,7 @@ services:
       - ./cert:/root/cert
       - ./acme:/root/.acme.sh
     environment:
+      TZ: "Asia/Shanghai"
       HUZF_USERNAME: "huzf"
       HUZF_PASSWORD: "huzf"
       HUZF_WEB_LISTEN: "127.0.0.1"

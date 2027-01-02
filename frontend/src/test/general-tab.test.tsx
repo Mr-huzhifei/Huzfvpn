@@ -39,4 +39,22 @@ describe('GeneralTab', () => {
 
     expect(updateSetting).toHaveBeenCalledWith({ pageSize: 0 });
   });
+
+  it('lets users pick a preset timezone or type a custom IANA timezone', async () => {
+    const updateSetting = vi.fn();
+
+    await renderGeneralTab(updateSetting);
+
+    fireEvent.click(screen.getByRole('tab', { name: /Date and Time/i }));
+
+    const timeZoneInput = screen.getByRole('combobox', { name: 'Time Zone' });
+    fireEvent.mouseDown(timeZoneInput);
+    fireEvent.click(await screen.findByText('Asia/Shanghai (UTC+8)'));
+
+    expect(updateSetting).toHaveBeenCalledWith({ timeLocation: 'Asia/Shanghai' });
+
+    fireEvent.change(timeZoneInput, { target: { value: 'Asia/Urumqi' } });
+
+    expect(updateSetting).toHaveBeenCalledWith({ timeLocation: 'Asia/Urumqi' });
+  });
 });
