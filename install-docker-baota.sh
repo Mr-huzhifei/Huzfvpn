@@ -72,6 +72,7 @@ validate_host_compose() {
         /^      - \.\/cert:\/root\/cert$/ { if (key != "volumes" || cert++) bad=1; next }
         /^      - \.\/acme:\/root\/\.acme\.sh$/ { if (key != "volumes" || acme++) bad=1; next }
         /^      - \/run\/huzf-updater:\/run\/huzf-updater:ro$/ { if (key != "volumes" || updater++) bad=1; next }
+        /^      TZ: "[A-Za-z0-9_\/+-]+"$/ { if (!allowed["environment"] || tz++) bad=1; next }
         /^      HUZF_USERNAME: "huzf"$/ { if (!allowed["environment"] || username++) bad=1; next }
         /^      HUZF_PASSWORD: "huzf"$/ { if (!allowed["environment"] || password++) bad=1; next }
         /^      XRAY_VMESS_AEAD_FORCED: "false"$/ { if (!allowed["environment"]) bad=1; next }
@@ -79,7 +80,7 @@ validate_host_compose() {
         /^      HUZF_WEB_LISTEN: "127\.0\.0\.1"$/ { if (!allowed["environment"] || web_listen++) bad=1; next }
         /^      HUZF_SUB_LISTEN: "127\.0\.0\.1"$/ { if (!allowed["environment"] || sub_listen++) bad=1; next }
         { bad=1 }
-        END { if (top != 1 || service != 1 || image != 1 || container_name != 1 || restart != 1 || network_mode != 1 || tty != 1 || username > 1 || password > 1 || web_listen != 1 || sub_listen != 1 || db != 1 || cert != 1 || acme != 1 || bad) exit 1 }
+        END { if (top != 1 || service != 1 || image != 1 || container_name != 1 || restart != 1 || network_mode != 1 || tty != 1 || tz > 1 || username > 1 || password > 1 || web_listen != 1 || sub_listen != 1 || db != 1 || cert != 1 || acme != 1 || bad) exit 1 }
     ' "$1"
 }
 
@@ -111,6 +112,7 @@ validate_standard_compose() {
             else bad=1
             next
         }
+        section == "environment:" && /^      TZ: "[A-Za-z0-9_\/+-]+"$/ { if (tz++) bad=1; next }
         section == "environment:" && /^      (HUZF_(USERNAME|PASSWORD|INIT_WEB_BASE_PATH|ENABLE_FAIL2BAN|GOGC|MEMORY_RELEASE_INTERVAL|MEMORY_LIMIT|PPROF)|GOMEMLIMIT|XRAY_VMESS_AEAD_FORCED): "[^"$\\]*"$/ { next }
         section == "environment:" && /^      HUZF_PORT: "[1-9][0-9]*"$/ { port=$2; gsub(/"/, "", port); next }
         section == "environment:" && /^      HUZF_DB_TYPE: "sqlite"$/ { next }
@@ -140,6 +142,7 @@ validate_legacy_compose() {
         }
         /^      - (NET_ADMIN|NET_RAW)$/ { if (!allowed["cap_add"]) bad=1; next }
         /^      - \.\/(db|cert|acme):\/[^[:space:]]+$/ { if (!allowed["volumes"]) bad=1; next }
+        /^      TZ: "[A-Za-z0-9_\/+-]+"$/ { if (!allowed["environment"] || tz++) bad=1; next }
         /^      XRAY_VMESS_AEAD_FORCED: "false"$/ { if (!allowed["environment"]) bad=1; next }
         /^      HUZF_ENABLE_FAIL2BAN: "(true|false)"$/ { if (!allowed["environment"]) bad=1; next }
         /^      - "127\.0\.0\.1:2053:2053\/tcp"$/ { if (!allowed["ports"] || panel++) bad=1; next }
@@ -147,7 +150,7 @@ validate_legacy_compose() {
         /^      - "39000-39999:39000-39999\/(tcp|udp)"$/ { if (!allowed["ports"]) bad=1; next }
         /^      - "127\.0\.0\.1:[0-9]{1,5}:[0-9]{1,5}(\/(tcp|udp))?"$/ { if (!allowed["ports"]) bad=1; next }
         { bad=1 }
-        END { if (top != 1 || service != 1 || image != 1 || container_name != 1 || restart != 1 || tty != 1 || panel != 1 || subpage != 1 || !allowed["environment"] || bad) exit 1 }
+        END { if (top != 1 || service != 1 || image != 1 || container_name != 1 || restart != 1 || tty != 1 || tz > 1 || panel != 1 || subpage != 1 || !allowed["environment"] || bad) exit 1 }
     ' "$1"
 }
 
@@ -486,6 +489,7 @@ services:
       - ./cert:/root/cert
       - ./acme:/root/.acme.sh
     environment:
+      TZ: "Asia/Shanghai"
       HUZF_USERNAME: "huzf"
       HUZF_PASSWORD: "huzf"
       HUZF_WEB_LISTEN: "127.0.0.1"
