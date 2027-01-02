@@ -1,0 +1,51 @@
+name: Sync Legacy Docker Tag
+
+permissions:
+  contents: read
+  packages: write
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_image:
+        description: Source GHCR image reference to mirror (for example, ghcr.io/mr-huzhifei/vpn:1.0.0)
+        required: true
+        type: string
+      target_tag:
+        description: Numeric semver target tag without leading v (for example, 1.0.0)
+        required: true
+        type: string
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+
+      - name: Login to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Copy multi-arch image manifest
+        env:
+          SOURCE_IMAGE: ${{ inputs.source_image }}
+          TARGET_TAG: ${{ inputs.target_tag }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$SOURCE_IMAGE" =~ ^ghcr\.io/mr-huzhifei/[a-z0-9._-]+:[a-zA-Z0-9._-]+$ ]]; then
+            echo "Invalid source_image: $SOURCE_IMAGE" >&2
+            exit 1
+          fi
+          if [[ ! "$TARGET_TAG" =~ ^[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}$ ]]; then
+            echo "Invalid target_tag: $TARGET_TAG" >&2
+            exit 1
+          fi
+          docker buildx imagetools create \
+            -t "ghcr.io/mr-huzhifei/huzfvpn:${TARGET_TAG}" \
+            -t "ghcr.io/mr-huzhifei/huzfvpn:v${TARGET_TAG}" \
+            "$SOURCE_IMAGE"
+          docker buildx imagetools inspect "ghcr.io/mr-huzhifei/huzfvpn:${TARGET_TAG}"

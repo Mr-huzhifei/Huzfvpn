@@ -65,7 +65,7 @@ describe('panel update modal', () => {
   );
 
   it.each(['stable', 'docker'])(
-    'lists %s versions like 3x-ui and confirms on radio click even when up to date',
+    'lists %s versions as radio options and confirms on click even when up to date',
     async (channel) => {
       const confirm = vi.fn();
       const modal = vi
